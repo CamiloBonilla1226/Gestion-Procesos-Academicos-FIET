@@ -163,4 +163,5 @@ public class MensajesError {
     public static final String FORMA_DECISION_CONSEJO = "La decisión del Consejo se registra por asignatura: indique para cada una si queda Aprobada o No aprobada...";
     public static final String ESPEJO_SIN_ORDEN_DEL_DIA = "La solicitud %s todavía no está en una orden del día; agréguela a una antes de registrar la decisión del Consejo...";
     public static final String SIN_TIPO_CONSEJO = "No hay un tipo de solicitud enlazado a Cancelación de Asignatura, así que no se puede llevar al Consejo de Facultad; el Secretario General o el Decano deben enlazarlo en el tipo de solicitud...";
+    public static final String SIN_ENCARGADO_CONSEJO = "El tipo de solicitud enlazado a Cancelación de Asignatura no tiene encargado...";
 }

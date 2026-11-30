@@ -24,7 +24,10 @@ import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaMatriculada;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaSolicitudAcademica;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DecisionAsignatura;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DetalleRemisionConsejo;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.EncargadoTipoSolicitud;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.EvaluacionAsignatura;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.Funcionario;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.FuncionarioAcademico;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.InformacionSolicitante;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.OrdenDelDia;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.RemisionConsejo;
@@ -114,7 +117,10 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
     @Override
     public SolicitudCancelacionAsignatura remitir(String uuidSolicitudAcademica, List<EvaluacionAsignatura> evaluaciones,
                                                   String observacion, String token) {
-        TipoSolicitud tipo = tipoEnlazado();
+        TipoSolicitudConsejo enlace = enlace();
+        TipoSolicitud tipo = tipoEnlazado(enlace);
+        if (tipo.getObjFuncionarioEncargado() == null && enlace.getEncargadoAcademico() == null)
+            formateadorExcepciones.lanzarReglaNegocioViolada(MensajesError.SIN_ENCARGADO_CONSEJO);
         SolicitudCancelacionAsignatura cancelacion = tramiteCU.remitirAConsejo(uuidSolicitudAcademica, evaluaciones, observacion, token);
         SolicitudAcademica solicitud = cancelacion.getSolicitudAcademica();
 
@@ -138,6 +144,7 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
                 .solicitudAcademica(solicitud)
                 .uuidSolicitud(guardada.getUuidSolicitud())
                 .fechaRemision(LocalDateTime.now(reloj))
+                .encargadoAcademico(enlace.getEncargadoAcademico())
                 .build());
         log.crearLog("Remitir cancelación de asignatura al Consejo",
                 String.format("Solicitud académica %s llevada a la orden del día como la solicitud %s con %d anexos",
@@ -244,6 +251,30 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
                 token);
     }
 
+    @Override
+    public EncargadoTipoSolicitud getEncargado(String uuidSolicitudAcademica) {
+        RemisionConsejo remision = uuidSolicitudAcademica == null ? null : remisionGateway.getPorSolicitudAcademica(uuidSolicitudAcademica);
+        if (remision == null)
+            return null;
+        Solicitud espejo = solicitudGateway.getSolicitud(remision.getUuidSolicitud());
+        Funcionario funcionario = espejo == null ? null : espejo.getObjFuncionario();
+        if (funcionario != null && funcionario.getUuidUsuario() != null)
+            return encargado(funcionario.getUuidUsuario(), funcionario, RemisionConsejoConstantes.ENCARGADO_FUNCIONARIO);
+        FuncionarioAcademico academico = remision.getEncargadoAcademico();
+        if (academico == null || academico.getUuidUsuario() == null)
+            return null;
+        return encargado(academico.getUuidUsuario(), academico.getUsuario(), RemisionConsejoConstantes.ENCARGADO_FUNCIONARIO_ACADEMICO);
+    }
+
+    private EncargadoTipoSolicitud encargado(String uuidUsuario, Usuario usuario, String tipo) {
+        return EncargadoTipoSolicitud.builder()
+                .uuidUsuario(uuidUsuario)
+                .nombres(usuario == null ? null : usuario.getNombres())
+                .apellidos(usuario == null ? null : usuario.getApellidos())
+                .tipo(tipo)
+                .build();
+    }
+
     private String textoRespuesta(SolicitudCancelacionAsignatura cancelacion, OrdenDelDia orden) {
         List<String> aprobadas = new ArrayList<>();
         List<String> negadas = new ArrayList<>();
@@ -288,13 +319,16 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
         return limpio;
     }
 
-    private TipoSolicitud tipoEnlazado() {
+    private TipoSolicitudConsejo enlace() {
         String uuidProceso = tipoAcademicoGateway.getTodos().stream()
                 .filter(tipo -> TipoProcesoAcademico.porNombre(tipo.getNombre()) == TipoProcesoAcademico.CANCELACION_ASIGNATURA)
                 .map(tipo -> tipo.getUuidTipoSolicitudAcademica())
                 .findFirst()
                 .orElse(null);
-        TipoSolicitudConsejo enlace = uuidProceso == null ? null : tipoConsejoGateway.getPorTipoAcademico(uuidProceso);
+        return uuidProceso == null ? null : tipoConsejoGateway.getPorTipoAcademico(uuidProceso);
+    }
+
+    private TipoSolicitud tipoEnlazado(TipoSolicitudConsejo enlace) {
         TipoSolicitud tipo = enlace == null ? null : tipoSolicitudGateway.getTipoSolicitud(enlace.getUuidTipoSolicitud());
         if (tipo == null)
             formateadorExcepciones.lanzarReglaNegocioViolada(MensajesError.SIN_TIPO_CONSEJO);

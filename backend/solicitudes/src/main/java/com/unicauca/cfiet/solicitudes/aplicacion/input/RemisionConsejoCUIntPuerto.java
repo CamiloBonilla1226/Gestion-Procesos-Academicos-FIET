@@ -2,6 +2,7 @@ package com.unicauca.cfiet.solicitudes.aplicacion.input;
 
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DecisionAsignatura;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DetalleRemisionConsejo;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.EncargadoTipoSolicitud;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.EvaluacionAsignatura;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.SesionConsejo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.SolicitudCancelacionAsignatura;
@@ -21,4 +22,6 @@ public interface RemisionConsejoCUIntPuerto {
     SesionConsejo getSesion(String uuidSolicitudAcademica);
 
     void cerrar(String uuidSolicitudAcademica, String token);
+
+    EncargadoTipoSolicitud getEncargado(String uuidSolicitudAcademica);
 }

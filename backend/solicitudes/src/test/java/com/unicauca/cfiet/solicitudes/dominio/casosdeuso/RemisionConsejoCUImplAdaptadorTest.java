@@ -14,6 +14,7 @@ import com.unicauca.cfiet.solicitudes.aplicacion.output.TipoSolicitudAcademicaGa
 import com.unicauca.cfiet.solicitudes.aplicacion.output.TipoSolicitudConsejoGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.TipoSolicitudGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.AnexoAcademicoConstantes;
+import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.RemisionConsejoConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Anexo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AnexoAcademico;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Asignatura;
@@ -22,8 +23,10 @@ import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaSolicitudAcademi
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DecisionAsignatura;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DetalleRemisionConsejo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Estudiante;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.EncargadoTipoSolicitud;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.EvaluacionAsignatura;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Funcionario;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.FuncionarioAcademico;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.OrdenDelDia;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.RemisionConsejo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ResolucionAcademica;
@@ -234,6 +237,104 @@ class RemisionConsejoCUImplAdaptadorTest {
         assertEquals(SOLICITUD, remision.getValue().getSolicitudAcademica().getUuidSolicitudAcademica());
         assertEquals(AHORA.toLocalDateTime(), remision.getValue().getFechaRemision());
         verify(log).crearLog(eq("Remitir cancelación de asignatura al Consejo"), contains("2026-CA-0007"), eq(TOKEN));
+    }
+
+    private void remitirConEnlace(Funcionario deJulian, FuncionarioAcademico academico) {
+        TipoSolicitud tipo = tipoJulian();
+        tipo.setObjFuncionarioEncargado(deJulian);
+        when(tipoConsejoGateway.getPorTipoAcademico(PROCESO)).thenReturn(TipoSolicitudConsejo.builder()
+                .uuidTipoSolicitud(TIPO).encargadoAcademico(academico).build());
+        when(tipoSolicitudGateway.getTipoSolicitud(TIPO)).thenReturn(tipo);
+        when(tramiteCU.remitirAConsejo(SOLICITUD, evaluaciones, null, TOKEN)).thenReturn(cancelacion());
+        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of());
+        when(solicitudGateway.guardarSolicitud(any())).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        casoDeUso.remitir(SOLICITUD, evaluaciones, null, TOKEN);
+    }
+
+    @Test
+    void conEncargadoDeJulianLaEspejoLoLlevaYLaRemisionNoTieneAcademico() {
+        remitirConEnlace(Funcionario.builder().uuidUsuario("funcionario").build(), null);
+
+        ArgumentCaptor<Solicitud> espejo = ArgumentCaptor.forClass(Solicitud.class);
+        verify(solicitudGateway).guardarSolicitud(espejo.capture());
+        assertEquals("funcionario", espejo.getValue().getObjFuncionario().getUuidUsuario());
+        ArgumentCaptor<RemisionConsejo> remision = ArgumentCaptor.forClass(RemisionConsejo.class);
+        verify(remisionGateway).guardar(remision.capture());
+        assertNull(remision.getValue().getEncargadoAcademico());
+    }
+
+    @Test
+    void conEncargadoAcademicoSeGuardaEnLaRemisionYLaEspejoQuedaSinFuncionario() {
+        remitirConEnlace(null, FuncionarioAcademico.builder().uuidUsuario("academico").build());
+
+        ArgumentCaptor<Solicitud> espejo = ArgumentCaptor.forClass(Solicitud.class);
+        verify(solicitudGateway).guardarSolicitud(espejo.capture());
+        assertNull(espejo.getValue().getObjFuncionario());
+        ArgumentCaptor<RemisionConsejo> remision = ArgumentCaptor.forClass(RemisionConsejo.class);
+        verify(remisionGateway).guardar(remision.capture());
+        assertEquals("academico", remision.getValue().getEncargadoAcademico().getUuidUsuario());
+    }
+
+    @Test
+    void sinEncargadoNoSeRemiteNiSeEscribeNada() {
+        TipoSolicitud tipo = tipoJulian();
+        tipo.setObjFuncionarioEncargado(null);
+        when(tipoConsejoGateway.getPorTipoAcademico(PROCESO)).thenReturn(TipoSolicitudConsejo.builder().uuidTipoSolicitud(TIPO).build());
+        when(tipoSolicitudGateway.getTipoSolicitud(TIPO)).thenReturn(tipo);
+
+        ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                () -> casoDeUso.remitir(SOLICITUD, evaluaciones, null, TOKEN));
+
+        assertEquals(MensajesError.SIN_ENCARGADO_CONSEJO, error.getMessage());
+        verifyNoInteractions(tramiteCU, solicitudGateway, remisionGateway, almacenamiento, anexoGateway, log);
+    }
+
+    @Test
+    void sinRemisionNoHayEncargado() {
+        assertNull(casoDeUso.getEncargado(SOLICITUD));
+        assertNull(casoDeUso.getEncargado(null));
+        verifyNoInteractions(solicitudGateway);
+    }
+
+    @Test
+    void elEncargadoDeJulianEnLaEspejoTienePrecedencia() {
+        RemisionConsejo remision = remision();
+        remision.setEncargadoAcademico(FuncionarioAcademico.builder().uuidUsuario("academico").build());
+        when(remisionGateway.getPorSolicitudAcademica(SOLICITUD)).thenReturn(remision);
+        Solicitud espejo = espejo(null);
+        espejo.setObjFuncionario(Funcionario.builder().uuidUsuario("funcionario").nombres("Ana").apellidos("Ruiz").build());
+        when(solicitudGateway.getSolicitud(ESPEJO)).thenReturn(espejo);
+
+        EncargadoTipoSolicitud encargado = casoDeUso.getEncargado(SOLICITUD);
+
+        assertEquals("funcionario", encargado.getUuidUsuario());
+        assertEquals("Ana", encargado.getNombres());
+        assertEquals("Ruiz", encargado.getApellidos());
+        assertEquals(RemisionConsejoConstantes.ENCARGADO_FUNCIONARIO, encargado.getTipo());
+    }
+
+    @Test
+    void sinFuncionarioEnLaEspejoElEncargadoEsElAcademico() {
+        RemisionConsejo remision = remision();
+        remision.setEncargadoAcademico(FuncionarioAcademico.builder().uuidUsuario("academico")
+                .usuario(Usuario.builder().uuidUsuario("academico").nombres("Luis").apellidos("Paz").build()).build());
+        when(remisionGateway.getPorSolicitudAcademica(SOLICITUD)).thenReturn(remision);
+        when(solicitudGateway.getSolicitud(ESPEJO)).thenReturn(espejo(null));
+
+        EncargadoTipoSolicitud encargado = casoDeUso.getEncargado(SOLICITUD);
+
+        assertEquals("academico", encargado.getUuidUsuario());
+        assertEquals("Luis", encargado.getNombres());
+        assertEquals(RemisionConsejoConstantes.ENCARGADO_FUNCIONARIO_ACADEMICO, encargado.getTipo());
+    }
+
+    @Test
+    void sinNingunEncargadoGuardadoDevuelveNulo() {
+        when(remisionGateway.getPorSolicitudAcademica(SOLICITUD)).thenReturn(remision());
+        when(solicitudGateway.getSolicitud(ESPEJO)).thenReturn(espejo(null));
+
+        assertNull(casoDeUso.getEncargado(SOLICITUD));
     }
 
     private static final String ESPEJO = "22222222-2222-2222-2222-222222222222";
