@@ -4,6 +4,7 @@ import com.unicauca.cfiet.solicitudes.aplicacion.output.RemisionConsejoGatewayIn
 import com.unicauca.cfiet.solicitudes.dominio.modelos.RemisionConsejo;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.entidades.RemisionConsejoEntidad;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.mapeador.ownMapper.RemisionConsejoOwnMapper;
+import com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.repositorios.FuncionarioAcademicoRepositorio;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.repositorios.RemisionConsejoRepositorio;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.repositorios.SolicitudAcademicaRepositorio;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.repositorios.SolicitudRepositorio;
@@ -17,6 +18,7 @@ public class RemisionConsejoGatewayImplAdaptador implements RemisionConsejoGatew
     private final RemisionConsejoRepositorio repositorio;
     private final SolicitudAcademicaRepositorio solicitudAcademicaRepositorio;
     private final SolicitudRepositorio solicitudRepositorio;
+    private final FuncionarioAcademicoRepositorio funcionarioRepositorio;
     private final RemisionConsejoOwnMapper mapper;
 
     @Override
@@ -45,6 +47,8 @@ public class RemisionConsejoGatewayImplAdaptador implements RemisionConsejoGatew
         }
         entidad.setSolicitud(solicitudRepositorio.getReferenceById(remision.getUuidSolicitud()));
         entidad.setFechaRemision(remision.getFechaRemision());
+        entidad.setEncargadoAcademico(remision.getEncargadoAcademico() == null ? null
+                : funcionarioRepositorio.getReferenceById(remision.getEncargadoAcademico().getUuidUsuario()));
         return mapper.toDominio(repositorio.saveAndFlush(entidad));
     }
 }

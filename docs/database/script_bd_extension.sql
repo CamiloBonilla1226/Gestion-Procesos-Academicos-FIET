@@ -518,7 +518,11 @@ CREATE TABLE CORREO_PENDIENTE (
 -- orden del dia; EncargadoAcademico_uuid guarda al encargado cuando es un
 -- Funcionario Academico. REMISION_CONSEJO une cada solicitud remitida con su
 -- solicitud espejo en la tabla solicitudes de Julian. Las tablas de Julian
--- no cambian de estructura.
+-- no cambian de estructura. Desde P90, REMISION_CONSEJO.EncargadoAcademico_uuid
+-- guarda al encargado del tramite cuando es un Funcionario Academico; si es un
+-- Funcionario de Julian, va en solicitudes.uuidUsuario de la espejo y esta
+-- columna queda nula. El encargado es el de la espejo si no es nulo y, si no,
+-- el de esta columna.
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS TIPO_SOLICITUD_CONSEJO (
     TipoSolicitud_uuid           VARCHAR(150) NOT NULL,
@@ -538,12 +542,15 @@ CREATE TABLE IF NOT EXISTS REMISION_CONSEJO (
     SolicitudAcademica_uuid  VARCHAR(100) NOT NULL,
     Solicitud_uuid           VARCHAR(150) NOT NULL,
     fechaRemision            DATETIME     NOT NULL,
+    EncargadoAcademico_uuid  VARCHAR(100) NULL,
     PRIMARY KEY (SolicitudAcademica_uuid),
     UNIQUE KEY uk_remconsejo_solicitud (Solicitud_uuid),
     CONSTRAINT fk_remconsejo_solacad
         FOREIGN KEY (SolicitudAcademica_uuid) REFERENCES SOLICITUD_ACADEMICA (uuidSolicitudAcademica),
     CONSTRAINT fk_remconsejo_solicitud
-        FOREIGN KEY (Solicitud_uuid) REFERENCES solicitudes (uuidSolicitud)
+        FOREIGN KEY (Solicitud_uuid) REFERENCES solicitudes (uuidSolicitud),
+    CONSTRAINT fk_remconsejo_encargado
+        FOREIGN KEY (EncargadoAcademico_uuid) REFERENCES FUNCIONARIO_ACADEMICO (Usuario_uuid)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 1;

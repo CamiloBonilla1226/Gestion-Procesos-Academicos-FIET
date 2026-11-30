@@ -36,6 +36,13 @@ public class RemisionConsejoEntidad implements Persistable<String> {
     private SolicitudEntidad solicitud;
     @Column(name = "fechaRemision", nullable = false, columnDefinition = "datetime")
     private LocalDateTime fechaRemision;
+    @ManyToOne
+    @JoinColumn(
+            name = "EncargadoAcademico_uuid",
+            columnDefinition = "varchar(100)",
+            foreignKey = @ForeignKey(name = "fk_remconsejo_encargado")
+    )
+    private FuncionarioAcademicoEntidad encargadoAcademico;
     @Transient
     private boolean nuevo;
 
