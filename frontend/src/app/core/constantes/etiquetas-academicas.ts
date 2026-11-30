@@ -18,6 +18,13 @@ export const ETIQUETAS_DECISION_DECANO = {
   RECHAZADA: 'No aprobada por el Decano'
 } as const;
 
+export const ETIQUETAS_DECISION_CONSEJO = {
+  APROBADA: 'Aprobada por el Consejo',
+  RECHAZADA: 'No aprobada por el Consejo'
+} as const;
+
+export const ETIQUETA_EN_CONSEJO = 'En Consejo';
+
 function mismaEtiqueta(etiqueta: string | null | undefined, esperada: string): boolean {
   return (etiqueta ?? '').trim().normalize('NFC').toLowerCase() === esperada.normalize('NFC').toLowerCase();
 }
@@ -36,11 +43,11 @@ export function claseInsigniaEtiquetaEstudiante(etiqueta: string | null | undefi
 export type CategoriaEstado = 'pendiente' | 'gestion' | 'notificar' | 'aprobada' | 'rechazada' | 'pago' | 'otro';
 
 const CATEGORIAS_ESTADO: [CategoriaEstado, string[]][] = [
-  ['aprobada', [ETIQUETAS_ESTUDIANTE.APROBADA, ETIQUETAS_DECISION_DECANO.APROBADA, 'Respondida']],
-  ['rechazada', [ETIQUETAS_ESTUDIANTE.RECHAZADA, ETIQUETAS_DECISION_DECANO.RECHAZADA]],
+  ['aprobada', [ETIQUETAS_ESTUDIANTE.APROBADA, ETIQUETAS_DECISION_DECANO.APROBADA, ETIQUETAS_DECISION_CONSEJO.APROBADA, 'Respondida']],
+  ['rechazada', [ETIQUETAS_ESTUDIANTE.RECHAZADA, ETIQUETAS_DECISION_DECANO.RECHAZADA, ETIQUETAS_DECISION_CONSEJO.RECHAZADA]],
   ['pago', [ETIQUETAS_ESTUDIANTE.PENDIENTE_PAGO]],
   ['notificar', ['Pendiente de Respuesta', 'Pendiente Notificar', 'Por notificar', 'Enviar Recibo']],
-  ['gestion', [ETIQUETAS_ESTUDIANTE.EN_TRAMITE, ETIQUETAS_ESTUDIANTE.PENDIENTE_FIRMA, ETIQUETAS_ESTUDIANTE.EN_VERIFICACION_PAGO, 'En Gestión', 'Pendiente de Verificación', 'Recibo Pagado']],
+  ['gestion', [ETIQUETAS_ESTUDIANTE.EN_TRAMITE, ETIQUETAS_ESTUDIANTE.PENDIENTE_FIRMA, ETIQUETAS_ESTUDIANTE.EN_VERIFICACION_PAGO, 'En Gestión', ETIQUETA_EN_CONSEJO, 'Pendiente de Verificación', 'Recibo Pagado']],
   ['pendiente', ['Pendiente']]
 ];
 
@@ -55,11 +62,13 @@ export interface CampoObservacion {
 }
 
 export const ETIQUETA_OBSERVACION_DECANO = 'Observaciones para el Decano';
+export const ETIQUETA_OBSERVACION_CONSEJO = 'Observaciones para el Consejo de Facultad';
 export const ETIQUETA_OBSERVACION_ESTUDIANTE = 'Observación solo para el estudiante (se entrega como respuesta)';
 
 const CAMPOS_OBSERVACION: Partial<Record<AccionAcademica, CampoObservacion>> = {
   [ACCIONES_ACADEMICAS.RECHAZAR_FUNCIONARIO]: { etiqueta: ETIQUETA_OBSERVACION_ESTUDIANTE, obligatoria: true, aviso: null },
   [ACCIONES_ACADEMICAS.REMITIR_DECANO]: { etiqueta: ETIQUETA_OBSERVACION_DECANO, obligatoria: false, aviso: null },
+  [ACCIONES_ACADEMICAS.REMITIR_CONSEJO]: { etiqueta: ETIQUETA_OBSERVACION_CONSEJO, obligatoria: false, aviso: null },
   [ACCIONES_ACADEMICAS.APROBAR_DECANO]: { etiqueta: 'Observación (opcional)', obligatoria: false, aviso: AVISO_OBSERVACION_DECANO },
   [ACCIONES_ACADEMICAS.RECHAZAR_DECANO]: { etiqueta: 'Observación (opcional)', obligatoria: false, aviso: AVISO_OBSERVACION_DECANO },
   [ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA]: { etiqueta: ETIQUETA_OBSERVACION_ESTUDIANTE, obligatoria: false, aviso: null },
