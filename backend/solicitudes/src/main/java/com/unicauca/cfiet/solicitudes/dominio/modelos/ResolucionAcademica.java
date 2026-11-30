@@ -14,5 +14,5 @@ public class ResolucionAcademica {
     private String urlArchivo;
     private String nombreArchivo;
     private LocalDateTime fechaSubida;
-    private FuncionarioAcademico funcionarioAcademico;
+    private Usuario subidaPor;
 }

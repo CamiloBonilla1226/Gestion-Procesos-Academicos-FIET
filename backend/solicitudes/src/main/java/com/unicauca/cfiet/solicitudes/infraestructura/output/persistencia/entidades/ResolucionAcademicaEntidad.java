@@ -38,9 +38,9 @@ public class ResolucionAcademicaEntidad implements Persistable<String> {
             name = "FuncionarioAcademico_uuid",
             nullable = false,
             columnDefinition = "varchar(100)",
-            foreignKey = @ForeignKey(name = "fk_resolucion_funcionario")
+            foreignKey = @ForeignKey(name = "fk_resolucion_usuario")
     )
-    private FuncionarioAcademicoEntidad funcionarioAcademico;
+    private UsuarioEntidad usuario;
     @Transient
     private boolean nuevo;
 

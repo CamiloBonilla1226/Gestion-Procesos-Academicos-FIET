@@ -99,7 +99,7 @@ public class ResolucionAcademicaCUImplAdaptador implements ResolucionAcademicaCU
                 .urlArchivo(ruta)
                 .nombreArchivo(validadorArchivo.nombreOriginalSeguro(archivo.getNombreOriginal(), extension))
                 .fechaSubida(LocalDateTime.now(reloj))
-                .funcionarioAcademico(FuncionarioAcademico.builder().uuidUsuario(actor.getUuidUsuario()).build())
+                .subidaPor(Usuario.builder().uuidUsuario(actor.getUuidUsuario()).build())
                 .build();
         ResolucionAcademica guardada;
         try {

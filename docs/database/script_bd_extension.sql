@@ -353,7 +353,10 @@ CREATE TABLE IF NOT EXISTS ANEXO_ACADEMICO (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------------------------------------------------------------------
--- 10. Resolución académica (escaneo del documento firmado físicamente)
+-- 10. Resolución académica (escaneo del documento firmado físicamente).
+-- Desde P90 FuncionarioAcademico_uuid apunta a usuarios: quien sube el
+-- escaneo puede ser el encargado del Consejo, Funcionario de Julian.
+-- migracion_p90_resolucion.sql cambia la FK en bases existentes.
 -- ---------------------------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS RESOLUCION_ACADEMICA (
@@ -365,8 +368,8 @@ CREATE TABLE IF NOT EXISTS RESOLUCION_ACADEMICA (
     PRIMARY KEY (SolicitudAcademica_uuid),
     CONSTRAINT fk_resolucion_solacad
         FOREIGN KEY (SolicitudAcademica_uuid) REFERENCES SOLICITUD_ACADEMICA (uuidSolicitudAcademica),
-    CONSTRAINT fk_resolucion_funcionario
-        FOREIGN KEY (FuncionarioAcademico_uuid) REFERENCES FUNCIONARIO_ACADEMICO (Usuario_uuid)
+    CONSTRAINT fk_resolucion_usuario
+        FOREIGN KEY (FuncionarioAcademico_uuid) REFERENCES usuarios (uuidUsuario)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------------------------------------------------------------------

@@ -4,9 +4,9 @@ import com.unicauca.cfiet.solicitudes.aplicacion.output.ResolucionAcademicaGatew
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ResolucionAcademica;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.entidades.ResolucionAcademicaEntidad;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.mapeador.ownMapper.ResolucionAcademicaOwnMapper;
-import com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.repositorios.FuncionarioAcademicoRepositorio;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.repositorios.ResolucionAcademicaRepositorio;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.repositorios.SolicitudAcademicaRepositorio;
+import com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.repositorios.UsuarioRepositorio;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ResolucionAcademicaGatewayImplAdaptador implements ResolucionAcademicaGatewayIntPuerto {
     private final ResolucionAcademicaRepositorio repositorio;
     private final SolicitudAcademicaRepositorio solicitudRepositorio;
-    private final FuncionarioAcademicoRepositorio funcionarioRepositorio;
+    private final UsuarioRepositorio usuarioRepositorio;
     private final ResolucionAcademicaOwnMapper mapper;
 
     @Override
@@ -47,7 +47,7 @@ public class ResolucionAcademicaGatewayImplAdaptador implements ResolucionAcadem
             entidad.setNombreArchivo(resolucion.getNombreArchivo());
             entidad.setFechaSubida(resolucion.getFechaSubida());
         }
-        entidad.setFuncionarioAcademico(funcionarioRepositorio.getReferenceById(resolucion.getFuncionarioAcademico().getUuidUsuario()));
+        entidad.setUsuario(usuarioRepositorio.getReferenceById(resolucion.getSubidaPor().getUuidUsuario()));
         return mapper.toDominio(repositorio.saveAndFlush(entidad));
     }
 

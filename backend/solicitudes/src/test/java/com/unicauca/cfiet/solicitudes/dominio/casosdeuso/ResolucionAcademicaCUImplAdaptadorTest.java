@@ -119,7 +119,7 @@ class ResolucionAcademicaCUImplAdaptadorTest {
                 .solicitudAcademica(SolicitudAcademica.builder().uuidSolicitudAcademica(SOLICITUD).build())
                 .urlArchivo(RUTA_ANTERIOR)
                 .nombreArchivo("resolucion vieja.pdf")
-                .funcionarioAcademico(FuncionarioAcademico.builder().uuidUsuario(FUNCIONARIO).build())
+                .subidaPor(Usuario.builder().uuidUsuario(FUNCIONARIO).build())
                 .build();
     }
 
@@ -181,7 +181,7 @@ class ResolucionAcademicaCUImplAdaptadorTest {
         assertEquals(RUTA, resolucion.getUrlArchivo());
         assertEquals("Resolucion 015.pdf", resolucion.getNombreArchivo());
         assertEquals(SOLICITUD, resolucion.getSolicitudAcademica().getUuidSolicitudAcademica());
-        assertEquals(FUNCIONARIO, resolucion.getFuncionarioAcademico().getUuidUsuario());
+        assertEquals(FUNCIONARIO, resolucion.getSubidaPor().getUuidUsuario());
         assertEquals(LocalDateTime.of(2026, 3, 10, 10, 0), resolucion.getFechaSubida());
         verify(almacenamiento, never()).eliminarTrasConfirmar(any());
     }
