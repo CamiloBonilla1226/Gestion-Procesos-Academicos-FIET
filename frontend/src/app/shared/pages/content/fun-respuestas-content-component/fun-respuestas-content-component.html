@@ -10,9 +10,15 @@
             (clicked)="verMasInfo(row)">
         </app-button-component>
 
+        @if (!row.uuidSolicitudAcademica) {
         <app-button-component imgUrl="buttons/edit.svg" color="white" width="18px" height="18px"
             (clicked)="abrirCargarRespuesta(row)">
         </app-button-component>
+        } @else {
+        <app-simple-button-component data-accion="ir-al-tramite" label="Ir al trámite" width="110px" height="30px"
+            (clicked)="irAlTramiteConsejo(row)">
+        </app-simple-button-component>
+        }
     </div>
 
 </ng-template>

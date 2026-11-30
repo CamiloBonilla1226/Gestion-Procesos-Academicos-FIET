@@ -10,6 +10,11 @@ import { GenericDialogInfoComponent } from '../../../generic-dialog-info-compone
 import { DialogGestionRespuestaComponent } from '../../../dialog-gestion-respuesta-component/dialog-gestion-respuesta-component';
 import { DescargarRespuestaComponent } from '../../../descargar-respuesta-component/descargar-respuesta-component';
 import { AuthService } from '../../../../core/services/auth-service';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { SimpleButtonComponent } from '../../../buttons/simple-button-component/simple-button-component';
+import { CancelacionAsignaturaService } from '../../../../core/services/cancelacion-asignatura-service';
+import { rutaTramiteConsejo } from '../../../../core/utils/encargados-consejo';
 
 /**
  * Componente encargado de gestionar y mostrar las respuestas de solicitudes.
@@ -29,6 +34,7 @@ import { AuthService } from '../../../../core/services/auth-service';
     GenericDialogInfoComponent,
     DialogGestionRespuestaComponent,
     DescargarRespuestaComponent,
+    SimpleButtonComponent,
   ],
   templateUrl: './fun-respuestas-content-component.html',
   styleUrl: './fun-respuestas-content-component.css'
@@ -84,6 +90,9 @@ export class FunRespuestasContentComponent implements OnInit, AfterViewInit{
 
   /** Usuario actual */
   usuario: any;
+
+  private cancelacionAsignaturaService = inject(CancelacionAsignaturaService);
+  private router = inject(Router);
 
   constructor(
     private respuestasService: RespuestasService,
@@ -142,6 +151,7 @@ export class FunRespuestasContentComponent implements OnInit, AfterViewInit{
           solicitud: r.solicitud?.nombre,
           estado: r.solicitud?.estado,
         }));
+        this.marcarEspejosConsejo(resp.content);
 
         this.totalElements = resp.totalElements;
         this.totalPages = Math.ceil(this.totalElements / this.pageSize);
@@ -225,5 +235,23 @@ export class FunRespuestasContentComponent implements OnInit, AfterViewInit{
   abrirCargarRespuesta(row: any): void {
     this.selectedRespuestaUuid = row.uuidRespuesta;
     this.dialogGestionVisible = true;
+  }
+
+  private marcarEspejosConsejo(respuestas: any[]): void {
+    respuestas.forEach(respuesta => {
+      const uuidSolicitud = respuesta.solicitud?.uuidSolicitud;
+      if (!uuidSolicitud) return;
+      this.cancelacionAsignaturaService.getRemisionConsejo(uuidSolicitud).subscribe({
+        next: (remision) => {
+          const fila = this.paginatedData.find(f => f.uuidRespuesta === respuesta.uuidRespuesta);
+          if (remision && fila) fila.uuidSolicitudAcademica = remision.uuidSolicitudAcademica;
+        },
+        error: () => {}
+      });
+    });
+  }
+
+  irAlTramiteConsejo(row: any): void {
+    this.router.navigateByUrl(rutaTramiteConsejo(row.uuidSolicitudAcademica));
   }
 }
