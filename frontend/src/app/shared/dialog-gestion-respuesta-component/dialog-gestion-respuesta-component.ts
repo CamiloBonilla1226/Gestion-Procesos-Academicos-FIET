@@ -160,7 +160,7 @@ export class DialogGestionRespuestaComponent implements OnChanges {
               nombre: solicitud.nombre,
               descripcion: solicitud.descripcion,
               estado: nuevoEstado,
-              uuidFuncionario: solicitud.objFuncionario.uuidUsuario,
+              uuidFuncionario: solicitud.objFuncionario?.uuidUsuario,
               uuidOrdenDelDia: solicitud.ordenDelDia.uuidOrdenDelDia
             };
             return this.solicitudesService.actualizarSolicitud(solicitud.uuidSolicitud, solicitudActualizar);

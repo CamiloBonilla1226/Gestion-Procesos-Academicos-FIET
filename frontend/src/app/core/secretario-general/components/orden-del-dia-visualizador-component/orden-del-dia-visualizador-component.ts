@@ -372,7 +372,7 @@ export class OrdenDelDiaVisualizadorComponent {
       nombre: solicitud.nombre,
       descripcion: solicitud.descripcion || '',
       estado: PENDIENTE_AL_ORDEN_DEL_DIA,
-      uuidFuncionario: solicitud.objFuncionario.uuidUsuario,
+      uuidFuncionario: solicitud.objFuncionario?.uuidUsuario,
       uuidOrdenDelDia: '',
     };
 
@@ -559,7 +559,7 @@ export class OrdenDelDiaVisualizadorComponent {
       nombre: solicitud.nombre,
       descripcion: solicitud.descripcion || '',
       estado: AGREGADO_EN_EL_ORDEN_DEL_DIA,
-      uuidFuncionario: solicitud.objFuncionario.uuidUsuario,
+      uuidFuncionario: solicitud.objFuncionario?.uuidUsuario,
       uuidOrdenDelDia: this.orden.uuidOrdenDelDia,
     };
 
