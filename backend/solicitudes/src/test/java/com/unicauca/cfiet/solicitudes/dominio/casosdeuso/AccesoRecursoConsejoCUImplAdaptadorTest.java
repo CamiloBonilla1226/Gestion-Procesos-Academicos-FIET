@@ -334,4 +334,40 @@ class AccesoRecursoConsejoCUImplAdaptadorTest {
         assertDoesNotThrow(() -> casoDeUso.verificarActualizacionSolicitud(UUID_SOLICITUD, "fun-2", "token-adm-1"));
         verifyNoInteractions(remisionGateway);
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Secretario General", "Decano"})
+    void elSecretarioYElDecanoVenCualquierRemision(String rol) {
+        sesion("act-1", "1", rol);
+
+        assertTrue(casoDeUso.puedeVerRemisionConsejo(UUID_SOLICITUD, "token-act-1"));
+    }
+
+    @Test
+    void elFuncionarioEncargadoVeLaRemisionDeSuEspejo() {
+        sesion("fun-1", "1", "Funcionario");
+        solicitud("fun-1", "100");
+
+        assertTrue(casoDeUso.puedeVerRemisionConsejo(UUID_SOLICITUD, "token-fun-1"));
+    }
+
+    @Test
+    void otroFuncionarioOUnaEspejoSinFuncionarioNoSeVen() {
+        sesion("fun-2", "1", "Funcionario");
+        solicitud("fun-1", "100");
+        assertFalse(casoDeUso.puedeVerRemisionConsejo(UUID_SOLICITUD, "token-fun-2"));
+
+        when(solicitudGateway.getSolicitud(UUID_SOLICITUD)).thenReturn(Solicitud.builder().uuidSolicitud(UUID_SOLICITUD).build());
+        assertFalse(casoDeUso.puedeVerRemisionConsejo(UUID_SOLICITUD, "token-fun-2"));
+        assertFalse(casoDeUso.puedeVerRemisionConsejo("no-existe", "token-fun-2"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Estudiante", "Funcionario Académico", "Docente"})
+    void otrosRolesNoVenLaRemision(String rol) {
+        sesion("act-1", "100", rol);
+        solicitud("act-1", "100");
+
+        assertFalse(casoDeUso.puedeVerRemisionConsejo(UUID_SOLICITUD, "token-act-1"));
+    }
 }

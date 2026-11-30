@@ -102,6 +102,17 @@ public class AccesoRecursoConsejoCUImplAdaptador implements AccesoRecursoConsejo
             formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.REASIGNACION_NO_PERMITIDA, actor.getUuidUsuario(), uuidSolicitud));
     }
 
+    @Override
+    public boolean puedeVerRemisionConsejo(String uuidSolicitud, String token) {
+        Usuario actor = usuarioDe(token);
+        if (tieneRol(actor, ApplicationConstantes.SECRETARIO_GENERAL) || tieneRol(actor, ApplicationConstantes.DECANO))
+            return true;
+        if (!tieneRol(actor, ApplicationConstantes.FUNCIONARIO_ROL))
+            return false;
+        Solicitud solicitud = tieneTexto(uuidSolicitud) ? solicitudGateway.getSolicitud(uuidSolicitud) : null;
+        return solicitud != null && actor.getUuidUsuario().equals(funcionarioDe(solicitud));
+    }
+
     private Usuario usuarioDe(String token) {
         String username = jwtServicio.getUsername(token);
         if (!tieneTexto(username))

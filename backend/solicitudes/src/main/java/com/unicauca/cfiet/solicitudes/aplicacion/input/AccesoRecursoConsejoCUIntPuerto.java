@@ -13,4 +13,6 @@ public interface AccesoRecursoConsejoCUIntPuerto {
     void verificarAccesoRespuesta(String uuidRespuesta, String token);
 
     void verificarActualizacionSolicitud(String uuidSolicitud, String uuidFuncionarioNuevo, String token);
+
+    boolean puedeVerRemisionConsejo(String uuidSolicitud, String token);
 }

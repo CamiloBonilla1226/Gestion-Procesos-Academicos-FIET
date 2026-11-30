@@ -152,7 +152,7 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.POST, baseUrl + "cancelaciones-matricula/{uuidSolicitud}/decano/**").hasAnyAuthority(ApplicationConstantes.DECANO)
                         .requestMatchers(HttpMethod.GET, baseUrl + "cancelaciones-matricula/{uuidSolicitud}").hasAnyAuthority(ApplicationConstantes.ESTUDIANTE_ROL, ApplicationConstantes.FUNCIONARIO_ACADEMICO_ROL, ApplicationConstantes.DECANO)
                         .requestMatchers(baseUrl + "cancelaciones-matricula/**").denyAll()
-                        .requestMatchers(HttpMethod.GET, baseUrl + "cancelaciones-asignatura/consejo/{uuidSolicitud}").hasAnyAuthority(ApplicationConstantes.SECRETARIO_GENERAL, ApplicationConstantes.DECANO)
+                        .requestMatchers(HttpMethod.GET, baseUrl + "cancelaciones-asignatura/consejo/{uuidSolicitud}").hasAnyAuthority(ApplicationConstantes.SECRETARIO_GENERAL, ApplicationConstantes.DECANO, ApplicationConstantes.FUNCIONARIO_ROL)
                         .requestMatchers(HttpMethod.POST, baseUrl + "cancelaciones-asignatura/consejo/{uuidSolicitud}/decision").hasAnyAuthority(ApplicationConstantes.SECRETARIO_GENERAL, ApplicationConstantes.DECANO)
                         .requestMatchers(HttpMethod.PUT, baseUrl + "cancelaciones-asignatura/consejo/{uuidSolicitud}/encargado").hasAnyAuthority(ApplicationConstantes.SECRETARIO_GENERAL, ApplicationConstantes.DECANO)
                         .requestMatchers(HttpMethod.GET, baseUrl + "cancelaciones-asignatura/formulario").hasAnyAuthority(ApplicationConstantes.ESTUDIANTE_ROL)

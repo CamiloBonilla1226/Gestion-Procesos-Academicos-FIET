@@ -1,5 +1,6 @@
 package com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.controlador;
 
+import com.unicauca.cfiet.solicitudes.aplicacion.input.AccesoRecursoConsejoCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.CancelacionAsignaturaCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.ConsultaCancelacionAsignaturaCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.NotificacionResolucionCUIntPuerto;
@@ -67,6 +68,7 @@ public class CancelacionAsignaturaRestController {
     private final NotificacionResolucionCUIntPuerto notificacionCU;
     private final ResolucionCancelacionAsignaturaCUIntPuerto resolucionCU;
     private final RemisionConsejoCUIntPuerto remisionConsejoCU;
+    private final AccesoRecursoConsejoCUIntPuerto accesoConsejoCU;
     private final MapperCancelacionAsignaturaInfraestructuraDominio mapper;
     private final MapperRemisionConsejoInfraestructuraDominio remisionMapper;
 
@@ -147,10 +149,13 @@ public class CancelacionAsignaturaRestController {
         });
     }
 
-    @PreAuthorize(ApplicationConstantes.SECRETARIO_DECANO_ACCESO)
+    @PreAuthorize(ApplicationConstantes.SECRETARIO_DECANO_FUNCIONARIO_ACCESO)
     @Transactional(readOnly = true)
     @GetMapping("/consejo" + UUID_SOLICITUD)
-    public ResponseEntity<RemisionConsejoDTORespuesta> getRemisionConsejo(@PathVariable String uuidSolicitud) {
+    public ResponseEntity<RemisionConsejoDTORespuesta> getRemisionConsejo(@PathVariable String uuidSolicitud,
+                                                                          @RequestHeader("Authorization") String token) {
+        if (!accesoConsejoCU.puedeVerRemisionConsejo(uuidSolicitud, token.substring(7)))
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         DetalleRemisionConsejo detalle = remisionConsejoCU.getDetalle(uuidSolicitud);
         if (detalle == null)
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);

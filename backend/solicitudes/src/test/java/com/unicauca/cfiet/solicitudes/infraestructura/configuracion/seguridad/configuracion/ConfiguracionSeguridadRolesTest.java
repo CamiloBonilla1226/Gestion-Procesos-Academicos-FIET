@@ -384,7 +384,6 @@ class ConfiguracionSeguridadRolesTest {
                 Arguments.of("POST", "examenes-supletorios/{uuid}/funcionario/remitir"),
                 Arguments.of("GET", "examenes-supletorios/docentes"),
                 Arguments.of("POST", "cancelaciones-asignatura/{uuid}/decano/aprobar"),
-                Arguments.of("GET", "cancelaciones-asignatura/consejo/{uuid}"),
                 Arguments.of("POST", "cancelaciones-asignatura/consejo/{uuid}/decision"),
                 Arguments.of("GET", "cancelaciones-asignatura/formulario")
         );
@@ -394,6 +393,13 @@ class ConfiguracionSeguridadRolesTest {
     @MethodSource("cerradosParaElFuncionarioDeJulian")
     void elFuncionarioDeJulianNoEntraAOtrasRutasAcademicas(String metodo, String ruta) throws Exception {
         mockMvc.perform(llamar(metodo, ruta, FUNCIONARIO)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void elFuncionarioDeJulianConsultaLaEspejoDelConsejo() throws Exception {
+        mockMvc.perform(llamar("GET", "cancelaciones-asignatura/consejo/{uuid}", FUNCIONARIO)).andExpect(status().isOk());
+        mockMvc.perform(llamar("GET", "cancelaciones-asignatura/consejo/{uuid}", FUNCIONARIO_ACADEMICO)).andExpect(status().isForbidden());
+        mockMvc.perform(llamar("GET", "cancelaciones-asignatura/consejo/{uuid}", null)).andExpect(status().isUnauthorized());
     }
 
     @Test

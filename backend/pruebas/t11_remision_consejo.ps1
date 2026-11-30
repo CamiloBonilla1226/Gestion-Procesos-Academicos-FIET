@@ -377,6 +377,9 @@ try {
         Escribir-Resultado "A: el Secretario General decide y el detalle del Consejo trae al encargado de Julian (obtuvo $($r.Status), etapa $(Etapa-De $solA), encargado $($decididaA.encargado.tipo))" (($r.Status -eq 200) -and ((Etapa-De $solA) -eq "APROBADA_POR_CONSEJO") -and ($decididaA.encargado.uuidUsuario -eq $funcionarioJulian.Uuid) -and ($decididaA.encargado.tipo -eq "FUNCIONARIO"))
         $respuestaA = Ejecutar-Sql "select uuidRespuesta from respuestas where uuidSolicitud = '$espejoA'"
         $respuestasCreadas += $respuestaA
+        $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/consejo/$espejoA" -Token $funcionarioJulian.Token
+        $consultaA = if ($r.Status -eq 200) { Leer-Json $r } else { $null }
+        Escribir-Resultado "A: el Funcionario de Julian encargado consulta la espejo y obtiene la solicitud academica (obtuvo $($r.Status), $($consultaA.uuidSolicitudAcademica))" (($r.Status -eq 200) -and ($consultaA.uuidSolicitudAcademica -eq $solA))
 
         $filaBandeja = @(@(Bandeja-De $funcionarioJulian.Token) | Where-Object { $_.uuidSolicitudAcademica -eq $solA })
         Escribir-Resultado "A: el Funcionario de Julian la ve en su bandeja con Pendiente Notificar (obtuvo $($filaBandeja.Count), $($filaBandeja.etiqueta))" (($filaBandeja.Count -eq 1) -and ($filaBandeja[0].etiqueta -eq "Pendiente Notificar"))
@@ -459,6 +462,10 @@ try {
         $enBandejaJulian = @(@(Bandeja-De $funcionarioJulian.Token) | Where-Object { $_.uuidSolicitudAcademica -eq $solB }).Count
         $enBandejaAcademica2 = @(@(Bandeja-De $tokenAcademico2) | Where-Object { $_.uuidSolicitudAcademica -eq $solB }).Count
         Escribir-Resultado "B: la ve la encargada academica y ya no el Funcionario de Julian (obtuvo $enBandejaAcademica2 y $enBandejaJulian)" (($enBandejaAcademica2 -eq 1) -and ($enBandejaJulian -eq 0))
+        $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/consejo/$espejoB" -Token $funcionarioJulian.Token
+        Escribir-Resultado "B: el Funcionario de Julian que ya no es encargado no obtiene la espejo: 204 (obtuvo $($r.Status))" ($r.Status -eq 204)
+        $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/consejo/$espejoB" -Token $tokenAcademico2
+        Escribir-Resultado "B: la Funcionaria Academica no consulta la espejo (403, obtuvo $($r.Status))" ($r.Status -eq 403)
         $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solB" -Token $tokenAcademico2
         $vistaB = if ($r.Status -eq 200) { Leer-Json $r } else { $null }
         Escribir-Resultado "B: el bloque del Consejo trae el acta, el mensaje y la encargada (obtuvo $($r.Status), acta $($vistaB.consejo.numeroActa), mensaje $($vistaB.consejo.mensaje), encargada $($vistaB.consejo.encargado.tipo))" (($r.Status -eq 200) -and ($vistaB.consejo.numeroActa -eq "045") -and ($vistaB.consejo.mensaje -eq "Mensaje del Consejo T11") -and ($vistaB.consejo.encargado.uuidUsuario -eq $academico2) -and ($vistaB.consejo.encargado.tipo -eq "FUNCIONARIO_ACADEMICO"))
