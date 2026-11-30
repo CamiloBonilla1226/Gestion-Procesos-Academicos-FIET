@@ -22,6 +22,10 @@ import { SimpleButtonComponent } from '../../../buttons/simple-button-component/
 import { RolesService } from '../../../../core/services/roles-service';
 import { InputTextTareaComponent } from '../../../inputs/input-text-tarea-component/input-text-tarea-component';
 import { BOOLEANO, FORMATOS, SECCIONES } from '../../../../core/constantes/constantes';
+import { inject } from '@angular/core';
+import { CatalogoAcademicoService } from '../../../../core/services/catalogo-academico-service';
+import { PROCESOS_ACADEMICOS, procesoDeTipoSolicitud } from '../../../../core/constantes/procesos-academicos';
+import { OPCION_SIN_PROCESO, etiquetaDeEncargado, opcionesDeEncargado } from '../../../../core/utils/encargados-consejo';
 
 /**
  * Componente para gestionar tipos de solicitudes, incluyendo creación, actualización,
@@ -210,6 +214,12 @@ export class TipoSolicitudesContentComponent implements OnInit{
   /** Fuerza validación de anexos (actualizar) */
   forceAnexoValidationUpdate = false;
 
+  private catalogoAcademicoService = inject(CatalogoAcademicoService);
+  procesosConsejoOptions: { label: string; value: string }[] = [OPCION_SIN_PROCESO];
+  encargadosConsejoOptions: { label: string; value: string }[] = [];
+  cargandoEncargadosConsejo = false;
+  encargadoAcademicoActual = '';
+
   constructor(private tipoSolicitudesService: TipoSolicitudService, private toastService: ToastService,
     private errorHandlerService: ErrorHandlerService, private usuariosService: UsuariosService,
     private rolesService: RolesService
@@ -218,6 +228,7 @@ export class TipoSolicitudesContentComponent implements OnInit{
   ngOnInit(): void {
     this.loadTiposSolicitudes();
     this.loadFuncionarios();
+    this.loadProcesosConsejo();
     this.loadPerfilesSolicitante(); 
 
     this.steps = [
@@ -300,6 +311,7 @@ export class TipoSolicitudesContentComponent implements OnInit{
           Solicitud: tipoSolicitud.nombre,
           Funcionario: `${tipoSolicitud.objFuncionarioEncargado?.nombres ?? ''} ${tipoSolicitud.objFuncionarioEncargado?.apellidos ?? ''}`.trim()
         }));
+        this.completarEncargadosConsejo();
 
         this.totalElements = respuesta.totalElements ?? 0;
         this.totalPages = this.totalElements > 0 ? Math.ceil(this.totalElements / this.pageSize) : 1;
@@ -435,6 +447,7 @@ export class TipoSolicitudesContentComponent implements OnInit{
       seccion: this.nuevoTipoSolicitud.seccion,
       perfilSolicitante: this.nuevoTipoSolicitud.perfilSolicitante,
       uuidFuncionario: this.nuevoTipoSolicitud.uuidFuncionario,
+      procesoAcademicoUuid: this.nuevoTipoSolicitud.procesoAcademicoUuid || undefined,
       anexos: this.tiposAnexos.map(a => ({
         nombre: a.nombre,
         descripcion: a.descripcion?.trim() || '',
@@ -502,6 +515,7 @@ export class TipoSolicitudesContentComponent implements OnInit{
       seccion: this.nuevoTipoSolicitudUpdate.seccion,
       perfilSolicitante: this.nuevoTipoSolicitudUpdate.perfilSolicitante,
       uuidFuncionario: this.nuevoTipoSolicitudUpdate.uuidFuncionario,
+      procesoAcademicoUuid: this.nuevoTipoSolicitudUpdate.procesoAcademicoUuid,
       anexos: this.tiposAnexosUpdate.map(a => ({
         nombre: a.nombre,
         descripcion: a.descripcion,
@@ -597,6 +611,7 @@ export class TipoSolicitudesContentComponent implements OnInit{
           Funcionario_Responsable: `${tipoSolicitudDetallado.objFuncionarioEncargado?.nombres ?? ''} ${tipoSolicitudDetallado.objFuncionarioEncargado?.apellidos ?? ''}`.trim(),
           Correo_Electrónico: tipoSolicitudDetallado.objFuncionarioEncargado?.correoElectronico || 'N/A'
         };
+        this.completarInfoConsejo(tipoSolicitudDetallado.uuidTipoSolicitud);
         this.tipoInfoDialogVisible = true;
       },
       error: (err) => {
@@ -633,6 +648,7 @@ export class TipoSolicitudesContentComponent implements OnInit{
         };
 
         this.forceAnexoValidationUpdate = false;
+        this.precargarEnlaceConsejo(tipoSolicitud.uuidTipoSolicitud);
         this.actualizarDialogVisible = true;
       },
       error: (err) => {
@@ -718,5 +734,91 @@ export class TipoSolicitudesContentComponent implements OnInit{
   onPageChange(page: number): void {
     if (page < 1 || page > this.totalPages) return;
     this.loadTiposSolicitudes(page);
+  }
+
+  loadProcesosConsejo(): void {
+    this.catalogoAcademicoService.getTiposSolicitud().subscribe({
+      next: (tipos) => {
+        this.procesosConsejoOptions = [OPCION_SIN_PROCESO, ...(tipos ?? [])
+          .filter(tipo => procesoDeTipoSolicitud(tipo.nombre) === PROCESOS_ACADEMICOS.CANCELACION_ASIGNATURA)
+          .map(tipo => ({ label: tipo.nombre, value: tipo.uuidTipoSolicitudAcademica }))];
+      },
+      error: () => this.procesosConsejoOptions = [OPCION_SIN_PROCESO]
+    });
+  }
+
+  cambiarProcesoConsejo(formulario: any, proceso: string | null): void {
+    formulario.procesoAcademicoUuid = proceso ?? '';
+    this.encargadosConsejoOptions = [];
+    if (!formulario.procesoAcademicoUuid) {
+      this.conservarEncargado(formulario, this.funcionariosOptions);
+      return;
+    }
+    this.loadEncargadosConsejo(formulario);
+  }
+
+  private loadEncargadosConsejo(formulario: any): void {
+    const proceso = formulario.procesoAcademicoUuid;
+    this.cargandoEncargadosConsejo = true;
+    this.catalogoAcademicoService.getEncargadosConsejo(proceso).subscribe({
+      next: (encargados) => {
+        if (formulario.procesoAcademicoUuid !== proceso) return;
+        this.cargandoEncargadosConsejo = false;
+        this.encargadosConsejoOptions = opcionesDeEncargado(encargados);
+        this.conservarEncargado(formulario, this.encargadosConsejoOptions);
+      },
+      error: (err) => {
+        this.cargandoEncargadosConsejo = false;
+        this.encargadosConsejoOptions = [];
+        this.errorHandlerService.handleError(err, 'Error cargando los encargados del proceso académico');
+      }
+    });
+  }
+
+  private conservarEncargado(formulario: any, opciones: { value: string }[]): void {
+    if (!opciones.some(opcion => opcion.value === formulario.uuidFuncionario)) formulario.uuidFuncionario = null;
+  }
+
+  private precargarEnlaceConsejo(uuidTipoSolicitud: string): void {
+    this.encargadoAcademicoActual = '';
+    this.encargadosConsejoOptions = [];
+    this.catalogoAcademicoService.getEnlaceConsejo(uuidTipoSolicitud).subscribe({
+      next: (enlace) => {
+        const formulario = this.nuevoTipoSolicitudUpdate;
+        if (formulario.uuidTipoSolicitud !== uuidTipoSolicitud) return;
+        formulario.procesoAcademicoUuid = enlace?.procesoAcademicoUuid ?? '';
+        if (enlace?.encargadoAcademico) {
+          formulario.uuidFuncionario = enlace.encargadoAcademico.uuidUsuario;
+          this.encargadoAcademicoActual = etiquetaDeEncargado(enlace.encargadoAcademico);
+        }
+        if (formulario.procesoAcademicoUuid) this.loadEncargadosConsejo(formulario);
+      },
+      error: (err) => this.errorHandlerService.handleError(err, 'Error cargando el proceso académico del Tipo de Solicitud')
+    });
+  }
+
+  private completarEncargadosConsejo(): void {
+    this.paginatedData.filter(fila => !fila.objFuncionarioEncargado).forEach(fila =>
+      this.catalogoAcademicoService.getEnlaceConsejo(fila.uuidTipoSolicitud).subscribe({
+        next: (enlace) => {
+          if (enlace?.encargadoAcademico) fila.Funcionario = etiquetaDeEncargado(enlace.encargadoAcademico);
+        },
+        error: () => {}
+      })
+    );
+  }
+
+  private completarInfoConsejo(uuidTipoSolicitud: string): void {
+    this.catalogoAcademicoService.getEnlaceConsejo(uuidTipoSolicitud).subscribe({
+      next: (enlace) => {
+        if (!enlace || this.selectedTipoInfo?.Uuid_tipo !== uuidTipoSolicitud) return;
+        this.selectedTipoInfo = {
+          ...this.selectedTipoInfo,
+          Proceso_Académico: enlace.procesoAcademicoNombre ?? 'Ninguno',
+          ...(enlace.encargadoAcademico ? { Funcionario_Responsable: etiquetaDeEncargado(enlace.encargadoAcademico) } : {})
+        };
+      },
+      error: () => {}
+    });
   }
 }

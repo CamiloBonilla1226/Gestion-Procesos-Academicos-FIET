@@ -69,9 +69,23 @@
     [required]="true">
   </app-input-select-component>
 
+  <app-input-select-component data-campo="proceso-academico" [value]="nuevoTipoSolicitud.procesoAcademicoUuid ?? ''"
+    (valueChange)="cambiarProcesoConsejo(nuevoTipoSolicitud, $event)" [label]="'Proceso académico'"
+    [options]="procesosConsejoOptions">
+  </app-input-select-component>
+
+  @if (!nuevoTipoSolicitud.procesoAcademicoUuid) {
   <app-input-select-component #inputFuncionarioTS [(value)]="nuevoTipoSolicitud.uuidFuncionario"
     [label]="'Funcionario Encargado'" [options]="funcionariosOptions" [required]="true">
   </app-input-select-component>
+  } @else {
+  <app-input-select-component data-campo="encargado-consejo" [(value)]="nuevoTipoSolicitud.uuidFuncionario"
+    [label]="'Encargado del trámite'" [options]="encargadosConsejoOptions" [required]="true">
+  </app-input-select-component>
+  @if (cargandoEncargadosConsejo) {
+  <p class="small text-muted mb-0" data-nota="cargando-encargados">Cargando los encargados...</p>
+  }
+  }
 
 </ng-template>
 
@@ -141,9 +155,28 @@
   </app-input-select-component>
 
 
+  @if (nuevoTipoSolicitudUpdate.procesoAcademicoUuid !== undefined) {
+  <app-input-select-component data-campo="proceso-academico-actualizar" [value]="nuevoTipoSolicitudUpdate.procesoAcademicoUuid"
+    (valueChange)="cambiarProcesoConsejo(nuevoTipoSolicitudUpdate, $event)" [label]="'Proceso académico'"
+    [options]="procesosConsejoOptions">
+  </app-input-select-component>
+  }
+
+  @if (!nuevoTipoSolicitudUpdate.procesoAcademicoUuid) {
   <app-input-select-component #inputFuncionarioTSUpdate [(value)]="nuevoTipoSolicitudUpdate.uuidFuncionario"
     [label]="'Funcionario Encargado (Actualizar)'" [options]="funcionariosOptions" [required]="true">
   </app-input-select-component>
+  } @else {
+  <app-input-select-component data-campo="encargado-consejo-actualizar" [(value)]="nuevoTipoSolicitudUpdate.uuidFuncionario"
+    [label]="'Encargado del trámite'" [options]="encargadosConsejoOptions" [required]="true">
+  </app-input-select-component>
+  @if (cargandoEncargadosConsejo) {
+  <p class="small text-muted mb-0" data-nota="cargando-encargados">Cargando los encargados...</p>
+  }
+  }
+  @if (encargadoAcademicoActual) {
+  <p class="small text-muted mb-0" data-nota="encargado-academico">Encargado actual: {{ encargadoAcademicoActual }}</p>
+  }
 </ng-template>
 
 <ng-template #step2Update>
