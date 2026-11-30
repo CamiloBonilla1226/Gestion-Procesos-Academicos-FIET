@@ -1,4 +1,4 @@
-import { etiquetaDeEncargado, nombreDeEncargado, opcionesDeEncargado } from './encargados-consejo';
+import { conEncargadoActual, etiquetaDeEncargado, nombreDeEncargado, opcionesDeEncargado, rutaTramiteConsejo } from './encargados-consejo';
 
 describe('encargados-consejo', () => {
   const julian = { uuidUsuario: 'u-1', nombres: 'Ana', apellidos: 'Ruiz', tipo: 'FUNCIONARIO' };
@@ -18,5 +18,16 @@ describe('encargados-consejo', () => {
       { label: 'Luis Paz (Funcionario Académico)', value: 'u-2' }
     ]);
     expect(opcionesDeEncargado(null)).toEqual([]);
+  });
+
+  it('agrega al encargado actual cuando no esta entre las opciones', () => {
+    const opciones = opcionesDeEncargado([julian]);
+    expect(conEncargadoActual(opciones, julian)).toBe(opciones);
+    expect(conEncargadoActual(opciones, null)).toBe(opciones);
+    expect(conEncargadoActual(opciones, academico).map(o => o.value)).toEqual(['u-2', 'u-1']);
+  });
+
+  it('arma la ruta del tramite del Funcionario de Julian', () => {
+    expect(rutaTramiteConsejo('sol-1')).toBe('/funcionario/cancelaciones-consejo/sol-1');
   });
 });

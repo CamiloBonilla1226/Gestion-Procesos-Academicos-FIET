@@ -12,6 +12,20 @@ const ROL_ENCARGADO: Record<string, string> = {
 
 export const OPCION_SIN_PROCESO = { label: 'Ninguno', value: '' };
 
+export const RUTA_TRAMITE_CONSEJO_FUNCIONARIO = '/funcionario/cancelaciones-consejo';
+
+export function rutaTramiteConsejo(uuidSolicitudAcademica: string): string {
+  return `${RUTA_TRAMITE_CONSEJO_FUNCIONARIO}/${uuidSolicitudAcademica}`;
+}
+
+export function conEncargadoActual(
+  opciones: { label: string; value: string }[],
+  actual: EncargadoTipoSolicitudDTORespuesta | null | undefined
+): { label: string; value: string }[] {
+  if (!actual || opciones.some(opcion => opcion.value === actual.uuidUsuario)) return opciones;
+  return [{ label: etiquetaDeEncargado(actual), value: actual.uuidUsuario }, ...opciones];
+}
+
 export function nombreDeEncargado(encargado: EncargadoTipoSolicitudDTORespuesta | null | undefined): string {
   if (!encargado) return '';
   return `${encargado.nombres ?? ''} ${encargado.apellidos ?? ''}`.trim();

@@ -24,6 +24,13 @@ import { ErrorHandlerService } from '../../../../core/services/error-handler-ser
 import { GenericDialogFormComponent } from '../../../generic-dialog-form-component/generic-dialog-form-component';
 import { InputTextTareaComponent } from '../../../inputs/input-text-tarea-component/input-text-tarea-component';
 import { ESTADOS_SOLICITUD } from '../../../../core/constantes/constantes';
+import { inject } from '@angular/core';
+import { finalize, map, of, switchMap } from 'rxjs';
+import { CancelacionAsignaturaService } from '../../../../core/services/cancelacion-asignatura-service';
+import { CatalogoAcademicoService } from '../../../../core/services/catalogo-academico-service';
+import { PROCESOS_ACADEMICOS, procesoDeTipoSolicitud } from '../../../../core/constantes/procesos-academicos';
+import { RemisionConsejoDTORespuesta } from '../../../../core/models/CancelacionAsignatura/DTOResponse/RemisionConsejoDTORespuesta';
+import { conEncargadoActual, etiquetaDeEncargado, opcionesDeEncargado } from '../../../../core/utils/encargados-consejo';
 
 @Component({
   selector: 'app-sec-content-component',
@@ -92,6 +99,14 @@ export class SecContentComponent implements OnInit {
   @ViewChild('inputFuncionarioActualizar') inputFuncionarioActualizar!: InputSelectComponent;
   @ViewChild('inputDescripcionActualizar') inputDescripcionActualizar!: InputTextComponent;
   @ViewChild('inputConsecutivoActualizar') inputConsecutivoActualizar!: InputTextComponent;
+  @ViewChild('inputEncargadoConsejo') inputEncargadoConsejo?: InputSelectComponent;
+
+  private cancelacionAsignaturaService = inject(CancelacionAsignaturaService);
+  private catalogoAcademicoService = inject(CatalogoAcademicoService);
+  espejoConsejo: RemisionConsejoDTORespuesta | null = null;
+  encargadoConsejo: string | null = null;
+  encargadosConsejoOptions: { label: string; value: string }[] = [];
+  guardandoEspejoConsejo = false;
 
   /** Cabeceras de tabla */
   headers: any[] = [
@@ -150,6 +165,7 @@ export class SecContentComponent implements OnInit {
           Responsable: `${s.objFuncionario?.nombres} ${s.objFuncionario?.apellidos}`.trim(),
           Estado: s.estado
         }));
+        this.completarResponsablesConsejo();
 
         this.totalElements = respuesta.totalElements ?? 0;
         this.totalPages = this.totalElements > 0 ? Math.ceil(this.totalElements / this.pageSize) : 1;
@@ -226,11 +242,16 @@ export class SecContentComponent implements OnInit {
       consecutivo: row.consecutivo,
       uuidOrdenDelDia: row.ordenDelDia?.uuidOrdenDelDia || null
     };
+    this.detectarEspejoConsejo(row.uuidSolicitud);
     this.actualizarSolicitudDialogVisible = true;
   }
 
   /** Guarda los cambios realizados a la solicitud */
   guardarSolicitudActualizada(): void {
+    if (this.espejoConsejo) {
+      this.guardarEspejoConsejo();
+      return;
+    }
     this.inputNombreActualizar.touched = true;
     this.inputEstadoActualizar.touched = true;
     this.inputFuncionarioActualizar.touched = true;
@@ -297,5 +318,89 @@ export class SecContentComponent implements OnInit {
   onPageChange(page: number): void {
     if (page < 1 || page > this.totalPages) return;
     this.loadSolicitudes(page);
+  }
+
+  private detectarEspejoConsejo(uuidSolicitud: string): void {
+    this.espejoConsejo = null;
+    this.encargadoConsejo = null;
+    this.encargadosConsejoOptions = [];
+    this.cancelacionAsignaturaService.getRemisionConsejo(uuidSolicitud).subscribe({
+      next: (remision) => {
+        if (!remision || this.solicitudActualizar.uuidSolicitud !== uuidSolicitud) return;
+        this.espejoConsejo = remision;
+        this.encargadoConsejo = remision.encargado?.uuidUsuario ?? null;
+        this.encargadosConsejoOptions = conEncargadoActual([], remision.encargado);
+        this.cargarEncargadosConsejo(remision);
+      },
+      error: (err) => this.errorHandlerService.handleError(err, 'Error consultando si la solicitud viene de una Cancelación de Asignatura')
+    });
+  }
+
+  private cargarEncargadosConsejo(remision: RemisionConsejoDTORespuesta): void {
+    this.catalogoAcademicoService.getTiposSolicitud().pipe(
+      map(tipos => (tipos ?? []).find(tipo => procesoDeTipoSolicitud(tipo.nombre) === PROCESOS_ACADEMICOS.CANCELACION_ASIGNATURA)),
+      switchMap(proceso => this.catalogoAcademicoService.getEncargadosConsejo(proceso?.uuidTipoSolicitudAcademica))
+    ).subscribe({
+      next: (encargados) => {
+        if (this.espejoConsejo !== remision) return;
+        this.encargadosConsejoOptions = conEncargadoActual(opcionesDeEncargado(encargados), remision.encargado);
+      },
+      error: (err) => this.errorHandlerService.handleError(err, 'Error cargando los encargados del trámite')
+    });
+  }
+
+  private guardarEspejoConsejo(): void {
+    if (this.guardandoEspejoConsejo || !this.espejoConsejo) return;
+    this.inputNombreActualizar.touched = true;
+    this.inputEstadoActualizar.touched = true;
+    if (this.inputEncargadoConsejo) this.inputEncargadoConsejo.touched = true;
+    if (this.inputNombreActualizar.isInvalid() || this.inputEstadoActualizar.isInvalid() || !this.encargadoConsejo) {
+      this.toastService.showError('Error', 'Completa todos los campos requeridos.');
+      return;
+    }
+
+    const uuidSolicitud = this.solicitudActualizar.uuidSolicitud;
+    const encargado = this.encargadoConsejo;
+    const cambiaEncargado = encargado !== this.espejoConsejo.encargado?.uuidUsuario;
+    const peticion: any = {
+      nombre: this.solicitudActualizar.nombre,
+      consecutivo: this.solicitudActualizar.consecutivo,
+      descripcion: this.solicitudActualizar.descripcion,
+      estado: this.solicitudActualizar.estado,
+      uuidOrdenDelDia: this.solicitudActualizar.uuidOrdenDelDia
+    };
+
+    this.guardandoEspejoConsejo = true;
+    this.solicitudesService.actualizarSolicitud(uuidSolicitud, peticion).pipe(
+      switchMap(() => cambiaEncargado
+        ? this.cancelacionAsignaturaService.reasignarEncargadoConsejo(uuidSolicitud, { encargadoUuid: encargado })
+        : of(null)),
+      finalize(() => this.guardandoEspejoConsejo = false)
+    ).subscribe({
+      next: () => {
+        this.toastService.showSuccess('Solicitud actualizada', cambiaEncargado
+          ? 'Cambios guardados y encargado del trámite reasignado.'
+          : 'Cambios guardados correctamente.');
+        this.actualizarSolicitudDialogVisible = false;
+        this.espejoConsejo = null;
+        this.loadSolicitudes(this.currentPage);
+        this.resetFormulariosActualizar();
+      },
+      error: (err) => {
+        this.loadSolicitudes(this.currentPage);
+        this.errorHandlerService.handleError(err, 'Error actualizando la solicitud');
+      }
+    });
+  }
+
+  private completarResponsablesConsejo(): void {
+    this.paginatedData.filter(fila => !fila.objFuncionario).forEach(fila =>
+      this.cancelacionAsignaturaService.getRemisionConsejo(fila.uuidSolicitud).subscribe({
+        next: (remision) => {
+          if (remision?.encargado) fila.Responsable = etiquetaDeEncargado(remision.encargado);
+        },
+        error: () => {}
+      })
+    );
   }
 }

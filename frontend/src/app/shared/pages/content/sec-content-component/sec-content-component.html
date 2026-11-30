@@ -49,9 +49,19 @@
     [options]="estadosSolicitud" [required]="true">
   </app-input-select-component>
 
+  @if (!espejoConsejo) {
   <app-input-select-component #inputFuncionarioActualizar [(value)]="solicitudActualizar.uuidFuncionario"
     [label]="'Funcionario Responsable'" [options]="funcionariosOptions" [required]="true">
   </app-input-select-component>
+  } @else {
+  <app-input-select-component #inputEncargadoConsejo data-campo="encargado-consejo" [(value)]="encargadoConsejo"
+    [label]="'Encargado del trámite'" [options]="encargadosConsejoOptions" [required]="true">
+  </app-input-select-component>
+  <p class="small text-muted mb-0" data-nota="espejo-consejo">
+    Solicitud remitida al Consejo desde Cancelación de Asignatura (radicado {{ espejoConsejo.radicado }}).
+    El encargado del trámite responde al estudiante después de la decisión del Consejo.
+  </p>
+  }
 
 </app-generic-dialog-form-component>
 
