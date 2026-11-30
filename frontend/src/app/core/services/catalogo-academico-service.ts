@@ -10,6 +10,8 @@ import { ProgramaAcademicoDTORespuesta } from '../models/CatalogoAcademico/DTORe
 import { SituacionAcademicaAsignaturaDTORespuesta } from '../models/CatalogoAcademico/DTOResponse/SituacionAcademicaAsignaturaDTORespuesta';
 import { TipoAnexoAcademicoDTORespuesta } from '../models/CatalogoAcademico/DTOResponse/TipoAnexoAcademicoDTORespuesta';
 import { TipoSolicitudAcademicaDTORespuesta } from '../models/CatalogoAcademico/DTOResponse/TipoSolicitudAcademicaDTORespuesta';
+import { EncargadoTipoSolicitudDTORespuesta } from '../models/TipoSolicitudConsejo/DTOResponse/EncargadoTipoSolicitudDTORespuesta';
+import { TipoSolicitudConsejoDTORespuesta } from '../models/TipoSolicitudConsejo/DTOResponse/TipoSolicitudConsejoDTORespuesta';
 import { armarParametros } from '../utils/parametros-http';
 
 @Injectable({
@@ -51,5 +53,15 @@ export class CatalogoAcademicoService {
     peticion: AsignacionFuncionarioAcademicoDTOPeticion
   ): Observable<TipoSolicitudAcademicaDTORespuesta> {
     return this.http.put<TipoSolicitudAcademicaDTORespuesta>(`${this.url}/tipos-solicitud/${uuidTipo}/funcionario`, peticion);
+  }
+
+  getEncargadosConsejo(procesoAcademico?: string | null): Observable<EncargadoTipoSolicitudDTORespuesta[]> {
+    return this.http.get<EncargadoTipoSolicitudDTORespuesta[]>(`${this.url}/tipos-solicitud-consejo/encargados`, {
+      params: armarParametros({ procesoAcademico })
+    });
+  }
+
+  getEnlaceConsejo(uuidTipoSolicitud: string): Observable<TipoSolicitudConsejoDTORespuesta | null> {
+    return this.http.get<TipoSolicitudConsejoDTORespuesta | null>(`${this.url}/tipos-solicitud-consejo/${uuidTipoSolicitud}`);
   }
 }

@@ -7,4 +7,5 @@ export class TipoSolicitudDTOPeticion {
     perfilSolicitante!: string;
     anexos!: TipoAnexoDTOPeticion[];
     uuidFuncionario!: string;
+    procesoAcademicoUuid?: string;
 }
