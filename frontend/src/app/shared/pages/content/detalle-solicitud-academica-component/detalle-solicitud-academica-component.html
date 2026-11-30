@@ -93,7 +93,7 @@
   <section class="tarjeta" data-observacion-remision [appTarjetaPlegable]="esFuncionario" plegadaAlInicio>
     <header class="tarjeta-head">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 8-16 8 3-8-3-8z"/></svg>
-      <h3>Observación para el Decano</h3>
+      <h3>{{ remitidaAlConsejo ? 'Observación para el Consejo' : 'Observación para el Decano' }}</h3>
     </header>
     <div class="tarjeta-body">
       <p class="bloque-texto">{{ observacion }}</p>
@@ -105,7 +105,7 @@
   <section class="tarjeta" data-decision-decano [appTarjetaPlegable]="esFuncionario" plegadaAlInicio>
     <header class="tarjeta-head">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3l7 4v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V7z"/></svg>
-      <h3>Decisión del Decano</h3>
+      <h3>{{ decision.consejo ? 'Decisión del Consejo' : 'Decisión del Decano' }}</h3>
     </header>
     <div class="tarjeta-body d-flex flex-column gap-2">
       <div class="d-flex flex-wrap align-items-center gap-2">
@@ -117,7 +117,7 @@
       @if (decision.observacion) {
       <p class="bloque-texto" data-observacion-decano>{{ decision.observacion }}</p>
       } @else {
-      <p class="nota-gris" data-sin-observacion-decano>El Decano no dejó observación.</p>
+      <p class="nota-gris" data-sin-observacion-decano>{{ decision.consejo ? 'El Consejo no dejó observación.' : 'El Decano no dejó observación.' }}</p>
       }
     </div>
   </section>

@@ -27,16 +27,29 @@ import {
   textoAccion,
   textoEtapa
 } from '../../../../core/constantes/procesos-academicos';
-import { CategoriaEstado, ETIQUETAS_DECISION_DECANO, categoriaEstado } from '../../../../core/constantes/etiquetas-academicas';
+import {
+  CategoriaEstado,
+  ETIQUETAS_DECISION_CONSEJO,
+  ETIQUETAS_DECISION_DECANO,
+  categoriaEstado
+} from '../../../../core/constantes/etiquetas-academicas';
 
 export interface DecisionDecano {
   aprobada: boolean;
   etiqueta: string;
   observacion: string | null;
   fecha: string;
+  consejo?: boolean;
 }
 
-const ACCIONES_DECISION_DECANO: string[] = [ACCIONES_ACADEMICAS.APROBAR_DECANO, ACCIONES_ACADEMICAS.RECHAZAR_DECANO];
+const ACCIONES_DECISION_DECANO: string[] = [
+  ACCIONES_ACADEMICAS.APROBAR_DECANO,
+  ACCIONES_ACADEMICAS.RECHAZAR_DECANO,
+  ACCIONES_ACADEMICAS.APROBAR_CONSEJO,
+  ACCIONES_ACADEMICAS.NO_APROBAR_CONSEJO
+];
+
+const ACCIONES_DECISION_CONSEJO: string[] = [ACCIONES_ACADEMICAS.APROBAR_CONSEJO, ACCIONES_ACADEMICAS.NO_APROBAR_CONSEJO];
 
 const ACCIONES_MENSAJE_ESTUDIANTE: string[] = [
   ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA,
@@ -50,7 +63,13 @@ export interface DatoGeneral {
   valor: string;
 }
 
-const ETAPAS_FORMATO_EN_EDICION: readonly string[] = ['EN_REVISION_DECANO', 'APROBADA_POR_DECANO', 'RECHAZADA_POR_DECANO'];
+const ETAPAS_FORMATO_EN_EDICION: readonly string[] = [
+  'EN_REVISION_DECANO',
+  'APROBADA_POR_DECANO',
+  'RECHAZADA_POR_DECANO',
+  'APROBADA_POR_CONSEJO',
+  'NO_APROBADA_POR_CONSEJO'
+];
 
 const TITULOS_ANEXOS: Partial<Record<ProcesoAcademico, string>> = {
   [PROCESOS_ACADEMICOS.CANCELACION_MATRICULA]: 'Documentación requerida',
@@ -181,7 +200,13 @@ export class DetalleSolicitudAcademicaComponent implements OnInit {
 
   get observacionRemision(): string | null {
     if (this.esEstudiante) return null;
-    return this.ultimaObservacion(ACCIONES_ACADEMICAS.REMITIR_DECANO);
+    return this.ultimaObservacion(ACCIONES_ACADEMICAS.REMITIR_DECANO, ACCIONES_ACADEMICAS.REMITIR_CONSEJO);
+  }
+
+  get remitidaAlConsejo(): boolean {
+    const remisiones: string[] = [ACCIONES_ACADEMICAS.REMITIR_DECANO, ACCIONES_ACADEMICAS.REMITIR_CONSEJO];
+    const fila = [...this.historial].reverse().find(entrada => remisiones.includes(entrada.accion));
+    return fila?.accion === ACCIONES_ACADEMICAS.REMITIR_CONSEJO;
   }
 
   get rechazadaSinResolucion(): boolean {
@@ -203,13 +228,16 @@ export class DetalleSolicitudAcademicaComponent implements OnInit {
     if (this.rol !== ROLES_ETIQUETA.FUNCIONARIO && this.rol !== ROLES_ETIQUETA.DECANO) return null;
     const fila = [...this.historial].reverse().find(entrada => ACCIONES_DECISION_DECANO.includes(entrada.accion));
     if (!fila) return null;
-    const aprobada = fila.accion === ACCIONES_ACADEMICAS.APROBAR_DECANO;
+    const consejo = ACCIONES_DECISION_CONSEJO.includes(fila.accion);
+    const aprobada = fila.accion === ACCIONES_ACADEMICAS.APROBAR_DECANO || fila.accion === ACCIONES_ACADEMICAS.APROBAR_CONSEJO;
+    const etiquetas = consejo ? ETIQUETAS_DECISION_CONSEJO : ETIQUETAS_DECISION_DECANO;
     const observacion = (fila.observaciones ?? '').trim();
     return {
       aprobada,
-      etiqueta: aprobada ? ETIQUETAS_DECISION_DECANO.APROBADA : ETIQUETAS_DECISION_DECANO.RECHAZADA,
+      etiqueta: aprobada ? etiquetas.APROBADA : etiquetas.RECHAZADA,
       observacion: observacion === '' ? null : observacion,
-      fecha: fila.fecha
+      fecha: fila.fecha,
+      consejo
     };
   }
 
