@@ -40,6 +40,14 @@ public interface SolicitudAcademicaRepositorio extends JpaRepository<SolicitudAc
             "etapa", "tipoSolicitudAcademica", "tipoSolicitudAcademica.funcionarioAcademico", "tipoSolicitudAcademica.funcionarioAcademico.usuario"})
     List<SolicitudAcademicaEntidad> findAllByOrderByFechaCreacionDescRadicadoDesc();
 
+    @EntityGraph(type = EntityGraph.EntityGraphType.LOAD, attributePaths = {"estudiante", "estudiante.usuario", "estudiante.programaAcademico",
+            "etapa", "tipoSolicitudAcademica", "tipoSolicitudAcademica.funcionarioAcademico", "tipoSolicitudAcademica.funcionarioAcademico.usuario"})
+    List<SolicitudAcademicaEntidad> findByRemisionConsejo_Solicitud_ObjFuncionario_UuidUsuario(String uuidFuncionario);
+
+    @EntityGraph(type = EntityGraph.EntityGraphType.LOAD, attributePaths = {"estudiante", "estudiante.usuario", "estudiante.programaAcademico",
+            "etapa", "tipoSolicitudAcademica", "tipoSolicitudAcademica.funcionarioAcademico", "tipoSolicitudAcademica.funcionarioAcademico.usuario"})
+    List<SolicitudAcademicaEntidad> findByRemisionConsejo_EncargadoAcademico_UuidUsuario(String uuidFuncionarioAcademico);
+
     @Query("select distinct a.solicitudAcademica.uuidSolicitudAcademica from AsignaturaSolicitudAcademicaEntidad a " +
             "where a.solicitudAcademica.uuidSolicitudAcademica in :uuids and a.aprobadaPorDecano = false")
     List<String> findConAsignaturaNoAprobadaPorDecano(@Param("uuids") Collection<String> uuids);
@@ -50,7 +58,10 @@ public interface SolicitudAcademicaRepositorio extends JpaRepository<SolicitudAc
     List<Object[]> findResultadosAsignaturas(@Param("uuids") Collection<String> uuids);
 
     @Query("select s.uuidSolicitudAcademica from HistorialSolicitudAcademicaEntidad h join h.solicitudAcademica s "
-            + "where s.tipoSolicitudAcademica.funcionarioAcademico.uuidUsuario = :funcionario and s.etapa.codigo in :finales "
+            + "join s.tipoSolicitudAcademica t left join t.funcionarioAcademico ft "
+            + "left join s.remisionConsejo r left join r.solicitud e left join e.objFuncionario fj left join r.encargadoAcademico ea "
+            + "where ((ea is not null and fj is null and ea.uuidUsuario = :funcionario) "
+            + "or ((ea is null or fj is not null) and ft.uuidUsuario = :funcionario)) and s.etapa.codigo in :finales "
             + "and not exists (select n.uuidSolicitudAcademica from NotificacionResolucionEntidad n "
             + "where n.uuidSolicitudAcademica = s.uuidSolicitudAcademica and n.estado in :bloqueantes) "
             + "group by s.uuidSolicitudAcademica "

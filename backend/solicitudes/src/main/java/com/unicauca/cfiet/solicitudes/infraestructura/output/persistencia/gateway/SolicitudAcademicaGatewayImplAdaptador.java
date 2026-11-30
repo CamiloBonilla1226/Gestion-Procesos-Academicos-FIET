@@ -24,10 +24,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -79,9 +82,17 @@ public class SolicitudAcademicaGatewayImplAdaptador implements SolicitudAcademic
     @Override
     @Transactional(readOnly = true)
     public List<SolicitudAcademica> getPorFuncionarioAcademico(String uuidFuncionarioAcademico) {
-        return repositorio.findByTipoSolicitudAcademica_FuncionarioAcademico_UuidUsuarioOrderByFechaCreacionDescRadicadoDesc(uuidFuncionarioAcademico)
-                .stream()
+        Map<String, SolicitudAcademicaEntidad> unidas = new LinkedHashMap<>();
+        Stream.of(repositorio.findByTipoSolicitudAcademica_FuncionarioAcademico_UuidUsuarioOrderByFechaCreacionDescRadicadoDesc(uuidFuncionarioAcademico),
+                        repositorio.findByRemisionConsejo_Solicitud_ObjFuncionario_UuidUsuario(uuidFuncionarioAcademico),
+                        repositorio.findByRemisionConsejo_EncargadoAcademico_UuidUsuario(uuidFuncionarioAcademico))
+                .flatMap(List::stream)
+                .forEach(entidad -> unidas.putIfAbsent(entidad.getUuidSolicitudAcademica(), entidad));
+        return unidas.values().stream()
+                .sorted(Comparator.comparing(SolicitudAcademicaEntidad::getFechaCreacion, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(SolicitudAcademicaEntidad::getRadicado, Comparator.nullsLast(Comparator.reverseOrder())))
                 .map(mapper::toDominio)
+                .filter(solicitud -> uuidFuncionarioAcademico != null && uuidFuncionarioAcademico.equals(solicitud.uuidResponsable()))
                 .toList();
     }
 

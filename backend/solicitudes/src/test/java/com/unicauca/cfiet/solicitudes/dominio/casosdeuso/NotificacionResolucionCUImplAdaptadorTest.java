@@ -335,6 +335,39 @@ class NotificacionResolucionCUImplAdaptadorTest {
         verifyNoInteractions(resolucionCU);
     }
 
+    private SolicitudAcademica remitida(String encargado) {
+        SolicitudAcademica solicitud = solicitud("Cancelación de Asignatura", APROBADA);
+        solicitud.setEncargadoConsejo(Usuario.builder().uuidUsuario(encargado).build());
+        return solicitud;
+    }
+
+    @Test
+    void conLaDecisionDelConsejoElPanelEsDelEncargadoDeJulianYNoDelFuncionarioDelProceso() {
+        sesion("comite-1", "Funcionario");
+        when(solicitudGateway.getPorUuid(SOLICITUD)).thenReturn(remitida("comite-1"));
+        when(gateway.getPorSolicitud(SOLICITUD)).thenReturn(registro(false));
+
+        assertNotNull(casoDeUso.getNotificacion(SOLICITUD, token("comite-1")));
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getNotificacion(SOLICITUD, token(FUNCIONARIO)));
+    }
+
+    @Test
+    void conLaDecisionDelConsejoElPanelEsDelEncargadoAcademico() {
+        when(solicitudGateway.getPorUuid(SOLICITUD)).thenReturn(remitida(OTRO_FUNCIONARIO));
+        when(gateway.getPorSolicitud(SOLICITUD)).thenReturn(registro(false));
+
+        assertNotNull(casoDeUso.getNotificacion(SOLICITUD, token(OTRO_FUNCIONARIO)));
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getNotificacion(SOLICITUD, token(FUNCIONARIO)));
+    }
+
+    @Test
+    void unFuncionarioDeJulianNoVeElPanelDeUnaSolicitudDelDecano() {
+        sesion("comite-1", "Funcionario");
+
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getNotificacion(SOLICITUD, token("comite-1")));
+        verify(gateway, never()).getPorSolicitud(any());
+    }
+
     @Test
     void elPanelDiceSiTodaviaSePuedeEditar() {
         NotificacionResolucion futura = registro(false);

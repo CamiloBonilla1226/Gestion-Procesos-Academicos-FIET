@@ -28,10 +28,10 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
     private static final String ANEXO_ACADEMICO = "Anexo académico";
     private static final String USUARIO = "Usuario";
     private static final String USERNAME = "username";
-    private static final Map<RolEtiquetaEtapa, String> ROLES = Map.of(
-            RolEtiquetaEtapa.ESTUDIANTE, ApplicationConstantes.ESTUDIANTE_ROL,
-            RolEtiquetaEtapa.FUNCIONARIO, ApplicationConstantes.FUNCIONARIO_ACADEMICO_ROL,
-            RolEtiquetaEtapa.DECANO, ApplicationConstantes.DECANO);
+    private static final Map<RolEtiquetaEtapa, List<String>> ROLES = Map.of(
+            RolEtiquetaEtapa.ESTUDIANTE, List.of(ApplicationConstantes.ESTUDIANTE_ROL),
+            RolEtiquetaEtapa.FUNCIONARIO, List.of(ApplicationConstantes.FUNCIONARIO_ACADEMICO_ROL, ApplicationConstantes.FUNCIONARIO_ROL),
+            RolEtiquetaEtapa.DECANO, List.of(ApplicationConstantes.DECANO));
     private static final Set<AccionEtapa> OCULTAS_ESTUDIANTE =
             EnumSet.of(AccionEtapa.REMITIR_DECANO, AccionEtapa.APROBAR_DECANO, AccionEtapa.RECHAZAR_DECANO, AccionEtapa.REMITIR_CONSEJO,
                     AccionEtapa.APROBAR_CONSEJO, AccionEtapa.NO_APROBAR_CONSEJO);
@@ -266,9 +266,7 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
         String duenio = solicitud.getEstudiante() == null ? null : solicitud.getEstudiante().getUuidUsuario();
         if (uuidUsuario.equals(duenio) && tieneRol(usuario, RolEtiquetaEtapa.ESTUDIANTE))
             return RolEtiquetaEtapa.ESTUDIANTE;
-        TipoSolicitudAcademica tipo = solicitud.getTipoSolicitudAcademica();
-        String asignado = tipo == null || tipo.getFuncionarioAcademico() == null ? null : tipo.getFuncionarioAcademico().getUuidUsuario();
-        if (uuidUsuario.equals(asignado) && tieneRol(usuario, RolEtiquetaEtapa.FUNCIONARIO))
+        if (uuidUsuario.equals(solicitud.uuidResponsable()) && tieneRol(usuario, RolEtiquetaEtapa.FUNCIONARIO))
             return RolEtiquetaEtapa.FUNCIONARIO;
         if (tieneRol(usuario, RolEtiquetaEtapa.DECANO))
             return RolEtiquetaEtapa.DECANO;
@@ -369,7 +367,7 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
     private Usuario usuarioConRol(String token, RolEtiquetaEtapa rol) {
         Usuario usuario = usuarioDe(token);
         if (!tieneRol(usuario, rol))
-            formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.ACTOR_SIN_ROL, usuario.getUuidUsuario(), ROLES.get(rol)));
+            formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.ACTOR_SIN_ROL, usuario.getUuidUsuario(), String.join(" o ", ROLES.get(rol))));
         return usuario;
     }
 
@@ -384,8 +382,8 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
     }
 
     private boolean tieneRol(Usuario usuario, RolEtiquetaEtapa rol) {
-        String nombre = ROLES.get(rol);
-        return usuario.getRoles() != null && usuario.getRoles().stream().anyMatch(r -> nombre.equals(r.getNombre()));
+        List<String> nombres = ROLES.get(rol);
+        return usuario.getRoles() != null && usuario.getRoles().stream().anyMatch(r -> nombres.contains(r.getNombre()));
     }
 
     private boolean tieneTexto(String valor) {

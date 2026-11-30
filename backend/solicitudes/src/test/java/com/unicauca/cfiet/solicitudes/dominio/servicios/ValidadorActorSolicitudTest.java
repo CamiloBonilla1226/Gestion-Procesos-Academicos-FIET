@@ -140,16 +140,15 @@ class ValidadorActorSolicitudTest {
 
     static Stream<Arguments> rolesQueNoTiene() {
         return Stream.of(
-                Arguments.of(DUENIO, RolEtiquetaEtapa.FUNCIONARIO, "Funcionario Académico"),
+                Arguments.of(DUENIO, RolEtiquetaEtapa.FUNCIONARIO, "Funcionario Académico o Funcionario"),
                 Arguments.of(DUENIO, RolEtiquetaEtapa.DECANO, "Decano"),
                 Arguments.of(ASIGNADO, RolEtiquetaEtapa.ESTUDIANTE, "Estudiante"),
                 Arguments.of(ASIGNADO, RolEtiquetaEtapa.DECANO, "Decano"),
                 Arguments.of(DECANO, RolEtiquetaEtapa.ESTUDIANTE, "Estudiante"),
-                Arguments.of(DECANO, RolEtiquetaEtapa.FUNCIONARIO, "Funcionario Académico"),
+                Arguments.of(DECANO, RolEtiquetaEtapa.FUNCIONARIO, "Funcionario Académico o Funcionario"),
                 Arguments.of(SECRETARIO, RolEtiquetaEtapa.DECANO, "Decano"),
-                Arguments.of(SECRETARIO, RolEtiquetaEtapa.FUNCIONARIO, "Funcionario Académico"),
-                Arguments.of(SECRETARIO, RolEtiquetaEtapa.ESTUDIANTE, "Estudiante"),
-                Arguments.of(COMITE, RolEtiquetaEtapa.FUNCIONARIO, "Funcionario Académico"));
+                Arguments.of(SECRETARIO, RolEtiquetaEtapa.FUNCIONARIO, "Funcionario Académico o Funcionario"),
+                Arguments.of(SECRETARIO, RolEtiquetaEtapa.ESTUDIANTE, "Estudiante"));
     }
 
     @ParameterizedTest
@@ -219,7 +218,57 @@ class ValidadorActorSolicitudTest {
         ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
                 () -> validador.validar(solicitud, actor(OTRO_ESTUDIANTE, RolEtiquetaEtapa.FUNCIONARIO)));
 
-        assertEquals(String.format(MensajesError.ACTOR_SIN_ROL, OTRO_ESTUDIANTE, "Funcionario Académico"), error.getMessage());
+        assertEquals(String.format(MensajesError.ACTOR_SIN_ROL, OTRO_ESTUDIANTE, "Funcionario Académico o Funcionario"), error.getMessage());
+    }
+
+    private SolicitudAcademica remitida(String etapa, String encargadoJulian, String encargadoAcademico) {
+        return SolicitudAcademica.builder()
+                .radicado(RADICADO)
+                .estudiante(solicitud.getEstudiante())
+                .tipoSolicitudAcademica(solicitud.getTipoSolicitudAcademica())
+                .etapa(EtapaSolicitudAcademica.builder().codigo(etapa).build())
+                .encargadoConsejo(Usuario.builder().uuidUsuario(encargadoJulian != null ? encargadoJulian : encargadoAcademico).build())
+                .build();
+    }
+
+    @Test
+    void conLaDecisionDelConsejoActuaElEncargadoDeJulianYNoElFuncionarioDelProceso() {
+        SolicitudAcademica decidida = remitida("APROBADA_POR_CONSEJO", COMITE, null);
+
+        assertDoesNotThrow(() -> validador.validar(decidida, actor(COMITE, RolEtiquetaEtapa.FUNCIONARIO)));
+        ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                () -> validador.validar(decidida, actor(ASIGNADO, RolEtiquetaEtapa.FUNCIONARIO)));
+        assertEquals(String.format(MensajesError.TIPO_NO_ASIGNADO_FUNCIONARIO, NOMBRE_TIPO, ASIGNADO), error.getMessage());
+    }
+
+    @Test
+    void conLaDecisionDelConsejoActuaElEncargadoAcademicoYNoElFuncionarioDelProceso() {
+        SolicitudAcademica decidida = remitida("NO_APROBADA_POR_CONSEJO", null, NO_ASIGNADO);
+
+        assertDoesNotThrow(() -> validador.validar(decidida, actor(NO_ASIGNADO, RolEtiquetaEtapa.FUNCIONARIO)));
+        assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> validador.validar(decidida, actor(ASIGNADO, RolEtiquetaEtapa.FUNCIONARIO)));
+    }
+
+    @Test
+    void enRevisionDelConsejoActuaElFuncionarioDelProcesoYNoElEncargado() {
+        SolicitudAcademica enConsejo = remitida("EN_REVISION_CONSEJO", COMITE, null);
+
+        assertDoesNotThrow(() -> validador.validar(enConsejo, actor(ASIGNADO, RolEtiquetaEtapa.FUNCIONARIO)));
+        assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> validador.validar(enConsejo, actor(COMITE, RolEtiquetaEtapa.FUNCIONARIO)));
+    }
+
+    @Test
+    void unFuncionarioDeJulianEnUnaSolicitudDelDecanoEsRechazado() {
+        SolicitudAcademica delDecano = SolicitudAcademica.builder()
+                .radicado(RADICADO)
+                .estudiante(solicitud.getEstudiante())
+                .tipoSolicitudAcademica(solicitud.getTipoSolicitudAcademica())
+                .etapa(EtapaSolicitudAcademica.builder().codigo("APROBADA_POR_DECANO").build())
+                .build();
+
+        ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                () -> validador.validar(delDecano, actor(COMITE, RolEtiquetaEtapa.FUNCIONARIO)));
+        assertEquals(String.format(MensajesError.TIPO_NO_ASIGNADO_FUNCIONARIO, NOMBRE_TIPO, COMITE), error.getMessage());
     }
 
     @Test

@@ -312,7 +312,7 @@ class ConsultaSolicitudAcademicaCUImplAdaptadorTest {
     void unaBandejaPedidaSinElRolSeRechazaSinConsultar() {
         assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> casoDeUso.getBandejaDecano(token(FUNCIONARIO)));
         assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> casoDeUso.getBandejaEstudiante(token(DECANO)));
-        assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> casoDeUso.getBandejaFuncionario(token(SIN_ROL)));
+        assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> casoDeUso.getBandejaFuncionario(token(ESTUDIANTE)));
         verifyNoInteractions(gateway);
     }
 
@@ -501,6 +501,47 @@ class ConsultaSolicitudAcademicaCUImplAdaptadorTest {
         assertEquals(inexistente.getMessage(), deFuncionarioNoAsignado.getMessage());
         assertEquals(inexistente.getMessage(), deOtroRol.getMessage());
         verifyNoInteractions(anexoGateway, resolucionGateway);
+    }
+
+    private SolicitudAcademica remitida(String codigoEtapa, String encargado) {
+        SolicitudAcademica solicitud = solicitud(codigoEtapa);
+        solicitud.setEncargadoConsejo(Usuario.builder().uuidUsuario(encargado).build());
+        return solicitud;
+    }
+
+    @Test
+    void laBandejaDelFuncionarioDeJulianSeConsultaConSuUsuario() {
+        when(gateway.getPorFuncionarioAcademico(SIN_ROL)).thenReturn(List.of(remitida(APROBADA_POR_CONSEJO, SIN_ROL)));
+
+        List<ResumenSolicitudAcademica> bandeja = casoDeUso.getBandejaFuncionario(token(SIN_ROL));
+
+        assertEquals("FUNCIONARIO:APROBADA_POR_CONSEJO", bandeja.get(0).getEtiqueta());
+        verify(gateway).getPorFuncionarioAcademico(SIN_ROL);
+    }
+
+    @Test
+    void conLaDecisionDelConsejoElEncargadoVeElDetalleYElFuncionarioDelProcesoNo() {
+        when(gateway.getPorUuid(SOLICITUD)).thenReturn(remitida(APROBADA_POR_CONSEJO, SIN_ROL));
+
+        assertEquals(RolEtiquetaEtapa.FUNCIONARIO, casoDeUso.resolverActor(SOLICITUD, token(SIN_ROL)).getRol());
+        assertEquals("FUNCIONARIO:APROBADA_POR_CONSEJO", casoDeUso.getDetalle(SOLICITUD, token(SIN_ROL)).getEtiqueta());
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getDetalle(SOLICITUD, token(FUNCIONARIO)));
+    }
+
+    @Test
+    void conLaDecisionDelConsejoElEncargadoAcademicoVeElDetalle() {
+        when(gateway.getPorUuid(SOLICITUD)).thenReturn(remitida(NO_APROBADA_POR_CONSEJO, OTRO_FUNCIONARIO));
+
+        assertEquals(RolEtiquetaEtapa.FUNCIONARIO, casoDeUso.resolverActor(SOLICITUD, token(OTRO_FUNCIONARIO)).getRol());
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getDetalle(SOLICITUD, token(FUNCIONARIO)));
+    }
+
+    @Test
+    void enRevisionDelConsejoVeElDetalleElFuncionarioDelProcesoYNoElEncargado() {
+        when(gateway.getPorUuid(SOLICITUD)).thenReturn(remitida(EN_REVISION_CONSEJO, SIN_ROL));
+
+        assertEquals(RolEtiquetaEtapa.FUNCIONARIO, casoDeUso.resolverActor(SOLICITUD, token(FUNCIONARIO)).getRol());
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getDetalle(SOLICITUD, token(SIN_ROL)));
     }
 
     @Test

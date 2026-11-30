@@ -167,17 +167,68 @@ class TramiteSolicitudTest {
         ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
                 () -> tramite.actorDe("token-est", RolEtiquetaEtapa.FUNCIONARIO));
 
-        assertEquals(String.format(MensajesError.ACTOR_SIN_ROL, ESTUDIANTE, "Funcionario Académico"), error.getMessage());
+        assertEquals(String.format(MensajesError.ACTOR_SIN_ROL, ESTUDIANTE, "Funcionario Académico o Funcionario"), error.getMessage());
     }
 
     @Test
-    void actorDeNoConfundeElRolFuncionarioDeJulianConFuncionarioAcademico() {
+    void actorDeAceptaAlFuncionarioDeJulianComoFuncionarioDeLaEtapa() {
         sesion("token-comite", usuario("comite-1", "Funcionario"));
 
-        ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
-                () -> tramite.actorDe("token-comite", RolEtiquetaEtapa.FUNCIONARIO));
+        ActorSolicitud actor = tramite.actorDe("token-comite", RolEtiquetaEtapa.FUNCIONARIO);
 
-        assertEquals(String.format(MensajesError.ACTOR_SIN_ROL, "comite-1", "Funcionario Académico"), error.getMessage());
+        assertEquals("comite-1", actor.getUuidUsuario());
+        assertEquals(RolEtiquetaEtapa.FUNCIONARIO, actor.getRol());
+    }
+
+    private void remitida(String etapa, String encargado) {
+        registrar(usuario("comite-1", "Funcionario"));
+        SolicitudAcademica solicitud = SolicitudAcademica.builder()
+                .uuidSolicitudAcademica(SOLICITUD)
+                .radicado(RADICADO)
+                .estudiante(Estudiante.builder().uuidUsuario(ESTUDIANTE).build())
+                .tipoSolicitudAcademica(TipoSolicitudAcademica.builder()
+                        .uuidTipoSolicitudAcademica("tipo-ca")
+                        .nombre("Cancelación de Asignatura")
+                        .funcionarioAcademico(FuncionarioAcademico.builder().uuidUsuario(FUNCIONARIO).build())
+                        .build())
+                .etapa(EtapaSolicitudAcademica.builder().uuidEtapa("et-" + etapa).codigo(etapa).build())
+                .encargadoConsejo(Usuario.builder().uuidUsuario(encargado).build())
+                .build();
+        when(solicitudGateway.getPorUuid(SOLICITUD)).thenReturn(solicitud);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"comite-1", "fun-2"})
+    void conLaDecisionDelConsejoRespondeElEncargadoYNoElFuncionarioDelProceso(String encargado) {
+        remitida(APROBADA_POR_CONSEJO, encargado);
+
+        assertDoesNotThrow(() -> tramite.solicitudValidada(TipoProcesoAcademico.CANCELACION_ASIGNATURA, SOLICITUD,
+                AccionEtapa.ENVIAR_RESPUESTA, actor(encargado, RolEtiquetaEtapa.FUNCIONARIO)));
+        assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> tramite.solicitudValidada(TipoProcesoAcademico.CANCELACION_ASIGNATURA,
+                SOLICITUD, AccionEtapa.ENVIAR_RESPUESTA, actor(FUNCIONARIO, RolEtiquetaEtapa.FUNCIONARIO)));
+    }
+
+    @Test
+    void enRevisionDelConsejoElEncargadoNoActuaComoFuncionario() {
+        remitida(EN_REVISION_CONSEJO, "comite-1");
+
+        ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                () -> tramite.solicitudValidada(TipoProcesoAcademico.CANCELACION_ASIGNATURA, SOLICITUD,
+                        AccionEtapa.ENVIAR_RESPUESTA, actor("comite-1", RolEtiquetaEtapa.FUNCIONARIO)));
+
+        assertEquals(String.format(MensajesError.TIPO_NO_ASIGNADO_FUNCIONARIO, "Cancelación de Asignatura", "comite-1"), error.getMessage());
+    }
+
+    @Test
+    void unFuncionarioDeJulianNoActuaEnUnaSolicitudDelDecano() {
+        registrar(usuario("comite-1", "Funcionario"));
+        solicitud(RADICADA);
+
+        ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                () -> tramite.solicitudValidada(TipoProcesoAcademico.CANCELACION_MATRICULA, SOLICITUD,
+                        AccionEtapa.REMITIR_DECANO, actor("comite-1", RolEtiquetaEtapa.FUNCIONARIO)));
+
+        assertEquals(String.format(MensajesError.TIPO_NO_ASIGNADO_FUNCIONARIO, NOMBRE_TIPO, "comite-1"), error.getMessage());
     }
 
     @Test

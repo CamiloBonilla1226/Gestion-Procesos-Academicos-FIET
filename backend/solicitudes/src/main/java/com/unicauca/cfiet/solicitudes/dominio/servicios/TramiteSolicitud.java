@@ -14,7 +14,7 @@ public class TramiteSolicitud {
     private static final String USERNAME = "username";
     private static final Map<RolEtiquetaEtapa, List<String>> ROLES = Map.of(
             RolEtiquetaEtapa.ESTUDIANTE, List.of(ApplicationConstantes.ESTUDIANTE_ROL),
-            RolEtiquetaEtapa.FUNCIONARIO, List.of(ApplicationConstantes.FUNCIONARIO_ACADEMICO_ROL),
+            RolEtiquetaEtapa.FUNCIONARIO, List.of(ApplicationConstantes.FUNCIONARIO_ACADEMICO_ROL, ApplicationConstantes.FUNCIONARIO_ROL),
             RolEtiquetaEtapa.DECANO, List.of(ApplicationConstantes.DECANO),
             RolEtiquetaEtapa.CONSEJO, List.of(ApplicationConstantes.SECRETARIO_GENERAL, ApplicationConstantes.DECANO));
 

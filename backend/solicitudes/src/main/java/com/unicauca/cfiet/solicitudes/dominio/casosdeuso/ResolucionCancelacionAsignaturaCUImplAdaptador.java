@@ -313,9 +313,8 @@ public class ResolucionCancelacionAsignaturaCUImplAdaptador implements Resolucio
     }
 
     private String funcionarioDe(SolicitudAcademica solicitud) {
-        TipoSolicitudAcademica tipo = solicitud.getTipoSolicitudAcademica();
-        FuncionarioAcademico funcionario = tipo == null ? null : tipo.getFuncionarioAcademico();
-        return funcionario == null ? "" : nombreCompleto(funcionario.getUsuario());
+        Usuario responsable = solicitud.responsable();
+        return responsable == null ? "" : nombreCompleto(responsable);
     }
 
     private String motivo(String motivo) {

@@ -54,4 +54,6 @@ public class SolicitudAcademicaEntidad {
     private BigDecimal ajusteFormatoXmm;
     @Column(name = "ajusteFormatoYmm", precision = 4, scale = 1)
     private BigDecimal ajusteFormatoYmm;
+    @OneToOne(mappedBy = "solicitudAcademica", fetch = FetchType.LAZY)
+    private RemisionConsejoEntidad remisionConsejo;
 }

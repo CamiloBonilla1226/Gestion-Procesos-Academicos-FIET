@@ -338,9 +338,8 @@ public class FormatoOficialCUImplAdaptador implements FormatoOficialCUIntPuerto 
     }
 
     private String funcionarioDe(SolicitudAcademica solicitud) {
-        TipoSolicitudAcademica tipo = solicitud.getTipoSolicitudAcademica();
-        FuncionarioAcademico funcionario = tipo == null ? null : tipo.getFuncionarioAcademico();
-        return funcionario == null ? null : nombreCompleto(funcionario.getUsuario());
+        Usuario responsable = solicitud.responsable();
+        return responsable == null ? null : nombreCompleto(responsable);
     }
 
     private TipoProcesoAcademico procesoDe(SolicitudAcademica solicitud) {

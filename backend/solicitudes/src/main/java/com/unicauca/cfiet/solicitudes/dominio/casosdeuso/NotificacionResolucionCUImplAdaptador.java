@@ -356,9 +356,9 @@ public class NotificacionResolucionCUImplAdaptador implements NotificacionResolu
         SolicitudAcademica solicitud = tieneTexto(uuidSolicitudAcademica) ? solicitudGateway.getPorUuid(uuidSolicitudAcademica) : null;
         TipoSolicitudAcademica tipo = solicitud == null ? null : solicitud.getTipoSolicitudAcademica();
         boolean esCancelacionAsignatura = tipo != null && TipoProcesoAcademico.porNombre(tipo.getNombre()) == TipoProcesoAcademico.CANCELACION_ASIGNATURA;
-        String asignado = tipo == null || tipo.getFuncionarioAcademico() == null ? null : tipo.getFuncionarioAcademico().getUuidUsuario();
-        boolean esElAsignado = tieneRol(funcionario, ApplicationConstantes.FUNCIONARIO_ACADEMICO_ROL)
-                && funcionario.getUuidUsuario().equals(asignado);
+        boolean esElAsignado = (tieneRol(funcionario, ApplicationConstantes.FUNCIONARIO_ACADEMICO_ROL)
+                || tieneRol(funcionario, ApplicationConstantes.FUNCIONARIO_ROL))
+                && funcionario.getUuidUsuario().equals(solicitud.uuidResponsable());
         if (!esCancelacionAsignatura || !esElAsignado)
             formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, SOLICITUD_ACADEMICA, uuidSolicitudAcademica));
         return solicitud;
