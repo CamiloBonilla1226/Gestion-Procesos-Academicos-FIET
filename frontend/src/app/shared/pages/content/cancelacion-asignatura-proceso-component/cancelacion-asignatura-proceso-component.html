@@ -21,6 +21,32 @@
     </div>
   </section>
 
+  @if (detalle.consejo; as consejo) {
+  <section class="tarjeta" data-tarjeta-consejo [appTarjetaPlegable]="esFuncionario" plegadaAlInicio>
+    <header class="tarjeta-head">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 21h18M5 21V10M19 21V10M9 21v-7h6v7M2 10l10-6 10 6"/></svg>
+      <h3>Decisión del Consejo</h3>
+    </header>
+    <div class="tarjeta-body d-flex flex-column gap-2">
+      <dl class="row mb-0" data-datos-consejo>
+        <dt class="col-sm-4">Sesión</dt>
+        <dd class="col-sm-8" data-consejo="sesion">{{ consejo.fechaSesion || sinDato }}</dd>
+        <dt class="col-sm-4">Acta</dt>
+        <dd class="col-sm-8" data-consejo="acta">{{ consejo.numeroActa || sinDato }}</dd>
+        <dt class="col-sm-4">Consecutivo</dt>
+        <dd class="col-sm-8" data-consejo="consecutivo">{{ consejo.consecutivo || sinDato }}</dd>
+        <dt class="col-sm-4">Encargado del trámite</dt>
+        <dd class="col-sm-8" data-consejo="encargado">{{ nombreEncargadoConsejo || sinDato }}</dd>
+      </dl>
+      @if (consejo.mensaje) {
+      <p class="bloque-texto mb-0" data-consejo="mensaje">{{ consejo.mensaje }}</p>
+      } @else {
+      <p class="nota-gris mb-0" data-consejo="sin-mensaje">El Consejo no dejó mensaje para el encargado.</p>
+      }
+    </div>
+  </section>
+  }
+
   <section class="tarjeta" [appTarjetaPlegable]="esFuncionario">
     <header class="tarjeta-head">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
@@ -35,7 +61,7 @@
       }
       @if (ajustable) {
       <p class="ayuda-tabla" data-ayuda-ajustes>
-        En cada asignatura aprobada por el Decano se debe seleccionar la situación en la matrícula, al cancelar y al matricularla de nuevo.
+        En cada asignatura aprobada por {{ autoridadDecision }} se debe seleccionar la situación en la matrícula, al cancelar y al matricularla de nuevo.
         "Enviar respuesta" se habilita cuando todas las aprobadas tengan las tres.
       </p>
       @if (asignaturasSinSituaciones > 0) {
@@ -158,7 +184,7 @@
       </p>
       }
       @if (editable && faltanDatosTabla) {
-      <p class="nota-error mt-3" data-error="tabla">Se deben completar los datos resaltados en la tabla antes de remitir la solicitud al Decano.</p>
+      <p class="nota-error mt-3" data-error="tabla">Se deben completar los datos resaltados en la tabla antes de remitir la solicitud.</p>
       }
     </div>
   </section>
@@ -258,6 +284,15 @@
     <div class="nota-aviso">Al remitir se retira el escaneo de la Resolución que estaba cargado.</div>
     }
     }
+    @case (acciones.REMITIR_CONSEJO) {
+    <p class="nota-gris" data-nota-remitir-consejo>
+      Se enviarán al Consejo de Facultad los datos registrados en la tabla de asignaturas, el formato firmado y los soportes. La
+      solicitud quedará pendiente para la orden del día y, después de la decisión del Consejo, la continuará el encargado del trámite.
+    </p>
+    @if (solicitud.tieneResolucion) {
+    <div class="nota-aviso">Al remitir se retira el escaneo de la Resolución que estaba cargado.</div>
+    }
+    }
     @case (acciones.APROBAR_DECANO) {
     <p class="nota-gris" data-nota-aprobar>{{ notaAprobarDecano }}</p>
     <p class="mb-0" data-texto-decision>Se registrará la decisión por asignatura; únicamente se cancelan las asignaturas aprobadas.</p>
@@ -277,7 +312,7 @@
     @case (acciones.ENVIAR_RESPUESTA) {
     <p class="nota-gris">
       Al enviar la respuesta la solicitud termina
-      @if (solicitud.etapaCodigo === 'APROBADA_POR_DECANO') {
+      @if (etapaAprobadaConDecision) {
       y solo se cancelan las asignaturas aprobadas que sigan activas.
       } @else {
       como no aprobada.

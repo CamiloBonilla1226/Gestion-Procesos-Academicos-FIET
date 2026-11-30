@@ -24,7 +24,6 @@ import { AprobacionCancelacionAsignaturaDTOPeticion } from '../../../../core/mod
 import {
   ACCIONES_ACADEMICAS,
   AccionAcademica,
-  ETAPAS_ACADEMICAS,
   FORMATOS_RESOLUCION,
   MAXIMO_CARACTERES_OBSERVACION,
   ETAPAS_FINALES,
@@ -45,6 +44,12 @@ import {
   esEtiqueta,
   etiquetaCampoObservacion
 } from '../../../../core/constantes/etiquetas-academicas';
+import {
+  ETAPAS_APROBADAS_CON_DECISION,
+  ETAPAS_CON_DECISION,
+  ETAPAS_CONSEJO,
+  ETAPAS_NO_APROBADAS_CON_DECISION
+} from '../../../../core/constantes/etapas-decision';
 import { NOTA_SIMCA } from '../../../../core/constantes/textos-cancelacion-matricula';
 import { CeldaEncabezado, agruparEncabezados } from '../../../../core/utils/encabezado-agrupado';
 import { ResumenSolicitudComponent } from '../../../others/resumen-solicitud-component/resumen-solicitud-component';
@@ -98,20 +103,25 @@ interface Columna {
 const ACCIONES_DEL_PROCESO: AccionAcademica[] = [
   ACCIONES_ACADEMICAS.RECHAZAR_FUNCIONARIO,
   ACCIONES_ACADEMICAS.REMITIR_DECANO,
+  ACCIONES_ACADEMICAS.REMITIR_CONSEJO,
   ACCIONES_ACADEMICAS.APROBAR_DECANO,
   ACCIONES_ACADEMICAS.RECHAZAR_DECANO,
   ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA
 ];
 
+const ACCIONES_REMISION: AccionAcademica[] = [ACCIONES_ACADEMICAS.REMITIR_DECANO, ACCIONES_ACADEMICAS.REMITIR_CONSEJO];
+
 const ETIQUETAS_BOTON: Partial<Record<AccionAcademica, string>> = {
   [ACCIONES_ACADEMICAS.RECHAZAR_FUNCIONARIO]: 'No aprobar solicitud',
   [ACCIONES_ACADEMICAS.REMITIR_DECANO]: 'Remitir al Decano',
+  [ACCIONES_ACADEMICAS.REMITIR_CONSEJO]: 'Remitir al Consejo',
   [ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA]: 'Enviar respuesta'
 };
 
 const TITULOS_DIALOGO: Partial<Record<AccionAcademica, string>> = {
   [ACCIONES_ACADEMICAS.RECHAZAR_FUNCIONARIO]: 'No aprobar la solicitud',
   [ACCIONES_ACADEMICAS.REMITIR_DECANO]: 'Remitir la solicitud al Decano',
+  [ACCIONES_ACADEMICAS.REMITIR_CONSEJO]: 'Remitir la solicitud al Consejo de Facultad',
   [ACCIONES_ACADEMICAS.APROBAR_DECANO]: 'Enviar la decisión del Decano',
   [ACCIONES_ACADEMICAS.RECHAZAR_DECANO]: 'No aprobar la solicitud completa',
   [ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA]: 'Enviar la respuesta al estudiante'
@@ -120,6 +130,7 @@ const TITULOS_DIALOGO: Partial<Record<AccionAcademica, string>> = {
 const TEXTOS_BOTON_DIALOGO: Partial<Record<AccionAcademica, string>> = {
   [ACCIONES_ACADEMICAS.RECHAZAR_FUNCIONARIO]: 'No aprobar solicitud',
   [ACCIONES_ACADEMICAS.REMITIR_DECANO]: 'Remitir al Decano',
+  [ACCIONES_ACADEMICAS.REMITIR_CONSEJO]: 'Remitir al Consejo',
   [ACCIONES_ACADEMICAS.APROBAR_DECANO]: ETIQUETA_ENVIAR_DECISION,
   [ACCIONES_ACADEMICAS.RECHAZAR_DECANO]: ETIQUETA_ENVIAR_DECISION,
   [ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA]: 'Enviar respuesta'
@@ -128,6 +139,7 @@ const TEXTOS_BOTON_DIALOGO: Partial<Record<AccionAcademica, string>> = {
 const MENSAJES_EXITO: Partial<Record<AccionAcademica, string>> = {
   [ACCIONES_ACADEMICAS.RECHAZAR_FUNCIONARIO]: 'La solicitud quedó no aprobada.',
   [ACCIONES_ACADEMICAS.REMITIR_DECANO]: 'La solicitud fue remitida al Decano.',
+  [ACCIONES_ACADEMICAS.REMITIR_CONSEJO]: 'La solicitud fue remitida al Consejo de Facultad.',
   [ACCIONES_ACADEMICAS.APROBAR_DECANO]: 'La decisión por asignatura quedó registrada.',
   [ACCIONES_ACADEMICAS.RECHAZAR_DECANO]: 'La solicitud quedó no aprobada.',
   [ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA]: 'La respuesta quedó registrada y la comunicación de la Resolución quedó programada.'
@@ -149,6 +161,7 @@ const COLUMNA_NOMBRE: Columna = { titulo: 'Asignatura', valor: a => a.nombreAsig
 const COLUMNA_CANCELAR: Columna = { titulo: 'Situación al cancelar', campo: 'cancelar', valor: a => textoSituacion(a.situacionCancelar) };
 const COLUMNA_NUEVA_MATRICULA: Columna = { titulo: 'Al matricularla de nuevo', valor: a => textoSituacion(a.situacionNuevaMatricula) };
 const COLUMNA_DECISION: Columna = { titulo: 'Decisión del Decano', valor: a => textoSiNo(a.aprobadaPorDecano, 'Aprobada', 'No aprobada') };
+const COLUMNA_DECISION_CONSEJO: Columna = { ...COLUMNA_DECISION, titulo: 'Decisión del Consejo' };
 const COLUMNA_OBSERVACION_DECISION: Columna = { titulo: 'Observación de la decisión', valor: a => textoLibre(a.observacionDecision) };
 const COLUMNA_DECIDIR: Columna = { titulo: 'Decisión del Decano', campo: 'decision', valor: () => null };
 const COLUMNA_SITUACION_ESTUDIANTE: Columna = { titulo: 'Situación académica al cancelar', valor: a => textoSituacion(a.situacionCancelar) };
@@ -388,7 +401,26 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   }
 
   get editable(): boolean {
-    return this.accionesVisibles.includes(ACCIONES_ACADEMICAS.REMITIR_DECANO);
+    return this.accionesVisibles.some(accion => ACCIONES_REMISION.includes(accion));
+  }
+
+  get decididaPorConsejo(): boolean {
+    return ETAPAS_CONSEJO.includes(this.solicitud?.etapaCodigo ?? '') || !!this.detalle?.consejo;
+  }
+
+  get autoridadDecision(): string {
+    return this.decididaPorConsejo ? 'el Consejo' : 'el Decano';
+  }
+
+  get etapaAprobadaConDecision(): boolean {
+    return ETAPAS_APROBADAS_CON_DECISION.includes(this.solicitud?.etapaCodigo ?? '');
+  }
+
+  get nombreEncargadoConsejo(): string | null {
+    const encargado = this.detalle?.consejo?.encargado;
+    if (!encargado) return null;
+    const nombre = `${encargado.nombres ?? ''} ${encargado.apellidos ?? ''}`.trim();
+    return encargado.tipo ? `${nombre} (${encargado.tipo})` : nombre;
   }
 
   get decide(): boolean {
@@ -404,7 +436,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   }
 
   get asignaturasConAjuste(): AsignaturaSolicitadaDTORespuesta[] {
-    if (this.solicitud?.etapaCodigo !== ETAPAS_ACADEMICAS.APROBADA_POR_DECANO) return [];
+    if (!this.etapaAprobadaConDecision) return [];
     return this.asignaturas.filter(a => a.aprobadaPorDecano === true);
   }
 
@@ -425,8 +457,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   readonly ajustesResolucion = (): AjusteAsignaturaDTOPeticion[] => (this.ajustable ? this.armarAjustes() : []);
 
   get pideFormatoDecano(): boolean {
-    const etapa = this.solicitud?.etapaCodigo;
-    return this.esFuncionario && (etapa === ETAPAS_ACADEMICAS.APROBADA_POR_DECANO || etapa === ETAPAS_ACADEMICAS.RECHAZADA_POR_DECANO);
+    return this.esFuncionario && ETAPAS_CON_DECISION.includes(this.solicitud?.etapaCodigo ?? '');
   }
 
   alSeleccionarFormatoDecano(archivo: File, entrada: InputAnexoUploadComponent): void {
@@ -464,8 +495,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   }
 
   get muestraResoluciones(): boolean {
-    const etapa = this.solicitud?.etapaCodigo;
-    return this.esFuncionario && (etapa === ETAPAS_ACADEMICAS.APROBADA_POR_DECANO || etapa === ETAPAS_ACADEMICAS.RECHAZADA_POR_DECANO);
+    return this.esFuncionario && ETAPAS_CON_DECISION.includes(this.solicitud?.etapaCodigo ?? '');
   }
 
   cambiarAjuste(uuid: string, campo: keyof AjusteEnEdicion, valor: string): void {
@@ -481,7 +511,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
 
   get respuestaExigeObservacion(): boolean {
     return (
-      this.solicitud?.etapaCodigo === ETAPAS_ACADEMICAS.RECHAZADA_POR_DECANO ||
+      ETAPAS_NO_APROBADAS_CON_DECISION.includes(this.solicitud?.etapaCodigo ?? '') ||
       this.asignaturas.some(a => a.aprobadaPorDecano === false)
     );
   }
@@ -557,7 +587,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
     this.erroresServidor = [];
     this.faltanDatosTabla = false;
     this.comunicacion = null;
-    if (accion === ACCIONES_ACADEMICAS.REMITIR_DECANO) {
+    if (ACCIONES_REMISION.includes(accion)) {
       this.asegurarSituaciones(() => this.abrirRemision());
       return;
     }
@@ -656,6 +686,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   private armarTabla(detalle: CancelacionAsignaturaDetalleDTORespuesta): void {
     this.faltanDatosTabla = false;
     this.columnas = this.editable ? COLUMNAS_EDICION : this.columnasConDatos(detalle);
+    if (this.decididaPorConsejo) this.columnas = this.columnas.map(c => (c === COLUMNA_DECISION ? COLUMNA_DECISION_CONSEJO : c));
     if (this.decide) this.columnas = [...this.columnas.filter(c => c !== COLUMNA_DECISION), COLUMNA_DECIDIR];
     this.encabezadoAgrupado = agruparEncabezados(this.columnas.map(columna => columna.titulo), RUTAS_ENCABEZADO_ASIGNATURAS);
     this.evaluaciones = this.editable
@@ -712,6 +743,11 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
         return this.cancelacionAsignaturaService.rechazarPorFuncionario(uuid, { observacion });
       case ACCIONES_ACADEMICAS.REMITIR_DECANO:
         return this.cancelacionAsignaturaService.remitirADecano(uuid, {
+          observacion: opcional,
+          evaluaciones: this.armarEvaluaciones()
+        });
+      case ACCIONES_ACADEMICAS.REMITIR_CONSEJO:
+        return this.cancelacionAsignaturaService.remitirAConsejo(uuid, {
           observacion: opcional,
           evaluaciones: this.armarEvaluaciones()
         });
@@ -821,7 +857,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
       }
     }
 
-    if (accion === ACCIONES_ACADEMICAS.REMITIR_DECANO) this.validarEvaluaciones(errores);
+    if (ACCIONES_REMISION.includes(accion)) this.validarEvaluaciones(errores);
     return errores;
   }
 

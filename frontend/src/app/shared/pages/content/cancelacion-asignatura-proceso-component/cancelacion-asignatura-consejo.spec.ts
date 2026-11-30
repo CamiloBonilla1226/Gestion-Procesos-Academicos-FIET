@@ -1,0 +1,188 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { of } from 'rxjs';
+import { CancelacionAsignaturaProcesoComponent } from './cancelacion-asignatura-proceso-component';
+import { CancelacionAsignaturaService } from '../../../../core/services/cancelacion-asignatura-service';
+import { SolicitudAcademicaService } from '../../../../core/services/solicitud-academica-service';
+import { CatalogoAcademicoService } from '../../../../core/services/catalogo-academico-service';
+import { ErrorHandlerService } from '../../../../core/services/error-handler-service';
+import { ToastService } from '../../../../core/services/toast-service';
+import { SolicitudAcademicaDetalleDTORespuesta } from '../../../../core/models/SolicitudAcademica/DTOResponse/SolicitudAcademicaDetalleDTORespuesta';
+import { CancelacionAsignaturaDetalleDTORespuesta } from '../../../../core/models/CancelacionAsignatura/DTOResponse/CancelacionAsignaturaDetalleDTORespuesta';
+import { AsignaturaSolicitadaDTORespuesta } from '../../../../core/models/CancelacionAsignatura/DTOResponse/AsignaturaSolicitadaDTORespuesta';
+import { ConsejoDetalleDTORespuesta } from '../../../../core/models/CancelacionAsignatura/DTOResponse/ConsejoDetalleDTORespuesta';
+
+function solicitud(acciones: string[], etapaCodigo: string): SolicitudAcademicaDetalleDTORespuesta {
+  return {
+    uuidSolicitudAcademica: 's-1', radicado: '2026-CA-0009', uuidTipoSolicitudAcademica: 't',
+    tipoSolicitud: 'Cancelación de Asignatura', fechaCreacion: '2026-11-20T10:00:00', etiqueta: 'Pendiente', etapaCodigo,
+    estudiante: {
+      uuidUsuario: 'e', nombres: 'Ana', apellidos: 'Gómez', codigoEstudiantil: '1', programaAcademico: 'P',
+      semestre: '3', correoElectronico: 'ana@u.co'
+    },
+    anexos: [], tieneResolucion: false, puedeDescargarResolucion: false, accionesDisponibles: acciones,
+    formatoFirmadoDecanoUuid: null
+  };
+}
+
+function asignatura(uuid: string, nombre: string, aprobada: boolean | null): AsignaturaSolicitadaDTORespuesta {
+  return {
+    uuidAsignaturaSolicitud: uuid, codigoAsignatura: `C-${uuid}`, nombreAsignatura: nombre, numeroFaltas: '2', nota: '3.1',
+    situacionMatricula: null, cumpleCondiciones: null, observacionEvaluacion: null, aprobadaPorDecano: aprobada,
+    observacionDecision: null, situacionCancelar: null
+  };
+}
+
+const CONSEJO: ConsejoDetalleDTORespuesta = {
+  fechaSesion: '2026-11-25',
+  numeroActa: '42',
+  consecutivo: '8.4.2-90/321',
+  mensaje: 'Revisar la situación de la segunda asignatura.',
+  encargado: { uuidUsuario: 'f-1', nombres: 'Pedro', apellidos: 'Gómez', tipo: 'Funcionario' }
+};
+
+describe('CancelacionAsignaturaProcesoComponent con el Consejo de Facultad', () => {
+  let cancelaciones: jasmine.SpyObj<CancelacionAsignaturaService>;
+  let toast: jasmine.SpyObj<ToastService>;
+  let recargar: jasmine.Spy;
+
+  beforeEach(() => {
+    cancelaciones = jasmine.createSpyObj<CancelacionAsignaturaService>('CancelacionAsignaturaService', [
+      'getDetalle', 'remitirADecano', 'remitirAConsejo', 'getPlantillaNotificacion', 'getNotificacion', 'getBorradoresResolucion'
+    ]);
+    cancelaciones.getNotificacion.and.returnValue(of(null));
+    toast = jasmine.createSpyObj<ToastService>('ToastService', ['showSuccess', 'showError']);
+    recargar = jasmine.createSpy('recargar');
+    const catalogo = jasmine.createSpyObj<CatalogoAcademicoService>('CatalogoAcademicoService', ['getSituaciones', 'getTiposAnexoPorTipo']);
+    catalogo.getSituaciones.and.returnValue(of([
+      { uuidSituacionAcademica: 'r0', codigo: 'R1', nombre: 'Cursada por primera vez', ambito: 'MATRICULA' },
+      { uuidSituacionAcademica: 'r3', codigo: 'C1', nombre: 'No cursada', ambito: 'CANCELACION' }
+    ]));
+    TestBed.configureTestingModule({
+      imports: [CancelacionAsignaturaProcesoComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideNoopAnimations(),
+        { provide: CancelacionAsignaturaService, useValue: cancelaciones },
+        { provide: SolicitudAcademicaService, useValue: jasmine.createSpyObj('SolicitudAcademicaService', ['adjuntarResolucion', 'adjuntarAnexo']) },
+        { provide: CatalogoAcademicoService, useValue: catalogo },
+        { provide: ErrorHandlerService, useValue: jasmine.createSpyObj('ErrorHandlerService', ['handleError']) },
+        { provide: ToastService, useValue: toast }
+      ]
+    });
+  });
+
+  function crear(
+    datos: SolicitudAcademicaDetalleDTORespuesta,
+    asignaturas: AsignaturaSolicitadaDTORespuesta[],
+    consejo: ConsejoDetalleDTORespuesta | null = null
+  ): ComponentFixture<CancelacionAsignaturaProcesoComponent> {
+    const respuesta: CancelacionAsignaturaDetalleDTORespuesta = { solicitud: datos, motivoCancelacion: 'Cruce laboral', asignaturas, consejo };
+    cancelaciones.getDetalle.and.returnValue(of(respuesta));
+    const fixture = TestBed.createComponent(CancelacionAsignaturaProcesoComponent);
+    fixture.componentRef.setInput('uuidSolicitud', 's-1');
+    fixture.componentRef.setInput('solicitud', datos);
+    fixture.componentRef.setInput('rol', 'FUNCIONARIO');
+    fixture.componentRef.setInput('recargar', recargar);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function botones(fixture: ComponentFixture<CancelacionAsignaturaProcesoComponent>): string[] {
+    return Array.from(fixture.nativeElement.querySelectorAll('[data-acciones] [data-accion]')).map((b: any) => b.getAttribute('data-accion'));
+  }
+
+  function encabezados(fixture: ComponentFixture<CancelacionAsignaturaProcesoComponent>): string[] {
+    return Array.from(fixture.nativeElement.querySelectorAll('thead th')).map((th: any) => th.textContent.trim());
+  }
+
+  it('en RADICADA ofrece Remitir al Consejo junto a Remitir al Decano solo si el backend la trae', () => {
+    const asignaturas = [asignatura('as-1', 'Cálculo II', null)];
+    const conConsejo = crear(solicitud(['RECHAZAR_FUNCIONARIO', 'REMITIR_DECANO', 'REMITIR_CONSEJO'], 'RADICADA'), asignaturas);
+    expect(botones(conConsejo)).toEqual(['RECHAZAR_FUNCIONARIO', 'REMITIR_DECANO', 'REMITIR_CONSEJO']);
+    expect(conConsejo.nativeElement.querySelector('[data-accion="REMITIR_CONSEJO"]').textContent).toContain('Remitir al Consejo');
+    expect(conConsejo.componentInstance.editable).toBeTrue();
+
+    const sinConsejo = crear(solicitud(['RECHAZAR_FUNCIONARIO', 'REMITIR_DECANO'], 'RADICADA'), asignaturas);
+    expect(botones(sinConsejo)).not.toContain('REMITIR_CONSEJO');
+  });
+
+  it('remite al Consejo con la misma evaluacion de la tabla y recarga', () => {
+    cancelaciones.remitirAConsejo.and.returnValue(of({ solicitud: solicitud([], 'EN_REVISION_CONSEJO'), motivoCancelacion: '', asignaturas: [] }));
+    const fixture = crear(solicitud(['REMITIR_DECANO', 'REMITIR_CONSEJO'], 'RADICADA'), [asignatura('as-1', 'Cálculo II', null)]);
+    const componente = fixture.componentInstance;
+    componente.abrir('REMITIR_CONSEJO');
+    expect(componente.dialogoVisible).toBeTrue();
+    expect(componente.tituloDialogo).toBe('Remitir la solicitud al Consejo de Facultad');
+    expect(componente.textoBotonDialogo).toBe('Remitir al Consejo');
+    expect(componente.etiquetaObservacion).toBe('Observaciones para el Consejo de Facultad');
+    componente.observacion = '  Caso para el Consejo ';
+    componente.confirmar();
+    expect(cancelaciones.remitirADecano).not.toHaveBeenCalled();
+    expect(cancelaciones.remitirAConsejo).toHaveBeenCalledWith('s-1', {
+      observacion: 'Caso para el Consejo',
+      evaluaciones: [{
+        asignaturaSolicitudUuid: 'as-1', numeroFaltas: '2', nota: '3.1', situacionMatriculaUuid: null, situacionCancelarUuid: null,
+        observacionEvaluacion: null
+      }]
+    });
+    expect(toast.showSuccess).toHaveBeenCalledWith('Operación realizada', 'La solicitud fue remitida al Consejo de Facultad.');
+    expect(recargar).toHaveBeenCalled();
+  });
+
+  it('no abre la remision al Consejo si faltan datos validos en la tabla', () => {
+    const fixture = crear(solicitud(['REMITIR_CONSEJO'], 'RADICADA'), [asignatura('as-1', 'Cálculo II', null)]);
+    const componente = fixture.componentInstance;
+    componente.evaluaciones['as-1'].nota = '9.5';
+    componente.abrir('REMITIR_CONSEJO');
+    fixture.detectChanges();
+    expect(componente.dialogoVisible).toBeFalse();
+    expect(fixture.nativeElement.querySelector('[data-error="tabla"]').textContent).toContain('antes de remitir la solicitud.');
+    expect(cancelaciones.remitirAConsejo).not.toHaveBeenCalled();
+  });
+
+  it('con la decision del Consejo muestra sus datos, la columna del Consejo y pide las situaciones de las aprobadas', () => {
+    const fixture = crear(
+      solicitud(['ENVIAR_RESPUESTA'], 'APROBADA_POR_CONSEJO'),
+      [asignatura('as-1', 'Cálculo II', true), asignatura('as-2', 'Física I', false)],
+      CONSEJO
+    );
+    const componente = fixture.componentInstance;
+    const elemento: HTMLElement = fixture.nativeElement;
+    expect(encabezados(fixture)).toContain('Decisión del Consejo');
+    expect(encabezados(fixture)).not.toContain('Decisión del Decano');
+    expect(componente.asignaturasConAjuste.map(a => a.uuidAsignaturaSolicitud)).toEqual(['as-1']);
+    expect(componente.pideFormatoDecano).toBeTrue();
+    expect(componente.muestraResoluciones).toBeTrue();
+    expect(componente.respuestaExigeObservacion).toBeTrue();
+    expect(elemento.querySelector('[data-ayuda-ajustes]')?.textContent).toContain('aprobada por el Consejo');
+    const tarjeta = elemento.querySelector('[data-tarjeta-consejo]')!;
+    expect(tarjeta.querySelector('h3')?.textContent).toBe('Decisión del Consejo');
+    expect(tarjeta.querySelector('[data-consejo="sesion"]')?.textContent?.trim()).toBe('2026-11-25');
+    expect(tarjeta.querySelector('[data-consejo="acta"]')?.textContent?.trim()).toBe('42');
+    expect(tarjeta.querySelector('[data-consejo="consecutivo"]')?.textContent?.trim()).toBe('8.4.2-90/321');
+    expect(tarjeta.querySelector('[data-consejo="encargado"]')?.textContent?.trim()).toBe('Pedro Gómez (Funcionario)');
+    expect(tarjeta.querySelector('[data-consejo="mensaje"]')?.textContent).toContain('segunda asignatura');
+  });
+
+  it('no aprobada por el Consejo exige la observacion de la respuesta y no ofrece situaciones', () => {
+    const fixture = crear(solicitud(['ENVIAR_RESPUESTA'], 'NO_APROBADA_POR_CONSEJO'), [asignatura('as-1', 'Cálculo II', false)],
+      { ...CONSEJO, mensaje: null });
+    const componente = fixture.componentInstance;
+    expect(componente.respuestaExigeObservacion).toBeTrue();
+    expect(componente.etapaAprobadaConDecision).toBeFalse();
+    expect(componente.asignaturasConAjuste).toEqual([]);
+    expect(fixture.nativeElement.querySelector('[data-consejo="sin-mensaje"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).not.toMatch(/rechazad/i);
+  });
+
+  it('despues del Decano sigue igual: sin tarjeta del Consejo y con la columna del Decano', () => {
+    const fixture = crear(solicitud(['ENVIAR_RESPUESTA'], 'APROBADA_POR_DECANO'), [asignatura('as-1', 'Cálculo II', true)]);
+    expect(fixture.nativeElement.querySelector('[data-tarjeta-consejo]')).toBeNull();
+    expect(encabezados(fixture)).toContain('Decisión del Decano');
+    expect(fixture.nativeElement.querySelector('[data-ayuda-ajustes]')?.textContent).toContain('aprobada por el Decano');
+  });
+});

@@ -20,7 +20,12 @@ import { guardarArchivo } from '../../../core/utils/descargas';
 
 export const FORMATO_FIRMADO_DECANO = 'Formato firmado por el Decano';
 const AJUSTE_MAXIMO_MM = 15;
-const ETAPAS_FORMATO_DECANO: readonly string[] = [ETAPAS_ACADEMICAS.APROBADA_POR_DECANO, ETAPAS_ACADEMICAS.RECHAZADA_POR_DECANO];
+const ETAPAS_FORMATO_DECANO: readonly string[] = [
+  ETAPAS_ACADEMICAS.APROBADA_POR_DECANO,
+  ETAPAS_ACADEMICAS.RECHAZADA_POR_DECANO,
+  ETAPAS_ACADEMICAS.APROBADA_POR_CONSEJO,
+  ETAPAS_ACADEMICAS.NO_APROBADA_POR_CONSEJO
+];
 
 function normalizado(texto: string | null | undefined): string {
   return (texto ?? '').trim().normalize('NFC').toLowerCase();

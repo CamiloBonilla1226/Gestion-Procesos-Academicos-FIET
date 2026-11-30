@@ -56,6 +56,13 @@ export class CancelacionAsignaturaService {
     return this.http.post<CancelacionAsignaturaDetalleDTORespuesta>(`${this.url}/${uuidSolicitud}/funcionario/remitir`, peticion);
   }
 
+  remitirAConsejo(
+    uuidSolicitud: string,
+    peticion: RemisionCancelacionAsignaturaDTOPeticion
+  ): Observable<CancelacionAsignaturaDetalleDTORespuesta> {
+    return this.http.post<CancelacionAsignaturaDetalleDTORespuesta>(`${this.url}/${uuidSolicitud}/funcionario/remitir-consejo`, peticion);
+  }
+
   enviarRespuesta(
     uuidSolicitud: string,
     peticion?: RespuestaCancelacionAsignaturaDTOPeticion
