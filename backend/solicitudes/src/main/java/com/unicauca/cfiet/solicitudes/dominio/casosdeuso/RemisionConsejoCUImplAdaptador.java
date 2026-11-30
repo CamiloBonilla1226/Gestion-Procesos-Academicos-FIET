@@ -7,6 +7,7 @@ import com.unicauca.cfiet.solicitudes.aplicacion.input.TramiteCancelacionAsignat
 import com.unicauca.cfiet.solicitudes.aplicacion.output.AlmacenamientoAnexosIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.AnexoAcademicoGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.ExcepcionesFormateadorIntPuerto;
+import com.unicauca.cfiet.solicitudes.aplicacion.output.FuncionarioAcademicoGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.RemisionConsejoGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.ResolucionAcademicaGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.RespuestaGatewayIntPuerto;
@@ -15,8 +16,10 @@ import com.unicauca.cfiet.solicitudes.aplicacion.output.SolicitudGatewayIntPuert
 import com.unicauca.cfiet.solicitudes.aplicacion.output.TipoSolicitudAcademicaGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.TipoSolicitudConsejoGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.TipoSolicitudGatewayIntPuerto;
+import com.unicauca.cfiet.solicitudes.aplicacion.output.UsuarioGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.AnexoAcademicoConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.ApplicationConstantes;
+import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EtapaSolicitudAcademicaConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.RemisionConsejoConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Anexo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AnexoAcademico;
@@ -61,6 +64,7 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
     private static final String SOLICITUD_CONSEJO = "Solicitud del Consejo";
     private static final String CONSECUTIVO = "El consecutivo";
     private static final String INDICACIONES = "Las indicaciones";
+    private static final String ENCARGADO = "Encargado";
     private static final List<String> EXTENSIONES = List.of("pdf", "jpg", "png");
 
     private final TramiteCancelacionAsignaturaCUIntPuerto tramiteCU;
@@ -75,6 +79,8 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
     private final RespuestaCUIntPuerto respuestaCU;
     private final RespuestaGatewayIntPuerto respuestaGateway;
     private final ResolucionAcademicaGatewayIntPuerto resolucionGateway;
+    private final UsuarioGatewayIntPuerto usuarioGateway;
+    private final FuncionarioAcademicoGatewayIntPuerto funcionarioAcademicoGateway;
     private final ExcepcionesFormateadorIntPuerto formateadorExcepciones;
     private final LogCUIntPuerto log;
     private final Clock reloj;
@@ -92,6 +98,8 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
                                           RespuestaCUIntPuerto respuestaCU,
                                           RespuestaGatewayIntPuerto respuestaGateway,
                                           ResolucionAcademicaGatewayIntPuerto resolucionGateway,
+                                          UsuarioGatewayIntPuerto usuarioGateway,
+                                          FuncionarioAcademicoGatewayIntPuerto funcionarioAcademicoGateway,
                                           ExcepcionesFormateadorIntPuerto formateadorExcepciones,
                                           LogCUIntPuerto log,
                                           Clock reloj,
@@ -108,6 +116,8 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
         this.respuestaCU = respuestaCU;
         this.respuestaGateway = respuestaGateway;
         this.resolucionGateway = resolucionGateway;
+        this.usuarioGateway = usuarioGateway;
+        this.funcionarioAcademicoGateway = funcionarioAcademicoGateway;
         this.formateadorExcepciones = formateadorExcepciones;
         this.log = log;
         this.reloj = reloj;
@@ -164,12 +174,13 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
                 .cancelacion(cancelacionGateway.getPorSolicitud(remision.getSolicitudAcademica().getUuidSolicitudAcademica()))
                 .ordenDelDia(espejo == null ? null : espejo.getObjOrdenDelDia())
                 .respuesta(respuestaGateway.getRespuestaPorSolicitud(uuidSolicitud))
+                .encargado(encargadoDe(remision, espejo))
                 .build();
     }
 
     @Override
     public DetalleRemisionConsejo registrarDecision(String uuidSolicitud, List<DecisionAsignatura> decisiones, String tipoRespuesta,
-                                                    String consecutivoFiet, String indicaciones, String token) {
+                                                    String consecutivoFiet, String indicaciones, String uuidEncargado, String token) {
         RemisionConsejo remision = uuidSolicitud == null ? null : remisionGateway.getPorSolicitud(uuidSolicitud);
         if (remision == null)
             formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, SOLICITUD_CONSEJO, uuidSolicitud));
@@ -179,6 +190,8 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
                     espejo == null ? uuidSolicitud : espejo.getNombre()));
         String consecutivo = textoAcotado(consecutivoFiet, RemisionConsejoConstantes.MAXIMO_CONSECUTIVO, CONSECUTIVO);
         String indicacion = textoAcotado(indicaciones, RemisionConsejoConstantes.MAXIMO_INDICACIONES, INDICACIONES);
+        if (uuidEncargado != null && !uuidEncargado.isBlank())
+            espejo = asignarEncargado(remision, espejo, uuidEncargado.trim(), token);
 
         SolicitudCancelacionAsignatura cancelacion = tramiteCU.decidirPorConsejo(
                 remision.getSolicitudAcademica().getUuidSolicitudAcademica(), decisiones, token);
@@ -197,7 +210,43 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
                 .cancelacion(cancelacion)
                 .ordenDelDia(espejo.getObjOrdenDelDia())
                 .respuesta(respuesta)
+                .encargado(encargadoDe(remision, espejo))
                 .build();
+    }
+
+    @Override
+    public DetalleRemisionConsejo reasignarEncargado(String uuidSolicitud, String uuidEncargado, String token) {
+        RemisionConsejo remision = uuidSolicitud == null ? null : remisionGateway.getPorSolicitud(uuidSolicitud);
+        if (remision == null)
+            formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, SOLICITUD_CONSEJO, uuidSolicitud));
+        Solicitud espejo = solicitudGateway.getSolicitud(uuidSolicitud);
+        if (espejo == null)
+            formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, SOLICITUD_CONSEJO, uuidSolicitud));
+        asignarEncargado(remision, espejo, uuidEncargado == null ? null : uuidEncargado.trim(), token);
+        return getDetalle(uuidSolicitud);
+    }
+
+    private Solicitud asignarEncargado(RemisionConsejo remision, Solicitud espejo, String uuidEncargado, String token) {
+        SolicitudCancelacionAsignatura cancelacion = cancelacionGateway.getPorSolicitud(remision.getSolicitudAcademica().getUuidSolicitudAcademica());
+        SolicitudAcademica solicitud = cancelacion == null ? null : cancelacion.getSolicitudAcademica();
+        String etapa = solicitud == null || solicitud.getEtapa() == null ? null : solicitud.getEtapa().getCodigo();
+        if (EtapaSolicitudAcademicaConstantes.APROBADA.equals(etapa) || EtapaSolicitudAcademicaConstantes.RECHAZADA.equals(etapa))
+            formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.ENCARGADO_SOLICITUD_FINALIZADA, solicitud.getRadicado()));
+        Usuario usuario = uuidEncargado == null || uuidEncargado.isEmpty() ? null : usuarioGateway.getUsuario(uuidEncargado);
+        FuncionarioAcademico academico = usuario == null || usuario instanceof Funcionario ? null : funcionarioAcademicoGateway.getPorUuid(uuidEncargado);
+        boolean academicoActivo = academico != null && !Boolean.FALSE.equals(usuario.getEstado());
+        if (!(usuario instanceof Funcionario) && !academicoActivo)
+            formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, ENCARGADO, uuidEncargado));
+        espejo.setObjFuncionario(usuario instanceof Funcionario funcionario ? funcionario : null);
+        espejo.setUuidFuncionario(usuario instanceof Funcionario ? uuidEncargado : null);
+        remision.setEncargadoAcademico(academicoActivo ? FuncionarioAcademico.builder().uuidUsuario(uuidEncargado).usuario(usuario).build() : null);
+        Solicitud guardada = solicitudGateway.guardarSolicitud(espejo);
+        remisionGateway.guardar(remision);
+        log.crearLog("Reasignar encargado de solicitud del Consejo",
+                String.format("Solicitud %s, encargado %s (%s)", espejo.getUuidSolicitud(), uuidEncargado,
+                        usuario instanceof Funcionario ? RemisionConsejoConstantes.ENCARGADO_FUNCIONARIO : RemisionConsejoConstantes.ENCARGADO_FUNCIONARIO_ACADEMICO),
+                token);
+        return guardada == null ? espejo : guardada;
     }
 
     @Override
@@ -208,11 +257,15 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
         Solicitud espejo = solicitudGateway.getSolicitud(remision.getUuidSolicitud());
         OrdenDelDia orden = espejo == null ? null : espejo.getObjOrdenDelDia();
         Respuesta respuesta = respuestaGateway.getRespuestaPorSolicitud(remision.getUuidSolicitud());
+        String mensaje = respuesta == null || respuesta.getIndicaciones() == null || respuesta.getIndicaciones().isBlank()
+                ? null : respuesta.getIndicaciones().trim();
         return SesionConsejo.builder()
                 .fecha(orden == null ? null : fechaDe(orden.getFecha()))
                 .numeroActa(orden == null || orden.getNumeroActa() == null || orden.getNumeroActa().isBlank() ? null : orden.getNumeroActa().trim())
                 .consecutivo(respuesta == null || respuesta.getConsecutivoFiet() == null || respuesta.getConsecutivoFiet().isBlank()
                         ? null : respuesta.getConsecutivoFiet().trim())
+                .mensaje(mensaje)
+                .encargado(encargadoDe(remision, espejo))
                 .build();
     }
 
@@ -256,7 +309,10 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
         RemisionConsejo remision = uuidSolicitudAcademica == null ? null : remisionGateway.getPorSolicitudAcademica(uuidSolicitudAcademica);
         if (remision == null)
             return null;
-        Solicitud espejo = solicitudGateway.getSolicitud(remision.getUuidSolicitud());
+        return encargadoDe(remision, solicitudGateway.getSolicitud(remision.getUuidSolicitud()));
+    }
+
+    private EncargadoTipoSolicitud encargadoDe(RemisionConsejo remision, Solicitud espejo) {
         Funcionario funcionario = espejo == null ? null : espejo.getObjFuncionario();
         if (funcionario != null && funcionario.getUuidUsuario() != null)
             return encargado(funcionario.getUuidUsuario(), funcionario, RemisionConsejoConstantes.ENCARGADO_FUNCIONARIO);
@@ -264,6 +320,14 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
         if (academico == null || academico.getUuidUsuario() == null)
             return null;
         return encargado(academico.getUuidUsuario(), academico.getUsuario(), RemisionConsejoConstantes.ENCARGADO_FUNCIONARIO_ACADEMICO);
+    }
+
+    @Override
+    public void verificarRespuestaEditable(String uuidRespuesta) {
+        Respuesta respuesta = uuidRespuesta == null || uuidRespuesta.isBlank() ? null : respuestaGateway.getRespuesta(uuidRespuesta);
+        String uuidSolicitud = respuesta == null || respuesta.getSolicitud() == null ? null : respuesta.getSolicitud().getUuidSolicitud();
+        if (uuidSolicitud != null && remisionGateway.getPorSolicitud(uuidSolicitud) != null)
+            formateadorExcepciones.lanzarReglaNegocioViolada(MensajesError.RESPUESTA_ESPEJO_AUTOMATICA);
     }
 
     private EncargadoTipoSolicitud encargado(String uuidUsuario, Usuario usuario, String tipo) {

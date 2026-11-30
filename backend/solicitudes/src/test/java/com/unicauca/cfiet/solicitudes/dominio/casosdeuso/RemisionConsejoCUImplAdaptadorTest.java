@@ -5,6 +5,8 @@ import com.unicauca.cfiet.solicitudes.aplicacion.input.RespuestaCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.TramiteCancelacionAsignaturaCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.AlmacenamientoAnexosIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.AnexoAcademicoGatewayIntPuerto;
+import com.unicauca.cfiet.solicitudes.aplicacion.output.FuncionarioAcademicoGatewayIntPuerto;
+import com.unicauca.cfiet.solicitudes.aplicacion.output.UsuarioGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.RemisionConsejoGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.ResolucionAcademicaGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.RespuestaGatewayIntPuerto;
@@ -24,6 +26,7 @@ import com.unicauca.cfiet.solicitudes.dominio.modelos.DecisionAsignatura;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DetalleRemisionConsejo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Estudiante;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.EncargadoTipoSolicitud;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.EtapaSolicitudAcademica;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.EvaluacionAsignatura;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Funcionario;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.FuncionarioAcademico;
@@ -46,6 +49,9 @@ import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepcione
 import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.excepcionesPropias.ErrorReglaNegocioVioladaExcepcion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.excepcionesPropias.ErrorEntidadNoExisteExcepcion;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -111,6 +117,12 @@ class RemisionConsejoCUImplAdaptadorTest {
     @Mock
     private LogCUIntPuerto log;
 
+    @Mock
+    private UsuarioGatewayIntPuerto usuarioGateway;
+
+    @Mock
+    private FuncionarioAcademicoGatewayIntPuerto funcionarioAcademicoGateway;
+
     private RemisionConsejoCUImplAdaptador casoDeUso;
     private final List<EvaluacionAsignatura> evaluaciones = List.of(EvaluacionAsignatura.builder().uuidAsignaturaSolicitud("fila").build());
 
@@ -118,7 +130,7 @@ class RemisionConsejoCUImplAdaptadorTest {
     void setUp() {
         casoDeUso = new RemisionConsejoCUImplAdaptador(tramiteCU, tipoConsejoGateway, tipoAcademicoGateway, tipoSolicitudGateway,
                 solicitudGateway, remisionGateway, anexoGateway, almacenamiento, cancelacionGateway, respuestaCU, respuestaGateway,
-                resolucionGateway, new ExcepcionesFormateadorImplAdaptador(), log,
+                resolucionGateway, usuarioGateway, funcionarioAcademicoGateway, new ExcepcionesFormateadorImplAdaptador(), log,
                 Clock.fixed(AHORA.toInstant(), BOGOTA), URL_APLICACION);
         lenient().when(tipoAcademicoGateway.getTodos()).thenReturn(List.of(
                 TipoSolicitudAcademica.builder().uuidTipoSolicitudAcademica("otro").nombre("Examen Supletorio").build(),
@@ -330,6 +342,33 @@ class RemisionConsejoCUImplAdaptadorTest {
     }
 
     @Test
+    void laRespuestaDeUnaEspejoNoSeEditaDesdeJulian() {
+        when(respuestaGateway.getRespuesta("respuesta")).thenReturn(Respuesta.builder().uuidRespuesta("respuesta")
+                .solicitud(Solicitud.builder().uuidSolicitud(ESPEJO).build()).build());
+        when(remisionGateway.getPorSolicitud(ESPEJO)).thenReturn(remision());
+
+        ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                () -> casoDeUso.verificarRespuestaEditable("respuesta"));
+
+        assertEquals(MensajesError.RESPUESTA_ESPEJO_AUTOMATICA, error.getMessage());
+    }
+
+    @Test
+    void laRespuestaDeUnaSolicitudDeJulianSiSeEdita() {
+        when(respuestaGateway.getRespuesta("respuesta")).thenReturn(Respuesta.builder().uuidRespuesta("respuesta")
+                .solicitud(Solicitud.builder().uuidSolicitud("otra").build()).build());
+
+        assertDoesNotThrow(() -> casoDeUso.verificarRespuestaEditable("respuesta"));
+    }
+
+    @Test
+    void unaRespuestaInexistenteLaManejaJulian() {
+        assertDoesNotThrow(() -> casoDeUso.verificarRespuestaEditable("nada"));
+        assertDoesNotThrow(() -> casoDeUso.verificarRespuestaEditable(null));
+        verifyNoInteractions(remisionGateway);
+    }
+
+    @Test
     void sinNingunEncargadoGuardadoDevuelveNulo() {
         when(remisionGateway.getPorSolicitudAcademica(SOLICITUD)).thenReturn(remision());
         when(solicitudGateway.getSolicitud(ESPEJO)).thenReturn(espejo(null));
@@ -390,13 +429,151 @@ class RemisionConsejoCUImplAdaptadorTest {
         assertEquals("respuesta", detalle.getRespuesta().getUuidRespuesta());
     }
 
+    private SolicitudCancelacionAsignatura enEtapa(String etapa) {
+        SolicitudCancelacionAsignatura cancelacion = cancelacion();
+        cancelacion.getSolicitudAcademica().setEtapa(EtapaSolicitudAcademica.builder().codigo(etapa).build());
+        return cancelacion;
+    }
+
+    private void espejoDecidida(String etapa, Solicitud espejo) {
+        when(remisionGateway.getPorSolicitud(ESPEJO)).thenReturn(remision());
+        when(solicitudGateway.getSolicitud(ESPEJO)).thenReturn(espejo);
+        lenient().when(cancelacionGateway.getPorSolicitud(SOLICITUD)).thenReturn(enEtapa(etapa));
+    }
+
+    @Test
+    void reasignaDeUnFuncionarioDeJulianAUnFuncionarioAcademico() {
+        Solicitud espejo = espejo(orden());
+        espejo.setObjFuncionario(Funcionario.builder().uuidUsuario("funcionario").build());
+        espejoDecidida("APROBADA_POR_CONSEJO", espejo);
+        Usuario usuario = Usuario.builder().uuidUsuario("academico").nombres("Luis").apellidos("Paz").estado(true).build();
+        when(usuarioGateway.getUsuario("academico")).thenReturn(usuario);
+        when(funcionarioAcademicoGateway.getPorUuid("academico")).thenReturn(FuncionarioAcademico.builder().uuidUsuario("academico").usuario(usuario).build());
+
+        DetalleRemisionConsejo detalle = casoDeUso.reasignarEncargado(ESPEJO, " academico ", TOKEN);
+
+        ArgumentCaptor<Solicitud> guardada = ArgumentCaptor.forClass(Solicitud.class);
+        verify(solicitudGateway).guardarSolicitud(guardada.capture());
+        assertNull(guardada.getValue().getObjFuncionario());
+        ArgumentCaptor<RemisionConsejo> remision = ArgumentCaptor.forClass(RemisionConsejo.class);
+        verify(remisionGateway).guardar(remision.capture());
+        assertEquals("academico", remision.getValue().getEncargadoAcademico().getUuidUsuario());
+        assertEquals("academico", detalle.getEncargado().getUuidUsuario());
+        assertEquals(RemisionConsejoConstantes.ENCARGADO_FUNCIONARIO_ACADEMICO, detalle.getEncargado().getTipo());
+        verify(log).crearLog(eq("Reasignar encargado de solicitud del Consejo"), contains("academico"), eq(TOKEN));
+    }
+
+    @Test
+    void reasignaDeUnFuncionarioAcademicoAUnFuncionarioDeJulian() {
+        espejoDecidida("NO_APROBADA_POR_CONSEJO", espejo(orden()));
+        Funcionario funcionario = Funcionario.builder().uuidUsuario("funcionario").nombres("Ana").apellidos("Ruiz").build();
+        when(usuarioGateway.getUsuario("funcionario")).thenReturn(funcionario);
+
+        DetalleRemisionConsejo detalle = casoDeUso.reasignarEncargado(ESPEJO, "funcionario", TOKEN);
+
+        ArgumentCaptor<Solicitud> guardada = ArgumentCaptor.forClass(Solicitud.class);
+        verify(solicitudGateway).guardarSolicitud(guardada.capture());
+        assertSame(funcionario, guardada.getValue().getObjFuncionario());
+        ArgumentCaptor<RemisionConsejo> remision = ArgumentCaptor.forClass(RemisionConsejo.class);
+        verify(remisionGateway).guardar(remision.capture());
+        assertNull(remision.getValue().getEncargadoAcademico());
+        assertEquals("Ana", detalle.getEncargado().getNombres());
+        assertEquals(RemisionConsejoConstantes.ENCARGADO_FUNCIONARIO, detalle.getEncargado().getTipo());
+        verifyNoInteractions(funcionarioAcademicoGateway);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"APROBADA", "RECHAZADA"})
+    void unaSolicitudTerminadaNoCambiaDeEncargado(String etapa) {
+        espejoDecidida(etapa, espejo(orden()));
+
+        ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                () -> casoDeUso.reasignarEncargado(ESPEJO, "funcionario", TOKEN));
+
+        assertEquals(String.format(MensajesError.ENCARGADO_SOLICITUD_FINALIZADA, "2026-CA-0007"), error.getMessage());
+        verify(solicitudGateway, never()).guardarSolicitud(any());
+        verify(remisionGateway, never()).guardar(any());
+    }
+
+    @Test
+    void unUsuarioQueNoEsNiFuncionarioNiAcademicoNoSeAsigna() {
+        espejoDecidida("EN_REVISION_CONSEJO", espejo(orden()));
+        when(usuarioGateway.getUsuario("estudiante")).thenReturn(Usuario.builder().uuidUsuario("estudiante").build());
+
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.reasignarEncargado(ESPEJO, "estudiante", TOKEN));
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.reasignarEncargado(ESPEJO, "nadie", TOKEN));
+        verify(solicitudGateway, never()).guardarSolicitud(any());
+        verify(remisionGateway, never()).guardar(any());
+    }
+
+    @Test
+    void unFuncionarioAcademicoInactivoNoSeAsigna() {
+        espejoDecidida("EN_REVISION_CONSEJO", espejo(orden()));
+        Usuario usuario = Usuario.builder().uuidUsuario("academico").estado(false).build();
+        when(usuarioGateway.getUsuario("academico")).thenReturn(usuario);
+        when(funcionarioAcademicoGateway.getPorUuid("academico")).thenReturn(FuncionarioAcademico.builder().uuidUsuario("academico").usuario(usuario).build());
+
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.reasignarEncargado(ESPEJO, "academico", TOKEN));
+        verify(remisionGateway, never()).guardar(any());
+    }
+
+    @Test
+    void unaSolicitudQueNoEsEspejoNoTieneEncargado() {
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.reasignarEncargado(ESPEJO, "funcionario", TOKEN));
+        verifyNoInteractions(usuarioGateway, funcionarioAcademicoGateway, log);
+    }
+
+    @Test
+    void laDecisionConEncargadoLoAsignaAntesDeDecidir() {
+        List<DecisionAsignatura> decisiones = List.of(DecisionAsignatura.builder().uuidAsignaturaSolicitud("fila0").aprobada(true).build());
+        espejoDecidida("EN_REVISION_CONSEJO", espejo(orden()));
+        Funcionario funcionario = Funcionario.builder().uuidUsuario("funcionario").build();
+        when(usuarioGateway.getUsuario("funcionario")).thenReturn(funcionario);
+        when(solicitudGateway.guardarSolicitud(any())).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(tramiteCU.decidirPorConsejo(SOLICITUD, decisiones, TOKEN)).thenReturn(decidida(true));
+        when(respuestaCU.registrarRespuesta(eq(ESPEJO), any(), eq(TOKEN))).thenAnswer(invocacion -> invocacion.getArgument(1));
+
+        DetalleRemisionConsejo detalle = casoDeUso.registrarDecision(ESPEJO, decisiones, null, null, null, "funcionario", TOKEN);
+
+        org.mockito.InOrder orden = inOrder(solicitudGateway, tramiteCU);
+        orden.verify(solicitudGateway).guardarSolicitud(any());
+        orden.verify(tramiteCU).decidirPorConsejo(SOLICITUD, decisiones, TOKEN);
+        assertEquals("funcionario", detalle.getEncargado().getUuidUsuario());
+    }
+
+    @Test
+    void laDecisionSinEncargadoNoTocaElEncargado() {
+        espejoDecidida("EN_REVISION_CONSEJO", espejo(orden()));
+        when(tramiteCU.decidirPorConsejo(eq(SOLICITUD), any(), eq(TOKEN))).thenReturn(decidida(true));
+        when(respuestaCU.registrarRespuesta(eq(ESPEJO), any(), eq(TOKEN))).thenAnswer(invocacion -> invocacion.getArgument(1));
+
+        casoDeUso.registrarDecision(ESPEJO, List.of(), null, null, null, " ", TOKEN);
+
+        verify(solicitudGateway, never()).guardarSolicitud(any());
+        verifyNoInteractions(usuarioGateway, funcionarioAcademicoGateway);
+    }
+
+    @Test
+    void laSesionTraeElMensajeDelConsejoYElEncargado() {
+        RemisionConsejo remision = remision();
+        remision.setEncargadoAcademico(FuncionarioAcademico.builder().uuidUsuario("academico").build());
+        when(remisionGateway.getPorSolicitudAcademica(SOLICITUD)).thenReturn(remision);
+        when(solicitudGateway.getSolicitud(ESPEJO)).thenReturn(espejo(orden()));
+        when(respuestaGateway.getRespuestaPorSolicitud(ESPEJO)).thenReturn(Respuesta.builder().indicaciones(" Revisar soportes ").build());
+
+        SesionConsejo sesion = casoDeUso.getSesion(SOLICITUD);
+
+        assertEquals("Revisar soportes", sesion.getMensaje());
+        assertEquals("academico", sesion.getEncargado().getUuidUsuario());
+    }
+
     @Test
     void sinOrdenDelDiaNoSeRegistraLaDecision() {
         when(remisionGateway.getPorSolicitud(ESPEJO)).thenReturn(remision());
         when(solicitudGateway.getSolicitud(ESPEJO)).thenReturn(espejo(null));
 
         ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
-                () -> casoDeUso.registrarDecision(ESPEJO, List.of(), null, null, null, TOKEN));
+                () -> casoDeUso.registrarDecision(ESPEJO, List.of(), null, null, null, null, TOKEN));
 
         assertEquals(String.format(MensajesError.ESPEJO_SIN_ORDEN_DEL_DIA, "Cancelación de asignatura - Radicado 2026-CA-0007"), error.getMessage());
         verifyNoInteractions(tramiteCU, respuestaCU);
@@ -405,7 +582,7 @@ class RemisionConsejoCUImplAdaptadorTest {
     @Test
     void unaSolicitudAjenaAlConsejoNoAdmiteDecision() {
         assertThrows(com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.excepcionesPropias.ErrorEntidadNoExisteExcepcion.class,
-                () -> casoDeUso.registrarDecision(ESPEJO, List.of(), null, null, null, TOKEN));
+                () -> casoDeUso.registrarDecision(ESPEJO, List.of(), null, null, null, null, TOKEN));
         verifyNoInteractions(tramiteCU, respuestaCU);
     }
 
@@ -421,7 +598,7 @@ class RemisionConsejoCUImplAdaptadorTest {
             return respuesta;
         });
 
-        DetalleRemisionConsejo detalle = casoDeUso.registrarDecision(ESPEJO, decisiones, " ", " 123 ", "Revisar", TOKEN);
+        DetalleRemisionConsejo detalle = casoDeUso.registrarDecision(ESPEJO, decisiones, " ", " 123 ", "Revisar", null, TOKEN);
 
         ArgumentCaptor<Respuesta> respuesta = ArgumentCaptor.forClass(Respuesta.class);
         verify(respuestaCU).registrarRespuesta(eq(ESPEJO), respuesta.capture(), eq(TOKEN));
@@ -442,7 +619,7 @@ class RemisionConsejoCUImplAdaptadorTest {
         when(tramiteCU.decidirPorConsejo(eq(SOLICITUD), any(), eq(TOKEN))).thenReturn(decidida(false));
         when(respuestaCU.registrarRespuesta(eq(ESPEJO), any(), eq(TOKEN))).thenAnswer(invocacion -> invocacion.getArgument(1));
 
-        casoDeUso.registrarDecision(ESPEJO, List.of(), "Oficio", null, null, TOKEN);
+        casoDeUso.registrarDecision(ESPEJO, List.of(), "Oficio", null, null, null, TOKEN);
 
         ArgumentCaptor<Respuesta> respuesta = ArgumentCaptor.forClass(Respuesta.class);
         verify(respuestaCU).registrarRespuesta(eq(ESPEJO), respuesta.capture(), eq(TOKEN));
@@ -457,7 +634,7 @@ class RemisionConsejoCUImplAdaptadorTest {
         when(solicitudGateway.getSolicitud(ESPEJO)).thenReturn(espejo(orden()));
 
         assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
-                () -> casoDeUso.registrarDecision(ESPEJO, List.of(), null, "1".repeat(1001), null, TOKEN));
+                () -> casoDeUso.registrarDecision(ESPEJO, List.of(), null, "1".repeat(1001), null, null, TOKEN));
         verifyNoInteractions(tramiteCU);
     }
 

@@ -16,4 +16,5 @@ public class DetalleRemisionConsejo {
     private SolicitudCancelacionAsignatura cancelacion;
     private OrdenDelDia ordenDelDia;
     private Respuesta respuesta;
+    private EncargadoTipoSolicitud encargado;
 }

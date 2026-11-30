@@ -22,4 +22,6 @@ public class DecisionConsejoDTOPeticion {
     private String consecutivoFiet;
     @Size(max = 5000, message = "Las indicaciones no pueden exceder los 5000 caracteres")
     private String indicaciones;
+    @Size(max = 100, message = "El encargado no puede exceder los 100 caracteres")
+    private String encargadoUuid;
 }

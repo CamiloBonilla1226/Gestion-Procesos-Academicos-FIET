@@ -3,11 +3,13 @@ package com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelac
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaMatriculada;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaSolicitudAcademica;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DetalleRemisionConsejo;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.EncargadoTipoSolicitud;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Estudiante;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.OrdenDelDia;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Respuesta;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.SolicitudAcademica;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.SolicitudCancelacionAsignatura;
+import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTORespuesta.EncargadoConsejoDTORespuesta;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTORespuesta.RemisionConsejoDTORespuesta;
 import org.springframework.stereotype.Component;
 
@@ -33,6 +35,18 @@ public class MapperRemisionConsejoInfraestructuraDominio {
                 .asignaturas(cancelacion == null || cancelacion.getAsignaturas() == null ? List.of()
                         : cancelacion.getAsignaturas().stream().map(this::asignatura).toList())
                 .respuesta(respuesta(detalle.getRespuesta()))
+                .encargado(encargado(detalle.getEncargado()))
+                .build();
+    }
+
+    public EncargadoConsejoDTORespuesta encargado(EncargadoTipoSolicitud encargado) {
+        if (encargado == null)
+            return null;
+        return EncargadoConsejoDTORespuesta.builder()
+                .uuidUsuario(encargado.getUuidUsuario())
+                .nombres(encargado.getNombres())
+                .apellidos(encargado.getApellidos())
+                .tipo(encargado.getTipo())
                 .build();
     }
 

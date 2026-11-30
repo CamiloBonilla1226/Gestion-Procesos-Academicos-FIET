@@ -1,12 +1,14 @@
 package com.unicauca.cfiet.solicitudes.dominio.casosdeuso;
 
 import com.unicauca.cfiet.solicitudes.aplicacion.output.IJwtServicio;
+import com.unicauca.cfiet.solicitudes.aplicacion.output.RemisionConsejoGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.RespuestaGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.SesionGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.SolicitudGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.UsuarioGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Funcionario;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.InformacionSolicitante;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.RemisionConsejo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Respuesta;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Rol;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Solicitud;
@@ -47,13 +49,15 @@ class AccesoRecursoConsejoCUImplAdaptadorTest {
     private RespuestaGatewayIntPuerto respuestaGateway;
     @Mock
     private IJwtServicio jwtServicio;
+    @Mock
+    private RemisionConsejoGatewayIntPuerto remisionGateway;
 
     private AccesoRecursoConsejoCUImplAdaptador casoDeUso;
 
     @BeforeEach
     void setUp() {
         casoDeUso = new AccesoRecursoConsejoCUImplAdaptador(usuarioGateway, sesionGateway, solicitudGateway, respuestaGateway,
-                jwtServicio, new ExcepcionesFormateadorImplAdaptador());
+                jwtServicio, new ExcepcionesFormateadorImplAdaptador(), remisionGateway);
     }
 
     private Usuario sesion(String uuid, String documento, String... roles) {
@@ -297,5 +301,37 @@ class AccesoRecursoConsejoCUImplAdaptadorTest {
 
         assertThrows(ErrorEntidadNoExisteExcepcion.class,
                 () -> casoDeUso.verificarActualizacionSolicitud(UUID_SOLICITUD, null, "token-fun-1"));
+    }
+
+    @Test
+    void elFuncionarioAsignadoNoEditaUnaSolicitudEspejo() {
+        sesion("fun-1", "1", "Funcionario");
+        solicitud("fun-1", "300");
+        when(remisionGateway.getPorSolicitud(UUID_SOLICITUD)).thenReturn(RemisionConsejo.builder().uuidSolicitud(UUID_SOLICITUD).build());
+
+        ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                () -> casoDeUso.verificarActualizacionSolicitud(UUID_SOLICITUD, null, "token-fun-1"));
+
+        assertEquals(MensajesError.RESPUESTA_ESPEJO_AUTOMATICA, error.getMessage());
+    }
+
+    @Test
+    void unFuncionarioAjenoRecibeNoExisteAunqueSeaEspejo() {
+        sesion("fun-2", "2", "Funcionario");
+        solicitud("fun-1", "300");
+
+        assertThrows(ErrorEntidadNoExisteExcepcion.class,
+                () -> casoDeUso.verificarActualizacionSolicitud(UUID_SOLICITUD, null, "token-fun-2"));
+        verifyNoInteractions(remisionGateway);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Secretario General", "Decano"})
+    void secretarioGeneralYDecanoSiguenEditandoLaEspejo(String rol) {
+        sesion("adm-1", "1", rol);
+        solicitud("fun-1", "300");
+
+        assertDoesNotThrow(() -> casoDeUso.verificarActualizacionSolicitud(UUID_SOLICITUD, "fun-2", "token-adm-1"));
+        verifyNoInteractions(remisionGateway);
     }
 }

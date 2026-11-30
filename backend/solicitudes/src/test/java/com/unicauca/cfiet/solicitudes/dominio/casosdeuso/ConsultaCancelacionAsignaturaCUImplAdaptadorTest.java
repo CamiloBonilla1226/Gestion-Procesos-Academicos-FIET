@@ -1,6 +1,7 @@
 package com.unicauca.cfiet.solicitudes.dominio.casosdeuso;
 
 import com.unicauca.cfiet.solicitudes.aplicacion.input.ConsultaSolicitudAcademicaCUIntPuerto;
+import com.unicauca.cfiet.solicitudes.aplicacion.input.RemisionConsejoCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.*;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.*;
 import com.unicauca.cfiet.solicitudes.dominio.servicios.MaquinaEtapas;
@@ -45,6 +46,9 @@ class ConsultaCancelacionAsignaturaCUImplAdaptadorTest {
 
     @Mock
     private ConsultaSolicitudAcademicaCUIntPuerto consultaCU;
+
+    @Mock
+    private RemisionConsejoCUIntPuerto remisionConsejoCU;
 
     private ConsultaCancelacionAsignaturaCUImplAdaptador casoDeUso;
 
@@ -109,7 +113,7 @@ class ConsultaCancelacionAsignaturaCUImplAdaptadorTest {
     void setUp() {
         ExcepcionesFormateadorImplAdaptador formateador = new ExcepcionesFormateadorImplAdaptador();
         casoDeUso = new ConsultaCancelacionAsignaturaCUImplAdaptador(gateway, estudianteGateway, usuarioActorGateway, jwtServicio,
-                consultaCU, new MaquinaEtapas(formateador), formateador);
+                consultaCU, new MaquinaEtapas(formateador), formateador, remisionConsejoCU);
         lenient().when(jwtServicio.getUsername(TOKEN)).thenReturn("alumno");
         lenient().when(usuarioActorGateway.getUsuarioPorUsername("alumno")).thenReturn(usuario(ESTUDIANTE, "Estudiante"));
         lenient().when(estudianteGateway.getPorUuid(ESTUDIANTE)).thenReturn(Estudiante.builder().uuidUsuario(ESTUDIANTE).build());
@@ -161,6 +165,32 @@ class ConsultaCancelacionAsignaturaCUImplAdaptadorTest {
         when(estudianteGateway.getAsignaturasMatriculadas(ESTUDIANTE)).thenReturn(List.of());
 
         assertEquals("104618021", casoDeUso.getFormulario(TOKEN).getCodigoEstudiantil());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = RolEtiquetaEtapa.class, names = {"FUNCIONARIO", "DECANO"})
+    void elFuncionarioYElDecanoVenElBloqueDelConsejo(RolEtiquetaEtapa rol) {
+        cancelacionEn("APROBADA_POR_CONSEJO", rol);
+        SesionConsejo sesion = SesionConsejo.builder().fecha("20 de noviembre de 2026").numeroActa("045").consecutivo("123")
+                .mensaje("Revisar").encargado(EncargadoTipoSolicitud.builder().uuidUsuario("fun-1").build()).build();
+        when(remisionConsejoCU.getSesion(SOLICITUD)).thenReturn(sesion);
+
+        assertSame(sesion, casoDeUso.getDetalle(SOLICITUD, TOKEN).getConsejo());
+    }
+
+    @Test
+    void sinRemisionElBloqueDelConsejoEsNulo() {
+        cancelacionEn("APROBADA_POR_DECANO", RolEtiquetaEtapa.FUNCIONARIO);
+
+        assertNull(casoDeUso.getDetalle(SOLICITUD, TOKEN).getConsejo());
+    }
+
+    @Test
+    void elEstudianteNuncaVeElBloqueDelConsejo() {
+        cancelacionEn("APROBADA", RolEtiquetaEtapa.ESTUDIANTE);
+
+        assertNull(casoDeUso.getDetalle(SOLICITUD, TOKEN).getConsejo());
+        verifyNoInteractions(remisionConsejoCU);
     }
 
     @ParameterizedTest

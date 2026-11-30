@@ -189,6 +189,25 @@ public class MapperCancelacionAsignaturaInfraestructuraDominio {
                 .solicitud(mapperSolicitud.mapearDetalleARespuesta(detalle.getDetalle()))
                 .motivoCancelacion(detalle.getMotivoCancelacion())
                 .asignaturas(detalle.getAsignaturas().stream().map(this::mapearAsignaturaARespuesta).toList())
+                .consejo(mapearConsejoARespuesta(detalle.getConsejo()))
+                .build();
+    }
+
+    private ConsejoDetalleDTORespuesta mapearConsejoARespuesta(SesionConsejo consejo) {
+        if (consejo == null)
+            return null;
+        EncargadoTipoSolicitud encargado = consejo.getEncargado();
+        return ConsejoDetalleDTORespuesta.builder()
+                .fechaSesion(consejo.getFecha())
+                .numeroActa(consejo.getNumeroActa())
+                .consecutivo(consejo.getConsecutivo())
+                .mensaje(consejo.getMensaje())
+                .encargado(encargado == null ? null : EncargadoConsejoDTORespuesta.builder()
+                        .uuidUsuario(encargado.getUuidUsuario())
+                        .nombres(encargado.getNombres())
+                        .apellidos(encargado.getApellidos())
+                        .tipo(encargado.getTipo())
+                        .build())
                 .build();
     }
 

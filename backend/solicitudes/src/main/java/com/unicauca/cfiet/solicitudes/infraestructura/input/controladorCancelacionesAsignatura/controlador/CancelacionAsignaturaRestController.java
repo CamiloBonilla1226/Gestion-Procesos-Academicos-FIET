@@ -25,6 +25,7 @@ import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelaci
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.mapeador.MapperCancelacionAsignaturaInfraestructuraDominio;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.mapeador.MapperRemisionConsejoInfraestructuraDominio;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTOPeticion.DecisionConsejoDTOPeticion;
+import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTOPeticion.EncargadoConsejoDTOPeticion;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTORespuesta.RemisionConsejoDTORespuesta;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DetalleRemisionConsejo;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesMatricula.DTOPeticion.ObservacionDTOPeticion;
@@ -165,7 +166,23 @@ public class CancelacionAsignaturaRestController {
         DetalleRemisionConsejo detalle;
         try {
             detalle = remisionConsejoCU.registrarDecision(uuidSolicitud, mapper.mapearDecisiones(peticion.getDecisiones()),
-                    peticion.getTipoRespuesta(), peticion.getConsecutivoFiet(), peticion.getIndicaciones(), token.substring(7));
+                    peticion.getTipoRespuesta(), peticion.getConsecutivoFiet(), peticion.getIndicaciones(), peticion.getEncargadoUuid(),
+                    token.substring(7));
+        } catch (DataAccessException ex) {
+            return errorBaseDeDatos(ex);
+        }
+        return new ResponseEntity<RemisionConsejoDTORespuesta>(remisionMapper.mapear(detalle), HttpStatus.OK);
+    }
+
+    @PreAuthorize(ApplicationConstantes.SECRETARIO_DECANO_ACCESO)
+    @Transactional
+    @PutMapping("/consejo" + UUID_SOLICITUD + "/encargado")
+    public ResponseEntity<?> reasignarEncargadoConsejo(@PathVariable String uuidSolicitud,
+                                                       @Valid @RequestBody EncargadoConsejoDTOPeticion peticion,
+                                                       @RequestHeader("Authorization") String token) {
+        DetalleRemisionConsejo detalle;
+        try {
+            detalle = remisionConsejoCU.reasignarEncargado(uuidSolicitud, peticion.getEncargadoUuid(), token.substring(7));
         } catch (DataAccessException ex) {
             return errorBaseDeDatos(ex);
         }

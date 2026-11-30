@@ -15,4 +15,6 @@ public class SesionConsejo {
     private String fecha;
     private String numeroActa;
     private String consecutivo;
+    private String mensaje;
+    private EncargadoTipoSolicitud encargado;
 }

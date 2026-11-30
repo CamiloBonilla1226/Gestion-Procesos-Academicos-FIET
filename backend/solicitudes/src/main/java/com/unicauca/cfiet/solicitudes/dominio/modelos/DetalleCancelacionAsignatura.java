@@ -15,4 +15,5 @@ public class DetalleCancelacionAsignatura {
     private String motivoCancelacion;
     @Builder.Default
     private List<AsignaturaSolicitudAcademica> asignaturas = new ArrayList<>();
+    private SesionConsejo consejo;
 }

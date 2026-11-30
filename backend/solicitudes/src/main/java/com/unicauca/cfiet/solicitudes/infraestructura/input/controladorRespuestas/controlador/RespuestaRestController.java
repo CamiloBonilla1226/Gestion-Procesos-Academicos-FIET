@@ -1,6 +1,7 @@
 package com.unicauca.cfiet.solicitudes.infraestructura.input.controladorRespuestas.controlador;
 
 import com.unicauca.cfiet.solicitudes.aplicacion.input.AccesoRecursoConsejoCUIntPuerto;
+import com.unicauca.cfiet.solicitudes.aplicacion.input.RemisionConsejoCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.RespuestaCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.dominio.helper.PaginacionRespuestaDTO;
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.ApplicationConstantes;
@@ -12,6 +13,7 @@ import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorRespuesta
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -48,6 +50,12 @@ public class RespuestaRestController {
     private final AlmacenadorArchivos almacenadorArchivos;
     @Value("${app.uploads.base-path}")
     private String basePath;
+    private RemisionConsejoCUIntPuerto remisionConsejoCU;
+
+    @Autowired
+    public void setRemisionConsejoCU(RemisionConsejoCUIntPuerto remisionConsejoCU) {
+        this.remisionConsejoCU = remisionConsejoCU;
+    }
 
     @PreAuthorize(ApplicationConstantes.AUTHENTICATED)
     @GetMapping("/paginado")
@@ -152,6 +160,7 @@ public class RespuestaRestController {
     public ResponseEntity<?> responderSolicitud(@PathVariable String uuidRespuesta,
                                                 @RequestParam("archivo") MultipartFile archivo,
                                                 @RequestHeader("Authorization") String token) {
+        remisionConsejoCU.verificarRespuestaEditable(uuidRespuesta);
         Respuesta respuesta;
         try {
             respuesta = respuestaCU.responderSolicitud(uuidRespuesta, archivo, token.substring(7));
@@ -174,6 +183,7 @@ public class RespuestaRestController {
     public ResponseEntity<?> eliminarArchivoRespuesta(
             @PathVariable String uuidRespuesta,
             @RequestHeader("Authorization") String token) {
+        remisionConsejoCU.verificarRespuestaEditable(uuidRespuesta);
 
         Respuesta respuesta;
         try {

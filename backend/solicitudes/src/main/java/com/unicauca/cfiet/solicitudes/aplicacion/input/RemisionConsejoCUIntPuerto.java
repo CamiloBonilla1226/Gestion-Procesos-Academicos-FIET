@@ -17,11 +17,15 @@ public interface RemisionConsejoCUIntPuerto {
     DetalleRemisionConsejo getDetalle(String uuidSolicitud);
 
     DetalleRemisionConsejo registrarDecision(String uuidSolicitud, List<DecisionAsignatura> decisiones, String tipoRespuesta,
-                                             String consecutivoFiet, String indicaciones, String token);
+                                             String consecutivoFiet, String indicaciones, String uuidEncargado, String token);
+
+    DetalleRemisionConsejo reasignarEncargado(String uuidSolicitud, String uuidEncargado, String token);
 
     SesionConsejo getSesion(String uuidSolicitudAcademica);
 
     void cerrar(String uuidSolicitudAcademica, String token);
 
     EncargadoTipoSolicitud getEncargado(String uuidSolicitudAcademica);
+
+    void verificarRespuestaEditable(String uuidRespuesta);
 }

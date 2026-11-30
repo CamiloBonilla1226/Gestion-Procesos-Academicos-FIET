@@ -25,6 +25,7 @@ public class RemisionConsejoDTORespuesta {
     private OrdenDelDia ordenDelDia;
     private List<Asignatura> asignaturas;
     private Respuesta respuesta;
+    private EncargadoConsejoDTORespuesta encargado;
 
     @Getter
     @Setter

@@ -369,12 +369,14 @@ public class BeanConfiguracion {
                                                                RespuestaCUIntPuerto respuestaCU,
                                                                RespuestaGatewayIntPuerto respuestaGateway,
                                                                ResolucionAcademicaGatewayIntPuerto resolucionGateway,
+                                                               UsuarioGatewayIntPuerto usuarioGateway,
+                                                               FuncionarioAcademicoGatewayIntPuerto funcionarioAcademicoGateway,
                                                                ExcepcionesFormateadorIntPuerto formateadorExcepciones,
                                                                LogCUIntPuerto log,
                                                                @Value("${url.application}") String urlAplicacion){
         return new RemisionConsejoCUImplAdaptador(tramiteCU, tipoConsejoGateway, tipoAcademicoGateway, tipoSolicitudGateway, solicitudGateway,
                 remisionGateway, anexoGateway, almacenamiento, cancelacionGateway, respuestaCU, respuestaGateway, resolucionGateway,
-                formateadorExcepciones, log, Clock.system(ZoneId.of("America/Bogota")), urlAplicacion);
+                usuarioGateway, funcionarioAcademicoGateway, formateadorExcepciones, log, Clock.system(ZoneId.of("America/Bogota")), urlAplicacion);
     }
 
     @Bean
@@ -401,9 +403,10 @@ public class BeanConfiguracion {
                                                                                            IJwtServicio jwtServicio,
                                                                                            ConsultaSolicitudAcademicaCUIntPuerto consultaCU,
                                                                                            MaquinaEtapas maquinaEtapas,
-                                                                                           ExcepcionesFormateadorIntPuerto formateadorExcepciones){
+                                                                                           ExcepcionesFormateadorIntPuerto formateadorExcepciones,
+                                                                                           RemisionConsejoCUIntPuerto remisionConsejoCU){
         return new ConsultaCancelacionAsignaturaCUImplAdaptador(gateway, estudianteGateway, usuarioActorGateway, jwtServicio,
-                consultaCU, maquinaEtapas, formateadorExcepciones);
+                consultaCU, maquinaEtapas, formateadorExcepciones, remisionConsejoCU);
     }
 
     @Bean
@@ -476,9 +479,10 @@ public class BeanConfiguracion {
                                                                          SolicitudGatewayIntPuerto solicitudGateway,
                                                                          RespuestaGatewayIntPuerto respuestaGateway,
                                                                          IJwtServicio jwtServicio,
-                                                                         ExcepcionesFormateadorIntPuerto formateadorExcepciones){
+                                                                         ExcepcionesFormateadorIntPuerto formateadorExcepciones,
+                                                                         RemisionConsejoGatewayIntPuerto remisionGateway){
         return new AccesoRecursoConsejoCUImplAdaptador(usuarioGateway, sesionGateway, solicitudGateway, respuestaGateway,
-                jwtServicio, formateadorExcepciones);
+                jwtServicio, formateadorExcepciones, remisionGateway);
     }
 
     @Bean

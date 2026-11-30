@@ -2,6 +2,7 @@ package com.unicauca.cfiet.solicitudes.dominio.casosdeuso;
 
 import com.unicauca.cfiet.solicitudes.aplicacion.input.ConsultaCancelacionAsignaturaCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.ConsultaSolicitudAcademicaCUIntPuerto;
+import com.unicauca.cfiet.solicitudes.aplicacion.input.RemisionConsejoCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.*;
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.ApplicationConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EstadoAsignaturaMatriculadaConstantes;
@@ -27,6 +28,7 @@ public class ConsultaCancelacionAsignaturaCUImplAdaptador implements ConsultaCan
     private final ConsultaSolicitudAcademicaCUIntPuerto consultaCU;
     private final MaquinaEtapas maquinaEtapas;
     private final ExcepcionesFormateadorIntPuerto formateadorExcepciones;
+    private final RemisionConsejoCUIntPuerto remisionConsejoCU;
 
     public ConsultaCancelacionAsignaturaCUImplAdaptador(SolicitudCancelacionAsignaturaGatewayIntPuerto gateway,
                                                         EstudianteGatewayIntPuerto estudianteGateway,
@@ -34,7 +36,8 @@ public class ConsultaCancelacionAsignaturaCUImplAdaptador implements ConsultaCan
                                                         IJwtServicio jwtServicio,
                                                         ConsultaSolicitudAcademicaCUIntPuerto consultaCU,
                                                         MaquinaEtapas maquinaEtapas,
-                                                        ExcepcionesFormateadorIntPuerto formateadorExcepciones) {
+                                                        ExcepcionesFormateadorIntPuerto formateadorExcepciones,
+                                                        RemisionConsejoCUIntPuerto remisionConsejoCU) {
         this.gateway = gateway;
         this.estudianteGateway = estudianteGateway;
         this.usuarioActorGateway = usuarioActorGateway;
@@ -42,6 +45,7 @@ public class ConsultaCancelacionAsignaturaCUImplAdaptador implements ConsultaCan
         this.consultaCU = consultaCU;
         this.maquinaEtapas = maquinaEtapas;
         this.formateadorExcepciones = formateadorExcepciones;
+        this.remisionConsejoCU = remisionConsejoCU;
     }
 
     @Override
@@ -93,6 +97,7 @@ public class ConsultaCancelacionAsignaturaCUImplAdaptador implements ConsultaCan
                 .detalle(detalle)
                 .motivoCancelacion(cancelacion.getMotivoCancelacion())
                 .asignaturas(asignaturas)
+                .consejo(rol == RolEtiquetaEtapa.ESTUDIANTE || remisionConsejoCU == null ? null : remisionConsejoCU.getSesion(uuidSolicitudAcademica))
                 .build();
     }
 

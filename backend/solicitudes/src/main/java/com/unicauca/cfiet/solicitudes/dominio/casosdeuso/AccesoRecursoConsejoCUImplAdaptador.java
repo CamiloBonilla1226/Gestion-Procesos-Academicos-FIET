@@ -3,6 +3,7 @@ package com.unicauca.cfiet.solicitudes.dominio.casosdeuso;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.AccesoRecursoConsejoCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.ExcepcionesFormateadorIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.IJwtServicio;
+import com.unicauca.cfiet.solicitudes.aplicacion.output.RemisionConsejoGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.RespuestaGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.SesionGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.SolicitudGatewayIntPuerto;
@@ -32,19 +33,22 @@ public class AccesoRecursoConsejoCUImplAdaptador implements AccesoRecursoConsejo
     private final RespuestaGatewayIntPuerto respuestaGateway;
     private final IJwtServicio jwtServicio;
     private final ExcepcionesFormateadorIntPuerto formateadorExcepciones;
+    private final RemisionConsejoGatewayIntPuerto remisionGateway;
 
     public AccesoRecursoConsejoCUImplAdaptador(UsuarioGatewayIntPuerto usuarioGateway,
                                                SesionGatewayIntPuerto sesionGateway,
                                                SolicitudGatewayIntPuerto solicitudGateway,
                                                RespuestaGatewayIntPuerto respuestaGateway,
                                                IJwtServicio jwtServicio,
-                                               ExcepcionesFormateadorIntPuerto formateadorExcepciones) {
+                                               ExcepcionesFormateadorIntPuerto formateadorExcepciones,
+                                               RemisionConsejoGatewayIntPuerto remisionGateway) {
         this.usuarioGateway = usuarioGateway;
         this.sesionGateway = sesionGateway;
         this.solicitudGateway = solicitudGateway;
         this.respuestaGateway = respuestaGateway;
         this.jwtServicio = jwtServicio;
         this.formateadorExcepciones = formateadorExcepciones;
+        this.remisionGateway = remisionGateway;
     }
 
     @Override
@@ -92,6 +96,8 @@ public class AccesoRecursoConsejoCUImplAdaptador implements AccesoRecursoConsejo
         String asignado = funcionarioDe(solicitud);
         if (!tieneRol(actor, ApplicationConstantes.FUNCIONARIO_ROL) || !actor.getUuidUsuario().equals(asignado))
             formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, SOLICITUD, uuidSolicitud));
+        if (remisionGateway.getPorSolicitud(uuidSolicitud) != null)
+            formateadorExcepciones.lanzarReglaNegocioViolada(MensajesError.RESPUESTA_ESPEJO_AUTOMATICA);
         if (tieneTexto(uuidFuncionarioNuevo) && !uuidFuncionarioNuevo.equals(asignado))
             formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.REASIGNACION_NO_PERMITIDA, actor.getUuidUsuario(), uuidSolicitud));
     }
