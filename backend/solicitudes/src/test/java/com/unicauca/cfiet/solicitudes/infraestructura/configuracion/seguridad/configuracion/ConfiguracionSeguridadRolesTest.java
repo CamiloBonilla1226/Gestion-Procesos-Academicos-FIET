@@ -239,7 +239,7 @@ class ConfiguracionSeguridadRolesTest {
                 Arguments.of(FUNCIONARIO_ACADEMICO, "GET", "cancelaciones-matricula/formulario"),
                 Arguments.of(DECANO, "POST", "examenes-supletorios/{uuid}/estudiante/comprobante"),
                 Arguments.of(SG, "GET", "solicitudes-academicas/{uuid}"),
-                Arguments.of(FUNCIONARIO, "GET", "solicitudes-academicas/funcionario"),
+                Arguments.of(FUNCIONARIO, "POST", "cancelaciones-matricula/{uuid}/funcionario/remitir"),
                 Arguments.of(SECRETARIA, "PUT", "solicitudes/{uuid}"),
                 Arguments.of(SECRETARIA, "GET", "solicitudes/{uuid}"),
                 Arguments.of(SECRETARIA, "GET", "respuestas/paginado/funcionario"),
@@ -327,9 +327,10 @@ class ConfiguracionSeguridadRolesTest {
 
     @ParameterizedTest
     @MethodSource("rutasDeLaNotificacionDeLaResolucion")
-    void laNotificacionDeLaResolucionEsSoloDelFuncionarioAcademico(String metodo, String ruta) throws Exception {
+    void laNotificacionDeLaResolucionEsDelFuncionarioAcademicoYDelEncargadoDelConsejo(String metodo, String ruta) throws Exception {
         mockMvc.perform(llamar(metodo, ruta, FUNCIONARIO_ACADEMICO)).andExpect(status().isOk());
-        for (String rol : List.of(ESTUDIANTE, DECANO, DOCENTE, SG, FUNCIONARIO, SECRETARIA))
+        mockMvc.perform(llamar(metodo, ruta, FUNCIONARIO)).andExpect(status().isOk());
+        for (String rol : List.of(ESTUDIANTE, DECANO, DOCENTE, SG, SECRETARIA))
             mockMvc.perform(llamar(metodo, ruta, rol)).andExpect(status().isForbidden());
         mockMvc.perform(llamar(metodo, ruta, null)).andExpect(status().isUnauthorized());
     }
@@ -340,6 +341,59 @@ class ConfiguracionSeguridadRolesTest {
         mockMvc.perform(llamar("PATCH", "cancelaciones-asignatura/{uuid}/funcionario/notificacion", FUNCIONARIO_ACADEMICO)).andExpect(status().isForbidden());
         mockMvc.perform(llamar("GET", "cancelaciones-asignatura/{uuid}/funcionario/notificacion/otra", FUNCIONARIO_ACADEMICO)).andExpect(status().isForbidden());
         mockMvc.perform(llamar("PUT", "cancelaciones-asignatura/{uuid}/funcionario/notificacion/firma", FUNCIONARIO_ACADEMICO)).andExpect(status().isForbidden());
+    }
+
+    static Stream<Arguments> rutasDelEncargadoDelConsejo() {
+        return Stream.of(
+                Arguments.of("GET", "solicitudes-academicas/funcionario"),
+                Arguments.of("GET", "solicitudes-academicas/{uuid}"),
+                Arguments.of("GET", "solicitudes-academicas/{uuid}/historial"),
+                Arguments.of("GET", "solicitudes-academicas/{uuid}/anexos/{uuid}"),
+                Arguments.of("GET", "solicitudes-academicas/{uuid}/resolucion"),
+                Arguments.of("GET", "solicitudes-academicas/{uuid}/formato"),
+                Arguments.of("POST", "solicitudes-academicas/{uuid}/anexos"),
+                Arguments.of("POST", "solicitudes-academicas/{uuid}/resolucion"),
+                Arguments.of("POST", "solicitudes-academicas/{uuid}/formato/compuesto"),
+                Arguments.of("PUT", "solicitudes-academicas/{uuid}/formato/ajuste"),
+                Arguments.of("GET", "cancelaciones-asignatura/{uuid}"),
+                Arguments.of("POST", "cancelaciones-asignatura/{uuid}/funcionario/resoluciones/borradores"),
+                Arguments.of("POST", "cancelaciones-asignatura/{uuid}/funcionario/resoluciones/pdf"),
+                Arguments.of("POST", "cancelaciones-asignatura/{uuid}/funcionario/enviar-respuesta")
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("rutasDelEncargadoDelConsejo")
+    void elFuncionarioDeJulianEntraALasRutasDelTramiteDelConsejo(String metodo, String ruta) throws Exception {
+        mockMvc.perform(llamar(metodo, ruta, FUNCIONARIO)).andExpect(status().isOk());
+        mockMvc.perform(llamar(metodo, ruta, FUNCIONARIO_ACADEMICO)).andExpect(status().isOk());
+        mockMvc.perform(llamar(metodo, ruta, null)).andExpect(status().isUnauthorized());
+    }
+
+    static Stream<Arguments> cerradosParaElFuncionarioDeJulian() {
+        return Stream.of(
+                Arguments.of("GET", "solicitudes-academicas/funcionario/correos-pendientes"),
+                Arguments.of("GET", "solicitudes-academicas/funcionario/respuestas/conteo"),
+                Arguments.of("DELETE", "solicitudes-academicas/funcionario/respuestas"),
+                Arguments.of("GET", "solicitudes-academicas/decano"),
+                Arguments.of("GET", "solicitudes-academicas/estudiante"),
+                Arguments.of("POST", "solicitudes-academicas/{uuid}/estudiante/radicar"),
+                Arguments.of("GET", "cancelaciones-matricula/{uuid}"),
+                Arguments.of("POST", "cancelaciones-matricula/{uuid}/funcionario/remitir"),
+                Arguments.of("GET", "examenes-supletorios/{uuid}"),
+                Arguments.of("POST", "examenes-supletorios/{uuid}/funcionario/remitir"),
+                Arguments.of("GET", "examenes-supletorios/docentes"),
+                Arguments.of("POST", "cancelaciones-asignatura/{uuid}/decano/aprobar"),
+                Arguments.of("GET", "cancelaciones-asignatura/consejo/{uuid}"),
+                Arguments.of("POST", "cancelaciones-asignatura/consejo/{uuid}/decision"),
+                Arguments.of("GET", "cancelaciones-asignatura/formulario")
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("cerradosParaElFuncionarioDeJulian")
+    void elFuncionarioDeJulianNoEntraAOtrasRutasAcademicas(String metodo, String ruta) throws Exception {
+        mockMvc.perform(llamar(metodo, ruta, FUNCIONARIO)).andExpect(status().isForbidden());
     }
 
     @Test
