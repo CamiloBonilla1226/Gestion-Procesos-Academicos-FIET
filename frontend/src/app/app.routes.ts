@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { AuthGuard } from './core/auth/guards/auth-guard';
 import { RoleGuard } from './core/auth/guards/role-guard';
 import { inicioGuard } from './core/auth/guards/inicio-guard';
-import { ROLES_ACADEMICOS } from './core/constantes/procesos-academicos';
+import { ROLES_ACADEMICOS } from './core/constantes/roles-academicos';
 
 export const routes: Routes = [
     // Rutas autenticación
@@ -94,6 +94,18 @@ export const routes: Routes = [
         canActivate: [AuthGuard, RoleGuard],
         data: { roles: ['Funcionario']},
         loadComponent: () => import('./core/funcionario/pages/funcionario-respuestas-component/funcionario-respuestas-component') .then(m => m.FuncionarioRespuestasComponent)
+    },
+    {
+        path: 'funcionario/cancelaciones-consejo',
+        canActivate: [AuthGuard, RoleGuard],
+        data: { roles: ['Funcionario'] },
+        loadComponent: () => import('./core/funcionario/pages/funcionario-cancelaciones-consejo-component/funcionario-cancelaciones-consejo-component').then(m => m.FuncionarioCancelacionesConsejoComponent)
+    },
+    {
+        path: 'funcionario/cancelaciones-consejo/:uuid',
+        canActivate: [AuthGuard, RoleGuard],
+        data: { roles: ['Funcionario'] },
+        loadComponent: () => import('./core/funcionario/pages/funcionario-cancelacion-consejo-detalle-component/funcionario-cancelacion-consejo-detalle-component').then(m => m.FuncionarioCancelacionConsejoDetalleComponent)
     },
     {
         path: 'sec-fiet/respuestas',

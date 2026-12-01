@@ -1,0 +1,9 @@
+<app-page-component [sidebarComponent]="sidebar" [headerComponent]="header" [breadcrumbComponent]="breadcrumb"
+  [breadcrumbInputs]="{
+    role: 'Funcionario',
+    breadcrumbs: [
+      { label: 'Cancelaciones del Consejo', url: '/funcionario/cancelaciones-consejo' },
+      { label: 'Detalle' }
+    ]
+  }" [mainComponent]="main">
+</app-page-component>
