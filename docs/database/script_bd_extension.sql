@@ -250,7 +250,9 @@ CREATE TABLE IF NOT EXISTS SOLICITUD_SUPLETORIO_CRUCE_ASIGNATURA (
 -- (docs/database/migracion_situaciones_siglas.sql). Desde P64 los nombres son
 -- R1R (R1) Cursada por primera vez, R2 (R2) Cursada por segunda vez, R3
 -- (R3) Cursada por tercera vez, C1 No cursada y C2 Como perdida
--- (docs/database/migracion_nombres_situaciones.sql). Hibernate crea ambito
+-- (docs/database/migracion_nombres_situaciones.sql). Desde P91 la lista
+-- MATRICULA suma R4 (R4) Cursada por cuarta vez
+-- (docs/database/migracion_situacion_r4.sql). Hibernate crea ambito
 -- como ENUM desde el enum AmbitoSituacionAcademica.
 CREATE TABLE IF NOT EXISTS SITUACION_ACADEMICA_ASIGNATURA (
     uuidSituacionAcademica  VARCHAR(100) NOT NULL,

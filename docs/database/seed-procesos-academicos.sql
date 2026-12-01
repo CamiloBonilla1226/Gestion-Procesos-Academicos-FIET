@@ -97,6 +97,7 @@ INSERT IGNORE INTO SITUACION_ACADEMICA_ASIGNATURA (uuidSituacionAcademica, codig
 ('01e928be-eaa1-49f2-9361-c01474105a33', 'R1R', '(R1) Cursada por primera vez', 'MATRICULA'),
 ('fa14cee3-6e4f-4178-955c-ba73312e08cb', 'R2', '(R2) Cursada por segunda vez', 'MATRICULA'),
 ('a6077d43-d5fc-4e8d-9424-18c549515c24', 'R3', '(R3) Cursada por tercera vez', 'MATRICULA'),
+('052d8e16-91d2-420b-b44e-fadd6908c000', 'R4', '(R4) Cursada por cuarta vez', 'MATRICULA'),
 ('73e1a062-b426-4f52-9cd9-e884f9f65df3', 'C1', 'No cursada', 'CANCELACION'),
 ('a36ac5d2-2c4f-4a23-a212-e1cb2e54fc1b', 'C2', 'Como perdida', 'CANCELACION');
 
