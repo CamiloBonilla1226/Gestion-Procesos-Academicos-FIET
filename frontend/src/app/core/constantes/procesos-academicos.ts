@@ -64,13 +64,7 @@ export function procesoDeTipoSolicitud(nombreTipo: string | null | undefined): P
   return PROCESO_POR_TIPO[nombreTipo.trim().normalize('NFC')];
 }
 
-export const ROLES_ACADEMICOS = {
-  ESTUDIANTE: 'Estudiante',
-  FUNCIONARIO_ACADEMICO: 'Funcionario Académico',
-  DECANO: 'Decano',
-  SECRETARIO_GENERAL: 'Secretario General',
-  DOCENTE: 'Docente'
-} as const;
+export { ROLES_ACADEMICOS } from './roles-academicos';
 
 export const ROLES_ETIQUETA = {
   ESTUDIANTE: 'ESTUDIANTE',

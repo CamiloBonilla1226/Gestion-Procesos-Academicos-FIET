@@ -1,5 +1,5 @@
 import { ROLES_FIET } from '../constantes/constantes';
-import { ROLES_ACADEMICOS } from '../constantes/procesos-academicos';
+import { ROLES_ACADEMICOS } from '../constantes/roles-academicos';
 
 export function rutaDeInicio(roles: string[]): string | null {
   if (roles.includes('Secretario General')) return '/sec-general';
