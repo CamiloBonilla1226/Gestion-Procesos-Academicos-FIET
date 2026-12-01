@@ -62,6 +62,7 @@ GET    solicitudes-academicas/funcionario/respuestas/conteo                     
 GET    solicitudes-academicas/funcionario/correos-pendientes                    ninguno   denegado  denegado   denegado  permitido      denegado
 DELETE solicitudes-academicas/funcionario/respuestas                            ninguno   denegado  denegado   denegado  permitido      denegado
 GET    solicitudes-academicas/decano                                            ninguno   denegado  denegado   permitido denegado       denegado
+GET    solicitudes-academicas/secretaria                                        ninguno   denegado  denegado   denegado  denegado       denegado
 GET    solicitudes-academicas/{uuidSolicitud}                                   ninguno   denegado  denegado   permitido permitido      permitido
 GET    solicitudes-academicas/{uuidSolicitud}/historial                         ninguno   denegado  denegado   permitido permitido      permitido
 POST   solicitudes-academicas/{uuidSolicitud}/anexos                            multipart denegado  denegado   denegado  permitido      permitido
