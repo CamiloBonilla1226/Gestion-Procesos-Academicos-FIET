@@ -1,0 +1,48 @@
+.decision-consejo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-family: var(--fuente);
+  max-width: 760px;
+}
+
+.resumen-consejo {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.resumen-consejo dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.resumen-consejo dd {
+  margin: 0;
+  color: var(--text);
+  white-space: pre-line;
+}
+
+.tabla-scroll {
+  overflow-x: auto;
+}
+
+.centrada {
+  text-align: center;
+}
+
+.opciones-decision {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.opciones-decision label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
