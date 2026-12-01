@@ -533,7 +533,7 @@ class RemisionConsejoCUImplAdaptadorTest {
         when(tramiteCU.decidirPorConsejo(SOLICITUD, decisiones, TOKEN)).thenReturn(decidida(true));
         when(respuestaCU.registrarRespuesta(eq(ESPEJO), any(), eq(TOKEN))).thenAnswer(invocacion -> invocacion.getArgument(1));
 
-        DetalleRemisionConsejo detalle = casoDeUso.registrarDecision(ESPEJO, decisiones, null, null, null, "funcionario", TOKEN);
+        DetalleRemisionConsejo detalle = casoDeUso.registrarDecision(ESPEJO, decisiones, null, "T-1", null, "funcionario", TOKEN);
 
         org.mockito.InOrder orden = inOrder(solicitudGateway, tramiteCU);
         orden.verify(solicitudGateway).guardarSolicitud(any());
@@ -547,7 +547,7 @@ class RemisionConsejoCUImplAdaptadorTest {
         when(tramiteCU.decidirPorConsejo(eq(SOLICITUD), any(), eq(TOKEN))).thenReturn(decidida(true));
         when(respuestaCU.registrarRespuesta(eq(ESPEJO), any(), eq(TOKEN))).thenAnswer(invocacion -> invocacion.getArgument(1));
 
-        casoDeUso.registrarDecision(ESPEJO, List.of(), null, null, null, " ", TOKEN);
+        casoDeUso.registrarDecision(ESPEJO, List.of(), null, "T-1", null, " ", TOKEN);
 
         verify(solicitudGateway, never()).guardarSolicitud(any());
         verifyNoInteractions(usuarioGateway, funcionarioAcademicoGateway);
@@ -619,13 +619,27 @@ class RemisionConsejoCUImplAdaptadorTest {
         when(tramiteCU.decidirPorConsejo(eq(SOLICITUD), any(), eq(TOKEN))).thenReturn(decidida(false));
         when(respuestaCU.registrarRespuesta(eq(ESPEJO), any(), eq(TOKEN))).thenAnswer(invocacion -> invocacion.getArgument(1));
 
-        casoDeUso.registrarDecision(ESPEJO, List.of(), "Oficio", null, null, null, TOKEN);
+        casoDeUso.registrarDecision(ESPEJO, List.of(), "Oficio", "T-1", null, null, TOKEN);
 
         ArgumentCaptor<Respuesta> respuesta = ArgumentCaptor.forClass(Respuesta.class);
         verify(respuestaCU).registrarRespuesta(eq(ESPEJO), respuesta.capture(), eq(TOKEN));
         assertEquals("Oficio", respuesta.getValue().getTipoRespuesta());
         assertEquals("El Consejo de Facultad en la sesión del martes 3, niega la cancelación de la(s) asignatura(s) PIS-010 Materia 0 "
                 + "en la solicitud 2026-CA-0007 de Laura Gómez.", respuesta.getValue().getRespuestaConsejo());
+    }
+
+    @Test
+    void sinConsecutivoNoSeRegistraLaDecisionNiSeTocaElEncargado() {
+        when(remisionGateway.getPorSolicitud(ESPEJO)).thenReturn(remision());
+        when(solicitudGateway.getSolicitud(ESPEJO)).thenReturn(espejo(orden()));
+
+        for (String consecutivo : java.util.Arrays.asList(null, "  ")) {
+            ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                    () -> casoDeUso.registrarDecision(ESPEJO, List.of(), null, consecutivo, null, "funcionario", TOKEN));
+            assertEquals(MensajesError.CONSECUTIVO_CONSEJO_REQUERIDO, error.getMessage());
+        }
+        verifyNoInteractions(tramiteCU, respuestaCU, usuarioGateway);
+        verify(solicitudGateway, never()).guardarSolicitud(any());
     }
 
     @Test

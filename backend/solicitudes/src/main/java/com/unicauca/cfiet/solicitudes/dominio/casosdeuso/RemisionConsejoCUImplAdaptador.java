@@ -190,6 +190,8 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
             formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.ESPEJO_SIN_ORDEN_DEL_DIA,
                     espejo == null ? uuidSolicitud : espejo.getNombre()));
         String consecutivo = textoAcotado(consecutivoFiet, RemisionConsejoConstantes.MAXIMO_CONSECUTIVO, CONSECUTIVO);
+        if (consecutivo == null)
+            formateadorExcepciones.lanzarReglaNegocioViolada(MensajesError.CONSECUTIVO_CONSEJO_REQUERIDO);
         String indicacion = textoAcotado(indicaciones, RemisionConsejoConstantes.MAXIMO_INDICACIONES, INDICACIONES);
         if (uuidEncargado != null && !uuidEncargado.isBlank())
             espejo = asignarEncargado(remision, espejo, uuidEncargado.trim(), token);
