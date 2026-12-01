@@ -659,7 +659,7 @@ try {
     $estCa2 = Nuevo-Estudiante -Token $tokenRoot -Materias 2
     $sol = Radicar-Asignatura $estCa2
     $filas = @(Filas-Asignatura $sol.Uuid)
-    $evaluaciones = @($filas | ForEach-Object { @{ asignaturaSolicitudUuid = $_; situacionCancelarUuid = $situacion } })
+    $evaluaciones = @($filas | ForEach-Object { @{ asignaturaSolicitudUuid = $_; situacionMatriculaUuid = $situacionMatricula; situacionCancelarUuid = $situacion } })
     Paso "asignatura: remite al Decano" (Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$($sol.Uuid)/funcionario/remitir" -Token $fa.Token -Cuerpo @{ evaluaciones = $evaluaciones }) $sol.Uuid "EN_REVISION_DECANO"
     $decisiones = @(@{ asignaturaSolicitudUuid = $filas[0]; aprobada = $true }, @{ asignaturaSolicitudUuid = $filas[1]; aprobada = $false })
     Paso "asignatura: el Decano aprueba una asignatura y rechaza la otra" (Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$($sol.Uuid)/decano/aprobar" -Token $decano.Token -Cuerpo @{ decisiones = $decisiones; observacion = "La segunda no procede T9" }) $sol.Uuid "APROBADA_POR_DECANO"
@@ -706,7 +706,7 @@ try {
 
     $estCa4 = Nuevo-Estudiante -Token $tokenRoot -Materias 1
     $sol = Radicar-Asignatura $estCa4
-    $evaluaciones = @(Filas-Asignatura $sol.Uuid | ForEach-Object { @{ asignaturaSolicitudUuid = $_; situacionCancelarUuid = $situacion } })
+    $evaluaciones = @(Filas-Asignatura $sol.Uuid | ForEach-Object { @{ asignaturaSolicitudUuid = $_; situacionMatriculaUuid = $situacionMatricula; situacionCancelarUuid = $situacion } })
     Paso "asignatura: remite al Decano" (Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$($sol.Uuid)/funcionario/remitir" -Token $fa.Token -Cuerpo @{ evaluaciones = $evaluaciones }) $sol.Uuid "EN_REVISION_DECANO"
     Paso "asignatura: el Decano aprueba todas las asignaturas" (Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$($sol.Uuid)/decano/aprobar" -Token $decano.Token -Cuerpo @{ decisiones = @(Filas-Asignatura $sol.Uuid | ForEach-Object { @{ asignaturaSolicitudUuid = $_; aprobada = $true } }) }) $sol.Uuid "APROBADA_POR_DECANO"
     Cargar-Archivos "asignatura con firma del estudiante" $sol.Uuid $adicionalCa $true $false
@@ -734,7 +734,7 @@ try {
 
     $estCa5 = Nuevo-Estudiante -Token $tokenRoot -Materias 1
     $sol = Radicar-Asignatura $estCa5
-    $evaluaciones = @(Filas-Asignatura $sol.Uuid | ForEach-Object { @{ asignaturaSolicitudUuid = $_; situacionCancelarUuid = $situacion } })
+    $evaluaciones = @(Filas-Asignatura $sol.Uuid | ForEach-Object { @{ asignaturaSolicitudUuid = $_; situacionMatriculaUuid = $situacionMatricula; situacionCancelarUuid = $situacion } })
     Paso "asignatura: remite al Decano" (Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$($sol.Uuid)/funcionario/remitir" -Token $fa.Token -Cuerpo @{ evaluaciones = $evaluaciones }) $sol.Uuid "EN_REVISION_DECANO"
     Paso "asignatura: el Decano aprueba todas las asignaturas" (Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$($sol.Uuid)/decano/aprobar" -Token $decano.Token -Cuerpo @{ decisiones = @(Filas-Asignatura $sol.Uuid | ForEach-Object { @{ asignaturaSolicitudUuid = $_; aprobada = $true } }) }) $sol.Uuid "APROBADA_POR_DECANO"
     Cargar-Archivos "asignatura con textos editados" $sol.Uuid $adicionalCa $true $false
@@ -749,7 +749,7 @@ try {
 
     $estCa3 = Nuevo-Estudiante -Token $tokenRoot -Materias 1
     $sol = Radicar-Asignatura $estCa3
-    $evaluaciones = @(Filas-Asignatura $sol.Uuid | ForEach-Object { @{ asignaturaSolicitudUuid = $_; situacionCancelarUuid = $situacion } })
+    $evaluaciones = @(Filas-Asignatura $sol.Uuid | ForEach-Object { @{ asignaturaSolicitudUuid = $_; situacionMatriculaUuid = $situacionMatricula; situacionCancelarUuid = $situacion } })
     Paso "asignatura: remite al Decano" (Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$($sol.Uuid)/funcionario/remitir" -Token $fa.Token -Cuerpo @{ evaluaciones = $evaluaciones }) $sol.Uuid "EN_REVISION_DECANO"
     Paso "asignatura: el Decano rechaza" (Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$($sol.Uuid)/decano/rechazar" -Token $decano.Token -Cuerpo @{ observacion = "No procede" }) $sol.Uuid "RECHAZADA_POR_DECANO"
     Cargar-Archivos "asignatura respuesta rechazada sin documento adicional" $sol.Uuid $adicionalCa $true $false
@@ -761,7 +761,7 @@ try {
 
     $estCaFalla = Nuevo-Estudiante -Token $tokenRoot -Materias 1 -Correo "smtp-rechaza"
     $sol = Radicar-Asignatura $estCaFalla
-    $evaluaciones = @(Filas-Asignatura $sol.Uuid | ForEach-Object { @{ asignaturaSolicitudUuid = $_; situacionCancelarUuid = $situacion } })
+    $evaluaciones = @(Filas-Asignatura $sol.Uuid | ForEach-Object { @{ asignaturaSolicitudUuid = $_; situacionMatriculaUuid = $situacionMatricula; situacionCancelarUuid = $situacion } })
     Paso "asignatura: remite al Decano" (Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$($sol.Uuid)/funcionario/remitir" -Token $fa.Token -Cuerpo @{ evaluaciones = $evaluaciones }) $sol.Uuid "EN_REVISION_DECANO"
     Paso "asignatura: el Decano aprueba todas las asignaturas" (Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$($sol.Uuid)/decano/aprobar" -Token $decano.Token -Cuerpo @{ decisiones = @(Filas-Asignatura $sol.Uuid | ForEach-Object { @{ asignaturaSolicitudUuid = $_; aprobada = $true } }) }) $sol.Uuid "APROBADA_POR_DECANO"
     Cargar-Archivos "asignatura con el correo del estudiante rechazado" $sol.Uuid $adicionalCa $true $false

@@ -107,6 +107,15 @@ function Remision-De {
     return @{ observacion = "Caso especial para el Consejo"; evaluaciones = @(@{ asignaturaSolicitudUuid = $Fila; numeroFaltas = "2"; nota = "3.5"; situacionMatriculaUuid = $Situacion }) }
 }
 
+function Probar-RutaConsejo {
+    param([string]$Sol, [string]$Fila)
+    $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$Sol/funcionario/remitir-consejo" -Token $tokenAcademico -Cuerpo (Remision-De $Fila $sitPrimera)
+    $remisiones = Ejecutar-Sql "select count(*) from REMISION_CONSEJO where SolicitudAcademica_uuid = '$Sol'"
+    Escribir-Resultado "P91: con todas en Cursada por primera vez no se remite al Consejo: codigo 4 y sigue RADICADA (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $Sol), remisiones $remisiones)" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Leer-Json $r).mensaje -like "*solo se puede remitir al Decano*") -and ((Etapa-De $Sol) -eq "RADICADA") -and ($remisiones -eq "0"))
+    $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$Sol/funcionario/remitir-consejo" -Token $tokenAcademico -Cuerpo (Remision-De $Fila "")
+    Escribir-Resultado "P91: sin situacion en la matricula no se remite al Consejo: codigo 4 y sigue RADICADA (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $Sol))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Leer-Json $r).mensaje -like "*situaci*n en la matr*cula*") -and ((Etapa-De $Sol) -eq "RADICADA"))
+}
+
 function Espejo-De {
     param([string]$Sol)
     return Ejecutar-Sql "select Solicitud_uuid from REMISION_CONSEJO where SolicitudAcademica_uuid = '$Sol'"
@@ -144,10 +153,13 @@ $inicio = Consultar-Base "select now()"
 $tipoCa = Ejecutar-Sql "select uuidTipoSolicitudAcademica from TIPO_SOLICITUD_ACADEMICA where nombre like 'Cancelaci%n de Asignatura'"
 $tipoCm = Ejecutar-Sql "select uuidTipoSolicitudAcademica from TIPO_SOLICITUD_ACADEMICA where nombre like 'Cancelaci%n de Matr%cula'"
 $situaciones = @(Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where ambito = 'MATRICULA' order by codigo")
+$sitPrimera = Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where codigo = 'R1' and ambito = 'MATRICULA'"
+$sitConsejo = Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where codigo = 'R2' and ambito = 'MATRICULA'"
+$sitCuarta = Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where codigo = 'R4' and ambito = 'MATRICULA'"
 $responsableCa = Ejecutar-Sql "select coalesce(FuncionarioAcademico_uuid, '') from TIPO_SOLICITUD_ACADEMICA where uuidTipoSolicitudAcademica = '$tipoCa'"
 $enlacesPrevios = [int](Ejecutar-Sql "select count(*) from TIPO_SOLICITUD_CONSEJO")
 $etapaConsejo = Ejecutar-Sql "select count(*) from ETAPA_SOLICITUD_ACADEMICA where codigo = 'EN_REVISION_CONSEJO'"
-if (-not $tipoCa -or -not $tipoCm -or $situaciones.Count -lt 1 -or $etapaConsejo -ne "1") { Write-Host "FAIL faltan los catalogos sembrados o la migracion de la remision al Consejo"; exit 1 }
+if (-not $tipoCa -or -not $tipoCm -or $situaciones.Count -lt 1 -or $etapaConsejo -ne "1" -or -not $sitPrimera -or -not $sitConsejo) { Write-Host "FAIL faltan los catalogos sembrados o la migracion de la remision al Consejo"; exit 1 }
 $habiaAnexos = Test-Path $Global:CarpetaAnexos
 $Global:CarpetaRespuestas = Join-Path $Global:CarpetaBackend "uploads\respuestas"
 $habiaRespuestas = Test-Path $Global:CarpetaRespuestas
@@ -209,7 +221,18 @@ try {
     Escribir-Resultado "el estudiante sube el formato firmado y la solicitud queda RADICADA (formato $codigo, radicar $($r.Status), etapa $(Etapa-De $sol))" (($codigo -eq 200) -and ($r.Status -eq 200) -and ((Etapa-De $sol) -eq "RADICADA"))
 
     $fila = Ejecutar-Sql "select uuidAsignaturaSolicitud from ASIGNATURA_SOLICITUD_ACADEMICA where SolicitudAcademica_uuid = '$sol'"
-    $remision = @{ observacion = "Caso especial para el Consejo"; evaluaciones = @(@{ asignaturaSolicitudUuid = $fila; numeroFaltas = "2"; nota = "3.5"; situacionMatriculaUuid = $situaciones[0] }) }
+    $remision = Remision-De $fila $sitConsejo
+
+    $r = Invoke-Api -Metodo GET -Ruta "catalogos-academicos/situaciones" -Token $tokenAcademico
+    $cuarta = @((Leer-Json $r) | Where-Object { $_.codigo -eq "R4" })
+    Escribir-Resultado "P91: el catalogo trae R4 (R4) Cursada por cuarta vez en la lista de la matricula (obtuvo $($r.Status), $($cuarta.Count) fila, ambito $($cuarta.ambito))" (($r.Status -eq 200) -and ($cuarta.Count -eq 1) -and ($cuarta[0].nombre -eq "(R4) Cursada por cuarta vez") -and ($cuarta[0].ambito -eq "MATRICULA") -and $sitCuarta)
+    $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$sol/funcionario/remitir" -Token $tokenAcademico -Cuerpo (Remision-De $fila $sitConsejo)
+    Escribir-Resultado "P91: con una en segunda vez no se remite al Decano: codigo 4 y sigue RADICADA (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $sol))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Leer-Json $r).mensaje -like "*solo se puede remitir al Consejo*") -and ((Etapa-De $sol) -eq "RADICADA"))
+    $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$sol/funcionario/remitir" -Token $tokenAcademico -Cuerpo (Remision-De $fila $sitCuarta)
+    Escribir-Resultado "P91: con una en cuarta vez tampoco se remite al Decano (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $sol))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Leer-Json $r).mensaje -like "*Cursada por cuarta vez*") -and ((Etapa-De $sol) -eq "RADICADA"))
+    $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$sol/funcionario/remitir" -Token $tokenAcademico -Cuerpo (Remision-De $fila "")
+    Escribir-Resultado "P91: sin situacion en la matricula no se remite al Decano: codigo 4 y sigue RADICADA (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $sol))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Leer-Json $r).mensaje -like "*situaci*n en la matr*cula*") -and ((Etapa-De $sol) -eq "RADICADA"))
+    if ($enlacesPrevios -gt 0) { Probar-RutaConsejo $sol $fila }
 
     if ($enlacesPrevios -eq 0) {
         $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$sol/funcionario/remitir-consejo" -Token $tokenAcademico -Cuerpo $remision
@@ -265,6 +288,8 @@ try {
         $enlace = Ejecutar-Sql "select concat(TipoSolicitudAcademica_uuid, '|', coalesce(EncargadoAcademico_uuid, '')) from TIPO_SOLICITUD_CONSEJO where TipoSolicitud_uuid = '$tipo'"
         $encargadoJulian = Ejecutar-Sql "select coalesce(uuidUsuario, 'nulo') from tiposSolicitudes where uuidTipoSolicitud = '$tipo'"
         Escribir-Resultado "volver a la encargada academica deja nulo el encargado de Julian (obtuvo $($r.Status), enlace $enlace, uuidUsuario $encargadoJulian)" (($r.Status -eq 200) -and ($enlace -eq "$tipoCa|$academico") -and ($encargadoJulian -eq "nulo"))
+
+        Probar-RutaConsejo $sol $fila
 
         $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$sol/funcionario/remitir-consejo" -Token $tokenRoot -Cuerpo $remision
         Escribir-Resultado "el Secretario General no remite al Consejo (403, obtuvo $($r.Status))" ($r.Status -eq 403)
@@ -366,7 +391,7 @@ try {
         $usernames += $estA.Username; $codigos += $estA.Codigo
         $radA = Radicar-Cancelacion -Estudiante $estA -Sufijo $sufijo
         $solA = $radA.Sol; $solicitudes += $solA; $archivos += $radA.Formato
-        $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solA/funcionario/remitir-consejo" -Token $tokenAcademico -Cuerpo (Remision-De $radA.Fila $situaciones[0])
+        $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solA/funcionario/remitir-consejo" -Token $tokenAcademico -Cuerpo (Remision-De $radA.Fila $sitConsejo)
         $espejoA = Espejo-De $solA
         Escribir-Resultado "A: el Funcionario Academico del proceso remite y la espejo lleva al Funcionario de Julian (radicada $($radA.Listo), obtuvo $($r.Status), encargados $(Encargados-De $solA))" ($radA.Listo -and ($r.Status -eq 200) -and ((Encargados-De $solA) -eq "$($funcionarioJulian.Uuid)|nulo"))
         $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solA" -Token $funcionarioJulian.Token
@@ -415,7 +440,7 @@ try {
         $usernames += $estD.Username; $codigos += $estD.Codigo
         $radD = Radicar-Cancelacion -Estudiante $estD -Sufijo $sufijo
         $solD = $radD.Sol; $solicitudes += $solD; $archivos += $radD.Formato
-        $r1 = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solD/funcionario/remitir" -Token $tokenAcademico -Cuerpo (Remision-De $radD.Fila $situaciones[0])
+        $r1 = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solD/funcionario/remitir" -Token $tokenAcademico -Cuerpo (Remision-De $radD.Fila $sitPrimera)
         $r2 = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solD/decano/aprobar" -Token $decano.Token -Cuerpo @{ decisiones = @(@{ asignaturaSolicitudUuid = $radD.Fila; aprobada = $true }) }
         $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solD" -Token $funcionarioJulian.Token
         Escribir-Resultado "A: en una solicitud que paso por el Decano el Funcionario de Julian recibe codigo 3 (remitir $($r1.Status), decano $($r2.Status), etapa $(Etapa-De $solD), obtuvo $($r.Status) codigo $(Codigo-Error $r))" (($r1.Status -eq 200) -and ($r2.Status -eq 200) -and ((Etapa-De $solD) -eq "APROBADA_POR_DECANO") -and ($r.Status -ne 200) -and ((Codigo-Error $r) -eq "3"))
@@ -439,7 +464,7 @@ try {
         $usernames += $estB.Username; $codigos += $estB.Codigo
         $radB = Radicar-Cancelacion -Estudiante $estB -Sufijo $sufijo
         $solB = $radB.Sol; $solicitudes += $solB; $archivos += $radB.Formato
-        $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solB/funcionario/remitir-consejo" -Token $tokenAcademico -Cuerpo (Remision-De $radB.Fila $situaciones[0])
+        $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solB/funcionario/remitir-consejo" -Token $tokenAcademico -Cuerpo (Remision-De $radB.Fila $sitConsejo)
         $espejoB = Espejo-De $solB
         Escribir-Resultado "B: al remitir la encargada academica queda en la remision y la espejo sin Funcionario (radicada $($radB.Listo), obtuvo $($r.Status), encargados $(Encargados-De $solB))" ($radB.Listo -and ($r.Status -eq 200) -and ((Encargados-De $solB) -eq "nulo|$academico2"))
         $r = Invoke-Api -Metodo PUT -Ruta "cancelaciones-asignatura/consejo/$espejoB/encargado" -Token $tokenAcademico -Cuerpo @{ encargadoUuid = $funcionarioJulian.Uuid }
