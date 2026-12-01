@@ -39,7 +39,7 @@ describe('CancelacionAsignaturaProcesoComponent formato para la firma del Decano
       'getDetalle', 'getNotificacion', 'getPlantillaNotificacion', 'getBorradoresResolucion'
     ]);
     cancelaciones.getNotificacion.and.returnValue(of(null));
-    cancelaciones.getDetalle.and.returnValue(of({ solicitud: solicitud('APROBADA_POR_CONSEJO'), motivoCancelacion: 'Cruce', asignaturas: [ASIGNATURA], consejo: null }));
+    cancelaciones.getDetalle.and.returnValue(of({ solicitud: solicitud('APROBADA_POR_DECANO'), motivoCancelacion: 'Cruce', asignaturas: [ASIGNATURA], consejo: null }));
     solicitudes = jasmine.createSpyObj<SolicitudAcademicaService>('SolicitudAcademicaService', ['adjuntarResolucion', 'adjuntarAnexo', 'descargarFormatoCompuesto']);
     solicitudes.descargarFormatoCompuesto.and.returnValue(of(new Blob(['%PDF'], { type: 'application/pdf' })));
     const catalogo = jasmine.createSpyObj<CatalogoAcademicoService>('CatalogoAcademicoService', ['getSituaciones', 'getTiposAnexoPorTipo']);
@@ -63,7 +63,7 @@ describe('CancelacionAsignaturaProcesoComponent formato para la firma del Decano
   function crear(): ComponentFixture<CancelacionAsignaturaProcesoComponent> {
     const fixture = TestBed.createComponent(CancelacionAsignaturaProcesoComponent);
     fixture.componentRef.setInput('uuidSolicitud', 's-1');
-    fixture.componentRef.setInput('solicitud', solicitud('APROBADA_POR_CONSEJO'));
+    fixture.componentRef.setInput('solicitud', solicitud('APROBADA_POR_DECANO'));
     fixture.componentRef.setInput('rol', 'FUNCIONARIO');
     fixture.componentRef.setInput('recargar', () => {});
     fixture.detectChanges();

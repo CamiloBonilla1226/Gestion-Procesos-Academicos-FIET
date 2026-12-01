@@ -33,4 +33,29 @@ describe('CancelacionAsignaturaService solicitud del Consejo', () => {
     expect(req.request.body).toEqual({ encargadoUuid: 'aca-1' });
     req.flush({});
   });
+
+  it('devuelve la espejo con el motivo', () => {
+    servicio.devolverConsejo('esp-1', { motivo: 'No cumple' }).subscribe();
+    const req = http.expectOne(`${base}/esp-1/devolver`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ motivo: 'No cumple' });
+    req.flush({});
+  });
+
+  it('remite a la Secretaria en multipart con el archivo y la observacion solo si hay', () => {
+    const archivo = new File(['%PDF'], 'proyectada.pdf', { type: 'application/pdf' });
+    const ruta = `${environment.apiUrl}/cancelaciones-asignatura/s-1/funcionario/remitir-secretaria`;
+    servicio.remitirASecretaria('s-1', archivo, 'Revisar').subscribe();
+    const conObservacion = http.expectOne(ruta);
+    const cuerpo = conObservacion.request.body as FormData;
+    expect(conObservacion.request.method).toBe('POST');
+    expect((cuerpo.get('archivo') as File).name).toBe('proyectada.pdf');
+    expect(cuerpo.get('observacion')).toBe('Revisar');
+    expect(conObservacion.request.headers.has('Content-Type')).toBeFalse();
+    conObservacion.flush({});
+    servicio.remitirASecretaria('s-1', archivo, null).subscribe();
+    const sinObservacion = http.expectOne(ruta);
+    expect((sinObservacion.request.body as FormData).has('observacion')).toBeFalse();
+    sinObservacion.flush({});
+  });
 });
