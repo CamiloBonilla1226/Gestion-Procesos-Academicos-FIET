@@ -56,3 +56,13 @@
 .btn-eliminar:hover {
   background-color: #c9302c;
 }
+.btn-visualizar {
+  background-color: #FFFFFF;
+  border: 1px solid #1E257B;
+  border-radius: 6px;
+  padding: 5px 9px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

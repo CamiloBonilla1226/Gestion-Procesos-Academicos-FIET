@@ -11,6 +11,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
  */
 import { environment } from '../../../../enviroments/environment';
 import { ErrorHandlerService } from '../../../core/services/error-handler-service';
+import { abrirVentana, mostrarArchivo } from '../../../core/utils/descargas';
 
 @Component({
   selector: 'app-anexos-view-component',
@@ -60,6 +61,18 @@ export class AnexosViewComponent {
    * 
    * @returns Token como string o vacío si no existe.
    */
+  visualizar(anexo: AnexoDTORespuesta): void {
+    const ventana = abrirVentana();
+    const url = `${environment.domain}${anexo.urlAnexo.replace(/^\/+/, '')}`;
+    this.http.get(url, { responseType: 'blob' }).subscribe({
+      next: blob => mostrarArchivo(ventana, blob, decodeURIComponent(anexo.nombre + this.getFileExtension(anexo.urlAnexo)), blob.type || 'application/pdf'),
+      error: err => {
+        ventana?.close();
+        this.errorHandlerService.handleError(err, 'Error', 'No fue posible abrir el anexo');
+      }
+    });
+  }
+
   private getToken(): string {
     return localStorage.getItem('token') || '';
   }

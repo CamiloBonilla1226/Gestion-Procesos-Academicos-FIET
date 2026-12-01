@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../enviroments/environment';
 import { ErrorHandlerService } from '../../core/services/error-handler-service';
+import { abrirVentana, mostrarArchivo } from '../../core/utils/descargas';
 
 /**
  * Componente para descargar y eliminar archivos de respuesta.
@@ -71,6 +72,18 @@ export class DescargarRespuestaComponent {
   /**
    * Emite el evento de eliminación de la respuesta.
    */
+  visualizar(): void {
+    const ventana = abrirVentana();
+    const url = `${environment.domain}${this.urlRespuesta.replace(/^\/+/, '')}`;
+    this.http.get(url, { responseType: 'blob' }).subscribe({
+      next: blob => mostrarArchivo(ventana, blob, this.nombreArchivo, blob.type || 'application/pdf'),
+      error: err => {
+        ventana?.close();
+        this.errorHandleService.handleError(err, 'Error', 'No fue posible abrir la respuesta');
+      }
+    });
+  }
+
   eliminar(): void {
     this.eliminado.emit();
   }

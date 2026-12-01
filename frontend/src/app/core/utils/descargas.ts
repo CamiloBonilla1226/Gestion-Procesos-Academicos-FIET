@@ -16,12 +16,12 @@ export function abrirVentana(): Window | null {
   return window.open('', '_blank');
 }
 
-export function mostrarArchivo(ventana: Window | null, blob: Blob, nombre: string): void {
+export function mostrarArchivo(ventana: Window | null, blob: Blob, nombre: string, tipo = 'application/pdf'): void {
   if (!ventana || ventana.closed) {
     guardarArchivo(blob, nombre);
     return;
   }
-  const url = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+  const url = window.URL.createObjectURL(new Blob([blob], { type: tipo }));
   ventana.location.href = url;
   setTimeout(() => window.URL.revokeObjectURL(url), 60000);
 }
