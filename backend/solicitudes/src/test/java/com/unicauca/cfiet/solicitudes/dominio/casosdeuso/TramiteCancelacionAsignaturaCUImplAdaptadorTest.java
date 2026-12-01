@@ -1,5 +1,6 @@
 package com.unicauca.cfiet.solicitudes.dominio.casosdeuso;
 
+import com.unicauca.cfiet.solicitudes.aplicacion.input.AnexoAcademicoCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.LogCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.NotificacionResolucionCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.*;
@@ -106,6 +107,12 @@ class TramiteCancelacionAsignaturaCUImplAdaptadorTest {
 
     @Mock
     private NotificadorRespuestaFinal notificador;
+
+    @Mock
+    private AnexoAcademicoCUIntPuerto anexoCU;
+
+    @Mock
+    private TipoAnexoAcademicoGatewayIntPuerto tipoAnexoGateway;
 
     private TramiteCancelacionAsignaturaCUImplAdaptador casoDeUso;
     private List<AsignaturaSolicitudAcademica> filas;
@@ -235,7 +242,7 @@ class TramiteCancelacionAsignaturaCUImplAdaptadorTest {
                 tipoSolicitudGateway, etapaGateway, resolucionGateway, anexoGateway, usuarioActorGateway, almacenamiento, maquina, formateador, log,
                 Clock.fixed(Instant.parse("2026-10-06T15:00:00Z"), ZoneId.of("America/Bogota")), correo, notificador);
         casoDeUso = new TramiteCancelacionAsignaturaCUImplAdaptador(gateway, asignaturaSolicitudGateway, solicitudGateway, situacionGateway,
-                usuarioActorGateway, sesionGateway, jwtServicio, solicitudCU, maquina, formateador, log, notificacionCU);
+                usuarioActorGateway, sesionGateway, jwtServicio, solicitudCU, maquina, formateador, log, notificacionCU, anexoCU, tipoAnexoGateway);
 
         sesion(TOKEN_FUNCIONARIO, usuario(FUNCIONARIO, "Funcionario Académico"));
         sesion(TOKEN_OTRO_FUNCIONARIO, usuario(OTRO_FUNCIONARIO, "Funcionario Académico"));
@@ -463,6 +470,66 @@ class TramiteCancelacionAsignaturaCUImplAdaptadorTest {
         falla(() -> casoDeUso.devolverPorConsejo(SOLICITUD, "Falta el soporte", TOKEN_FUNCIONARIO));
         enEtapa(APROBADA_POR_CONSEJO);
         assertTrue(falla(() -> casoDeUso.devolverPorConsejo(SOLICITUD, "Falta el soporte", TOKEN_DECANO)).getMessage().contains("DEVOLVER_CONSEJO"));
+        verificarQueNoSeEscribioNada();
+    }
+
+    private final ArchivoAdjunto proyectada = ArchivoAdjunto.builder().nombreOriginal("resolucion.pdf").tipoContenido("application/pdf")
+            .contenido(new byte[]{1, 2, 3}).build();
+
+    private void conTipoResolucionProyectada() {
+        when(tipoAnexoGateway.getPorTipo(TIPO_CA)).thenReturn(List.of(
+                TipoAnexoAcademico.builder().uuidTipoAnexoAcademico("tipo-formato").nombre("Formato firmado por el Decano").build(),
+                TipoAnexoAcademico.builder().uuidTipoAnexoAcademico("tipo-rp").nombre("Resolución proyectada").build()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {APROBADA_POR_CONSEJO, NO_APROBADA_POR_CONSEJO})
+    void elEncargadoRemiteALaSecretariaConLaResolucionProyectada(String etapa) {
+        enEtapa(etapa);
+        conTipoResolucionProyectada();
+
+        SolicitudCancelacionAsignatura resultado = casoDeUso.remitirASecretaria(SOLICITUD, proyectada, "Revisar el considerando", TOKEN_FUNCIONARIO);
+
+        String esperada = APROBADA_POR_CONSEJO.equals(etapa) ? RESOLUCION_PROYECTADA_APROBADA : RESOLUCION_PROYECTADA_NO_APROBADA;
+        assertEquals(esperada, etapaGuardada());
+        assertEquals(esperada, resultado.getSolicitudAcademica().getEtapa().getCodigo());
+        assertEquals("REMITIR_SECRETARIA", historialGuardado().getAccion());
+        assertEquals("Revisar el considerando", historialGuardado().getObservaciones());
+        verify(anexoCU).adjuntarAnexo(eq(SOLICITUD), eq("tipo-rp"), same(proyectada), argThat(actor -> FUNCIONARIO.equals(actor.getUuidUsuario())),
+                eq(TOKEN_FUNCIONARIO));
+        verify(asignaturaSolicitudGateway, never()).actualizarAsignaturas(any());
+    }
+
+    @Test
+    void sinLaResolucionProyectadaNoSeRemiteALaSecretaria() {
+        enEtapa(APROBADA_POR_CONSEJO);
+
+        assertEquals(MensajesError.RESOLUCION_PROYECTADA_REQUERIDA,
+                falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, null, null, TOKEN_FUNCIONARIO)).getMessage());
+        assertEquals(MensajesError.RESOLUCION_PROYECTADA_REQUERIDA, falla(() -> casoDeUso.remitirASecretaria(SOLICITUD,
+                ArchivoAdjunto.builder().nombreOriginal("vacia.pdf").contenido(new byte[0]).build(), null, TOKEN_FUNCIONARIO)).getMessage());
+        verifyNoInteractions(anexoCU);
+        verificarQueNoSeEscribioNada();
+    }
+
+    @Test
+    void soloSeRemiteALaSecretariaConLaDecisionDelConsejoYPorElResponsable() {
+        falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, proyectada, null, TOKEN_DECANO));
+        enEtapa(EN_REVISION_CONSEJO);
+        assertTrue(falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, proyectada, null, TOKEN_FUNCIONARIO)).getMessage().contains("REMITIR_SECRETARIA"));
+        enEtapa(APROBADA_POR_DECANO);
+        falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, proyectada, null, TOKEN_FUNCIONARIO));
+        verifyNoInteractions(anexoCU);
+        verificarQueNoSeEscribioNada();
+    }
+
+    @Test
+    void sinElTipoDeAnexoSembradoNoSeRemite() {
+        enEtapa(APROBADA_POR_CONSEJO);
+        when(tipoAnexoGateway.getPorTipo(TIPO_CA)).thenReturn(List.of());
+
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.remitirASecretaria(SOLICITUD, proyectada, null, TOKEN_FUNCIONARIO));
+        verifyNoInteractions(anexoCU);
         verificarQueNoSeEscribioNada();
     }
 

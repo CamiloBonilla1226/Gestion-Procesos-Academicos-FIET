@@ -150,6 +150,17 @@ public class CancelacionAsignaturaRestController {
         });
     }
 
+    @PreAuthorize(ApplicationConstantes.FUNCIONARIO_ACADEMICO_O_ENCARGADO_ACCESO)
+    @Transactional
+    @PostMapping(value = UUID_SOLICITUD + "/funcionario/remitir-secretaria", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> remitirASecretaria(@PathVariable String uuidSolicitud,
+                                                @RequestParam(value = "archivo", required = false) MultipartFile archivo,
+                                                @RequestParam(value = "observacion", required = false) String observacion,
+                                                @RequestHeader("Authorization") String token) {
+        return accion(uuidSolicitud, token, () -> tramiteCU.remitirASecretaria(uuidSolicitud,
+                archivo == null || archivo.isEmpty() ? null : mapper.mapearArchivo(archivo), observacion, token.substring(7)));
+    }
+
     @PreAuthorize(ApplicationConstantes.SECRETARIO_DECANO_FUNCIONARIO_ACCESO)
     @Transactional(readOnly = true)
     @GetMapping("/consejo" + UUID_SOLICITUD)

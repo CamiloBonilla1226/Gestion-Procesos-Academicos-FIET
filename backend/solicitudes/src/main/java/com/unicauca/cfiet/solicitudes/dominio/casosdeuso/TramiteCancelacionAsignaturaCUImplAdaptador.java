@@ -1,10 +1,12 @@
 package com.unicauca.cfiet.solicitudes.dominio.casosdeuso;
 
+import com.unicauca.cfiet.solicitudes.aplicacion.input.AnexoAcademicoCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.LogCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.NotificacionResolucionCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.SolicitudAcademicaCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.TramiteCancelacionAsignaturaCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.*;
+import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.AnexoAcademicoConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EstadoAsignaturaMatriculadaConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.RemisionConsejoConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.*;
@@ -21,6 +23,7 @@ import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EtapaSoli
 
 public class TramiteCancelacionAsignaturaCUImplAdaptador implements TramiteCancelacionAsignaturaCUIntPuerto {
     private static final String CANCELACION_ASIGNATURA = "Solicitud de cancelación de asignatura";
+    private static final String TIPO_ANEXO = "Tipo de anexo académico";
     private static final String SITUACION_MATRICULA = "la situación en la matrícula";
     private static final String SITUACION_CANCELAR = "la situación al cancelar";
     private static final String DECISION = "la decisión del Decano";
@@ -36,6 +39,8 @@ public class TramiteCancelacionAsignaturaCUImplAdaptador implements TramiteCance
     private final ExcepcionesFormateadorIntPuerto formateadorExcepciones;
     private final LogCUIntPuerto log;
     private final NotificacionResolucionCUIntPuerto notificacionCU;
+    private final AnexoAcademicoCUIntPuerto anexoCU;
+    private final TipoAnexoAcademicoGatewayIntPuerto tipoAnexoGateway;
 
     public TramiteCancelacionAsignaturaCUImplAdaptador(SolicitudCancelacionAsignaturaGatewayIntPuerto gateway,
                                                        SolicitudCancelacionMatriculaGatewayIntPuerto asignaturaSolicitudGateway,
@@ -48,7 +53,9 @@ public class TramiteCancelacionAsignaturaCUImplAdaptador implements TramiteCance
                                                        MaquinaEtapas maquinaEtapas,
                                                        ExcepcionesFormateadorIntPuerto formateadorExcepciones,
                                                        LogCUIntPuerto log,
-                                                       NotificacionResolucionCUIntPuerto notificacionCU) {
+                                                       NotificacionResolucionCUIntPuerto notificacionCU,
+                                                       AnexoAcademicoCUIntPuerto anexoCU,
+                                                       TipoAnexoAcademicoGatewayIntPuerto tipoAnexoGateway) {
         this.gateway = gateway;
         this.solicitudCU = solicitudCU;
         this.tramite = new TramiteCancelacion(asignaturaSolicitudGateway, solicitudGateway, situacionGateway, usuarioActorGateway, sesionGateway,
@@ -56,6 +63,8 @@ public class TramiteCancelacionAsignaturaCUImplAdaptador implements TramiteCance
         this.formateadorExcepciones = formateadorExcepciones;
         this.log = log;
         this.notificacionCU = notificacionCU;
+        this.anexoCU = anexoCU;
+        this.tipoAnexoGateway = tipoAnexoGateway;
     }
 
     @Override
@@ -213,6 +222,28 @@ public class TramiteCancelacionAsignaturaCUImplAdaptador implements TramiteCance
         if (!tramite.tieneTexto(motivo))
             formateadorExcepciones.lanzarReglaNegocioViolada(MensajesError.MOTIVO_DEVOLUCION_REQUERIDO);
         SolicitudAcademica actualizada = solicitudCU.cambiarEtapa(uuidSolicitudAcademica, AccionEtapa.DEVOLVER_CONSEJO, actor, motivo, token);
+        return conSolicitud(cancelacion, actualizada);
+    }
+
+    @Override
+    public SolicitudCancelacionAsignatura remitirASecretaria(String uuidSolicitudAcademica, ArchivoAdjunto resolucionProyectada, String observacion,
+                                                             String token) {
+        ActorSolicitud actor = tramite.actorDe(token, RolEtiquetaEtapa.FUNCIONARIO);
+        SolicitudCancelacionAsignatura cancelacion = cancelacionDe(uuidSolicitudAcademica);
+        SolicitudAcademica solicitud = tramite.solicitudValidada(TipoProcesoAcademico.CANCELACION_ASIGNATURA, uuidSolicitudAcademica,
+                AccionEtapa.REMITIR_SECRETARIA, actor);
+        if (resolucionProyectada == null || resolucionProyectada.getContenido() == null || resolucionProyectada.getContenido().length == 0)
+            formateadorExcepciones.lanzarReglaNegocioViolada(MensajesError.RESOLUCION_PROYECTADA_REQUERIDA);
+        String uuidTipo = tipoAnexoGateway.getPorTipo(solicitud.getTipoSolicitudAcademica().getUuidTipoSolicitudAcademica()).stream()
+                .filter(tipo -> AnexoAcademicoConstantes.RESOLUCION_PROYECTADA.equals(tipo.getNombre()))
+                .map(TipoAnexoAcademico::getUuidTipoAnexoAcademico)
+                .findFirst()
+                .orElse(null);
+        if (uuidTipo == null)
+            formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, TIPO_ANEXO,
+                    AnexoAcademicoConstantes.RESOLUCION_PROYECTADA));
+        anexoCU.adjuntarAnexo(uuidSolicitudAcademica, uuidTipo, resolucionProyectada, actor, token);
+        SolicitudAcademica actualizada = solicitudCU.cambiarEtapa(uuidSolicitudAcademica, AccionEtapa.REMITIR_SECRETARIA, actor, observacion, token);
         return conSolicitud(cancelacion, actualizada);
     }
 

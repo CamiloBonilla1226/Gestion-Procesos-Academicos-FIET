@@ -1,6 +1,7 @@
 package com.unicauca.cfiet.solicitudes.aplicacion.input;
 
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AjusteAsignatura;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.ArchivoAdjunto;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ComunicacionRespuesta;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DecisionAsignatura;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.EvaluacionAsignatura;
@@ -21,6 +22,9 @@ public interface TramiteCancelacionAsignaturaCUIntPuerto {
     SolicitudCancelacionAsignatura decidirPorConsejo(String uuidSolicitudAcademica, List<DecisionAsignatura> decisiones, String token);
 
     SolicitudCancelacionAsignatura devolverPorConsejo(String uuidSolicitudAcademica, String motivo, String token);
+
+    SolicitudCancelacionAsignatura remitirASecretaria(String uuidSolicitudAcademica, ArchivoAdjunto resolucionProyectada, String observacion,
+                                                      String token);
 
     SolicitudCancelacionAsignatura aprobarPorDecano(String uuidSolicitudAcademica, Boolean aceptarEvaluacion, List<DecisionAsignatura> decisiones,
                                                     String observacion, String token);

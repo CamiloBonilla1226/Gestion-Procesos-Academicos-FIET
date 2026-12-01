@@ -391,9 +391,12 @@ public class BeanConfiguracion {
                                                                                          MaquinaEtapas maquinaEtapas,
                                                                                          ExcepcionesFormateadorIntPuerto formateadorExcepciones,
                                                                                          LogCUIntPuerto log,
-                                                                                         NotificacionResolucionCUIntPuerto notificacionCU){
+                                                                                         NotificacionResolucionCUIntPuerto notificacionCU,
+                                                                                         AnexoAcademicoCUIntPuerto anexoCU,
+                                                                                         TipoAnexoAcademicoGatewayIntPuerto tipoAnexoGateway){
         return new TramiteCancelacionAsignaturaCUImplAdaptador(gateway, asignaturaSolicitudGateway, solicitudGateway, situacionGateway,
-                usuarioActorGateway, sesionGateway, jwtServicio, solicitudCU, maquinaEtapas, formateadorExcepciones, log, notificacionCU);
+                usuarioActorGateway, sesionGateway, jwtServicio, solicitudCU, maquinaEtapas, formateadorExcepciones, log, notificacionCU,
+                anexoCU, tipoAnexoGateway);
     }
 
     @Bean
