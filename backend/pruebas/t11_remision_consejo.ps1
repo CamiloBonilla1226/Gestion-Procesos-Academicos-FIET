@@ -435,7 +435,7 @@ try {
         Escribir-Resultado "A: el Funcionario de Julian encargado consulta la espejo y obtiene la solicitud academica (obtuvo $($r.Status), $($consultaA.uuidSolicitudAcademica))" (($r.Status -eq 200) -and ($consultaA.uuidSolicitudAcademica -eq $solA))
 
         $filaBandeja = @(@(Bandeja-De $funcionarioJulian.Token) | Where-Object { $_.uuidSolicitudAcademica -eq $solA })
-        Escribir-Resultado "A: el Funcionario de Julian la ve en su bandeja con Pendiente Notificar (obtuvo $($filaBandeja.Count), $($filaBandeja.etiqueta))" (($filaBandeja.Count -eq 1) -and ($filaBandeja[0].etiqueta -eq "Pendiente Notificar"))
+        Escribir-Resultado "A: el Funcionario de Julian la ve en su bandeja con Pendiente Resolucion (obtuvo $($filaBandeja.Count), $($filaBandeja.etiqueta))" (($filaBandeja.Count -eq 1) -and ($filaBandeja[0].etiqueta -like "Pendiente Resoluci*"))
         $enBandejaAcademico = @(@(Bandeja-De $tokenAcademico) | Where-Object { $_.uuidSolicitudAcademica -eq $solA }).Count
         Escribir-Resultado "A: el Funcionario Academico que remitio ya no la ve (obtuvo $enBandejaAcademico)" ($enBandejaAcademico -eq 0)
         $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solA" -Token $tokenAcademico
@@ -606,6 +606,9 @@ try {
     $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/consejo/$espejoDev2/devolver" -Token $tokenRoot -Cuerpo @{ motivo = $motivoDev }
     Escribir-Resultado "B7: ya agregada a una orden del dia no se devuelve: codigo 4 y sigue EN_REVISION_CONSEJO (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $solDev), espejo $((Espejo-De $solDev) -eq $espejoDev2))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Leer-Json $r).mensaje -like "*pendiente al orden*") -and ((Etapa-De $solDev) -eq "EN_REVISION_CONSEJO") -and ((Espejo-De $solDev) -eq $espejoDev2))
 
+    $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/consejo/$espejoDev2/decision" -Token $tokenRoot -Cuerpo @{ decisiones = @(@{ asignaturaSolicitudUuid = $radDev.Fila; aprobada = $true }); consecutivoFiet = "  "; encargadoUuid = $academico }
+    $respuestasSinConsecutivo = Ejecutar-Sql "select count(*) from respuestas where uuidSolicitud = '$espejoDev2'"
+    Escribir-Resultado "sin consecutivo FIET no se registra la decision: codigo 4, sigue EN_REVISION_CONSEJO y sin respuesta de Julian (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $solDev), respuestas $respuestasSinConsecutivo)" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Leer-Json $r).mensaje -like "*consecutivo FIET*") -and ((Etapa-De $solDev) -eq "EN_REVISION_CONSEJO") -and ($respuestasSinConsecutivo -eq "0"))
     $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/consejo/$espejoDev2/decision" -Token $tokenRoot -Cuerpo @{ decisiones = @(@{ asignaturaSolicitudUuid = $radDev.Fila; aprobada = $true }); consecutivoFiet = "T11R-$sufijo"; encargadoUuid = $academico }
     Escribir-Resultado "B8: el Consejo aprueba y la encargada es la Funcionaria Academica de la prueba (obtuvo $($r.Status), etapa $(Etapa-De $solDev))" (($r.Status -eq 200) -and ((Etapa-De $solDev) -eq "APROBADA_POR_CONSEJO"))
     $r = Invoke-Api -Metodo GET -Ruta "solicitudes-academicas/funcionario" -Token $tokenAcademico
