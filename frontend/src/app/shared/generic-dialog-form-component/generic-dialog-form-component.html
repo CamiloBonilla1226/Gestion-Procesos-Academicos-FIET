@@ -15,7 +15,8 @@
       <app-simple-button-component *ngIf="textoCancelar" data-boton-cancelar [label]="textoCancelar" width="auto" height="36px"
         color="#2A3A86" [contorno]="true" (clicked)="close()">
       </app-simple-button-component>
-      <app-simple-button-component data-boton-dialogo [label]="textoBoton" [width]="anchoBoton" height="36px" color="#2A3A86" (clicked)="onSave()">
+      <app-simple-button-component *ngIf="mostrarBoton" data-boton-dialogo [label]="textoBoton" [width]="anchoBoton" height="36px" color="#2A3A86"
+        [disabled]="botonDeshabilitado" (clicked)="onSave()">
       </app-simple-button-component>
     </div>
   </ng-template>

@@ -27,6 +27,8 @@ export class GenericDialogFormComponent {
   }
   @Input() textoCancelar: string | null = null;
   @Input() cerrarConEscape = false;
+  @Input() mostrarBoton = true;
+  @Input() botonDeshabilitado = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() save = new EventEmitter<void>();
 
