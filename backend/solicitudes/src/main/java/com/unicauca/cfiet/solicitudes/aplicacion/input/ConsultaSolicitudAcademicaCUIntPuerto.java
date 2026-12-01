@@ -14,6 +14,8 @@ public interface ConsultaSolicitudAcademicaCUIntPuerto {
 
     List<ResumenSolicitudAcademica> getBandejaFuncionario(String token);
 
+    List<ResumenSolicitudAcademica> getBandejaSecretaria(String token);
+
     List<ResumenSolicitudAcademica> getBandejaDecano(String token);
 
     DetalleSolicitudAcademica getDetalle(String uuidSolicitudAcademica, String token);

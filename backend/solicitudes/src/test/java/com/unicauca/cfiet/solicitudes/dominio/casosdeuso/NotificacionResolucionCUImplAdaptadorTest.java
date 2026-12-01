@@ -342,22 +342,35 @@ class NotificacionResolucionCUImplAdaptadorTest {
     }
 
     @Test
-    void conLaDecisionDelConsejoElPanelEsDelEncargadoDeJulianYNoDelFuncionarioDelProceso() {
+    void respondidaPorElConsejoElPanelEsDeCualquierSecretariaYNoDelEncargadoDeJulianNiDelFuncionario() {
         sesion("comite-1", "Funcionario");
+        sesion("sec-1", "Secretaria Decanatura FIET");
+        sesion("sec-2", "Secretaria Decanatura FIET");
         when(solicitudGateway.getPorUuid(SOLICITUD)).thenReturn(remitida("comite-1"));
         when(gateway.getPorSolicitud(SOLICITUD)).thenReturn(registro(false));
 
-        assertNotNull(casoDeUso.getNotificacion(SOLICITUD, token("comite-1")));
+        assertNotNull(casoDeUso.getNotificacion(SOLICITUD, token("sec-1")));
+        assertNotNull(casoDeUso.getNotificacion(SOLICITUD, token("sec-2")));
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getNotificacion(SOLICITUD, token("comite-1")));
         assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getNotificacion(SOLICITUD, token(FUNCIONARIO)));
     }
 
     @Test
-    void conLaDecisionDelConsejoElPanelEsDelEncargadoAcademico() {
+    void respondidaPorElConsejoElEncargadoAcademicoYaNoVeElPanel() {
+        sesion("sec-1", "Secretaria Decanatura FIET");
         when(solicitudGateway.getPorUuid(SOLICITUD)).thenReturn(remitida(OTRO_FUNCIONARIO));
         when(gateway.getPorSolicitud(SOLICITUD)).thenReturn(registro(false));
 
-        assertNotNull(casoDeUso.getNotificacion(SOLICITUD, token(OTRO_FUNCIONARIO)));
-        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getNotificacion(SOLICITUD, token(FUNCIONARIO)));
+        assertNotNull(casoDeUso.getNotificacion(SOLICITUD, token("sec-1")));
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getNotificacion(SOLICITUD, token(OTRO_FUNCIONARIO)));
+    }
+
+    @Test
+    void unaSecretariaNoVeElPanelDeUnaSolicitudDelDecano() {
+        sesion("sec-1", "Secretaria Decanatura FIET");
+
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getNotificacion(SOLICITUD, token("sec-1")));
+        verify(gateway, never()).getPorSolicitud(any());
     }
 
     @Test

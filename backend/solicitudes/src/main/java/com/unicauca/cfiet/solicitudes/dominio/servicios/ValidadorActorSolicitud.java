@@ -17,7 +17,8 @@ public class ValidadorActorSolicitud {
     private static final String USUARIO = "Usuario";
     private static final Map<RolEtiquetaEtapa, List<String>> ROLES = Map.of(
             RolEtiquetaEtapa.ESTUDIANTE, List.of(ApplicationConstantes.ESTUDIANTE_ROL),
-            RolEtiquetaEtapa.FUNCIONARIO, List.of(ApplicationConstantes.FUNCIONARIO_ACADEMICO_ROL, ApplicationConstantes.FUNCIONARIO_ROL),
+            RolEtiquetaEtapa.FUNCIONARIO, List.of(ApplicationConstantes.FUNCIONARIO_ACADEMICO_ROL, ApplicationConstantes.FUNCIONARIO_ROL,
+                    ApplicationConstantes.SECRETARIA_DECANATURA_ROL),
             RolEtiquetaEtapa.DECANO, List.of(ApplicationConstantes.DECANO),
             RolEtiquetaEtapa.CONSEJO, List.of(ApplicationConstantes.SECRETARIO_GENERAL, ApplicationConstantes.DECANO));
 
@@ -55,7 +56,10 @@ public class ValidadorActorSolicitud {
         }
         if (actor.getRol() == RolEtiquetaEtapa.FUNCIONARIO) {
             TipoSolicitudAcademica tipo = solicitud.getTipoSolicitudAcademica();
-            if (!actor.getUuidUsuario().equals(solicitud.uuidResponsable()))
+            boolean atiende = solicitud.atendidaPorSecretaria()
+                    ? solicitud.laAtiende(usuarioActorGateway.getUsuario(actor.getUuidUsuario()))
+                    : actor.getUuidUsuario().equals(solicitud.uuidResponsable());
+            if (!atiende)
                 formateadorExcepciones.lanzarReglaNegocioViolada(String.format(
                         MensajesError.TIPO_NO_ASIGNADO_FUNCIONARIO, tipo.getNombre(), actor.getUuidUsuario()));
         }

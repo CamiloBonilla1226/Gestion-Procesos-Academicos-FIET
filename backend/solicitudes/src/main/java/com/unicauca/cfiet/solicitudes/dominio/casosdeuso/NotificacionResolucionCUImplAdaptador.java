@@ -4,7 +4,6 @@ import com.unicauca.cfiet.solicitudes.aplicacion.input.LogCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.NotificacionResolucionCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.ResolucionAcademicaCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.*;
-import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.ApplicationConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.*;
 import com.unicauca.cfiet.solicitudes.dominio.servicios.ComunicacionResolucion;
 import com.unicauca.cfiet.solicitudes.dominio.servicios.NotificadorRespuestaFinal;
@@ -356,9 +355,7 @@ public class NotificacionResolucionCUImplAdaptador implements NotificacionResolu
         SolicitudAcademica solicitud = tieneTexto(uuidSolicitudAcademica) ? solicitudGateway.getPorUuid(uuidSolicitudAcademica) : null;
         TipoSolicitudAcademica tipo = solicitud == null ? null : solicitud.getTipoSolicitudAcademica();
         boolean esCancelacionAsignatura = tipo != null && TipoProcesoAcademico.porNombre(tipo.getNombre()) == TipoProcesoAcademico.CANCELACION_ASIGNATURA;
-        boolean esElAsignado = (tieneRol(funcionario, ApplicationConstantes.FUNCIONARIO_ACADEMICO_ROL)
-                || tieneRol(funcionario, ApplicationConstantes.FUNCIONARIO_ROL))
-                && funcionario.getUuidUsuario().equals(solicitud.uuidResponsable());
+        boolean esElAsignado = solicitud != null && solicitud.laAtiende(funcionario);
         if (!esCancelacionAsignatura || !esElAsignado)
             formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, SOLICITUD_ACADEMICA, uuidSolicitudAcademica));
         return solicitud;
@@ -372,10 +369,6 @@ public class NotificacionResolucionCUImplAdaptador implements NotificacionResolu
         if (usuario == null)
             formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA_FILTRO, USUARIO, USERNAME, username));
         return usuario;
-    }
-
-    private boolean tieneRol(Usuario usuario, String rol) {
-        return usuario.getRoles() != null && usuario.getRoles().stream().anyMatch(actual -> rol.equals(actual.getNombre()));
     }
 
     private String correoDe(SolicitudAcademica solicitud) {

@@ -460,7 +460,7 @@ class MaquinaEtapasTest {
     @Test
     void elActorDeCadaTransicionEsElResponsableDeSuEtapaDeOrigen() {
         for (Fila fila : tablaCompleta())
-            if (fila.origen() != null)
+            if (fila.origen() != null && !RESOLUCION_PROYECTADA_APROBADA.equals(fila.origen()) && !RESOLUCION_PROYECTADA_NO_APROBADA.equals(fila.origen()))
                 assertEquals(fila.rol().name(), maquina.responsableActual(fila.origen()).name(),
                         () -> "Origen " + fila.origen() + " accion " + fila.accion());
     }
@@ -521,7 +521,8 @@ class MaquinaEtapasTest {
         assertTrue(noAprobada.isResolucionObligatoria() && noAprobada.isFormatoDecanoObligatorio());
         assertEquals(ResponsableEtapa.FUNCIONARIO, maquina.responsableActual(APROBADA_POR_CONSEJO));
         assertEquals(ResponsableEtapa.FUNCIONARIO, maquina.responsableActual(NO_APROBADA_POR_CONSEJO));
-        assertEquals(ResponsableEtapa.FUNCIONARIO, maquina.responsableActual(RESOLUCION_PROYECTADA_APROBADA));
+        assertEquals(ResponsableEtapa.SECRETARIA, maquina.responsableActual(RESOLUCION_PROYECTADA_APROBADA));
+        assertEquals(ResponsableEtapa.SECRETARIA, maquina.responsableActual(RESOLUCION_PROYECTADA_NO_APROBADA));
     }
 
     @Test

@@ -48,6 +48,12 @@ public interface SolicitudAcademicaRepositorio extends JpaRepository<SolicitudAc
             "etapa", "tipoSolicitudAcademica", "tipoSolicitudAcademica.funcionarioAcademico", "tipoSolicitudAcademica.funcionarioAcademico.usuario"})
     List<SolicitudAcademicaEntidad> findByRemisionConsejo_EncargadoAcademico_UuidUsuario(String uuidFuncionarioAcademico);
 
+    @EntityGraph(type = EntityGraph.EntityGraphType.LOAD, attributePaths = {"estudiante", "estudiante.usuario", "estudiante.programaAcademico",
+            "etapa", "tipoSolicitudAcademica", "tipoSolicitudAcademica.funcionarioAcademico", "tipoSolicitudAcademica.funcionarioAcademico.usuario"})
+    @Query("select s from SolicitudAcademicaEntidad s join s.remisionConsejo r where s.etapa.codigo in :codigos " +
+            "order by s.fechaCreacion desc, s.radicado desc")
+    List<SolicitudAcademicaEntidad> findConRemisionConsejoEnEtapas(@Param("codigos") Collection<String> codigos);
+
     @Query("select distinct a.solicitudAcademica.uuidSolicitudAcademica from AsignaturaSolicitudAcademicaEntidad a " +
             "where a.solicitudAcademica.uuidSolicitudAcademica in :uuids and a.aprobadaPorDecano = false")
     List<String> findConAsignaturaNoAprobadaPorDecano(@Param("uuids") Collection<String> uuids);

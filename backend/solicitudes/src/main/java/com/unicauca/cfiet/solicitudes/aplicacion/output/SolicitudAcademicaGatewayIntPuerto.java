@@ -24,6 +24,8 @@ public interface SolicitudAcademicaGatewayIntPuerto {
 
     List<SolicitudAcademica> getTodas();
 
+    List<SolicitudAcademica> getAtendidasPorSecretaria();
+
     SolicitudAcademica crear(SolicitudAcademica solicitud, HistorialSolicitudAcademica historial);
 
     SolicitudAcademica actualizarEtapa(SolicitudAcademica solicitud, HistorialSolicitudAcademica historial);

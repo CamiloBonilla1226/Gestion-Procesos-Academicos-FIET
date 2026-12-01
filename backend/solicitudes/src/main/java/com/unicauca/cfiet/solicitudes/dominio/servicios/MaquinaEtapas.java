@@ -42,8 +42,8 @@ public class MaquinaEtapas {
             Map.entry(EN_REVISION_CONSEJO, ResponsableEtapa.CONSEJO),
             Map.entry(APROBADA_POR_CONSEJO, ResponsableEtapa.FUNCIONARIO),
             Map.entry(NO_APROBADA_POR_CONSEJO, ResponsableEtapa.FUNCIONARIO),
-            Map.entry(RESOLUCION_PROYECTADA_APROBADA, ResponsableEtapa.FUNCIONARIO),
-            Map.entry(RESOLUCION_PROYECTADA_NO_APROBADA, ResponsableEtapa.FUNCIONARIO),
+            Map.entry(RESOLUCION_PROYECTADA_APROBADA, ResponsableEtapa.SECRETARIA),
+            Map.entry(RESOLUCION_PROYECTADA_NO_APROBADA, ResponsableEtapa.SECRETARIA),
             Map.entry(APROBADA, ResponsableEtapa.NINGUNO),
             Map.entry(RECHAZADA, ResponsableEtapa.NINGUNO));
 

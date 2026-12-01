@@ -1,5 +1,6 @@
 package com.unicauca.cfiet.solicitudes.dominio.modelos;
 
+import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.ApplicationConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EtapaSolicitudAcademicaConstantes;
 import lombok.*;
 
@@ -36,6 +37,24 @@ public class SolicitudAcademica {
     public String uuidResponsable() {
         Usuario usuario = responsable();
         return usuario == null ? null : usuario.getUuidUsuario();
+    }
+
+    public boolean atendidaPorSecretaria() {
+        return encargadoConsejo != null && etapa != null
+                && EtapaSolicitudAcademicaConstantes.ETAPAS_SECRETARIA.contains(etapa.getCodigo());
+    }
+
+    public boolean laAtiende(Usuario usuario) {
+        if (usuario == null || usuario.getUuidUsuario() == null)
+            return false;
+        if (atendidaPorSecretaria())
+            return tieneRol(usuario, ApplicationConstantes.SECRETARIA_DECANATURA_ROL);
+        return usuario.getUuidUsuario().equals(uuidResponsable())
+                && (tieneRol(usuario, ApplicationConstantes.FUNCIONARIO_ACADEMICO_ROL) || tieneRol(usuario, ApplicationConstantes.FUNCIONARIO_ROL));
+    }
+
+    private boolean tieneRol(Usuario usuario, String rol) {
+        return usuario.getRoles() != null && usuario.getRoles().stream().anyMatch(actual -> rol.equals(actual.getNombre()));
     }
 
     private boolean decididaPorConsejo() {

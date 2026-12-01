@@ -5,6 +5,7 @@ import com.unicauca.cfiet.solicitudes.aplicacion.output.*;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.*;
 import com.unicauca.cfiet.solicitudes.dominio.servicios.MaquinaEtapas;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.formateador.ExcepcionesFormateadorImplAdaptador;
+import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.MensajesError;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.excepcionesPropias.ErrorEntidadNoExisteExcepcion;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.excepcionesPropias.ErrorGenericoExcepcion;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.excepcionesPropias.ErrorReglaNegocioVioladaExcepcion;
@@ -542,6 +543,49 @@ class ConsultaSolicitudAcademicaCUImplAdaptadorTest {
 
         assertEquals(RolEtiquetaEtapa.FUNCIONARIO, casoDeUso.resolverActor(SOLICITUD, token(FUNCIONARIO)).getRol());
         assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getDetalle(SOLICITUD, token(SIN_ROL)));
+    }
+
+    @Test
+    void conLaResolucionProyectadaVeElDetalleCualquierSecretariaYNoElEncargado() {
+        sesion("secdec-1", "Secretaria Decanatura FIET");
+        sesion("secdec-2", "Secretaria Decanatura FIET");
+        when(gateway.getPorUuid(SOLICITUD)).thenReturn(remitida(RESOLUCION_PROYECTADA_APROBADA, SIN_ROL));
+
+        assertEquals(RolEtiquetaEtapa.FUNCIONARIO, casoDeUso.resolverActor(SOLICITUD, token("secdec-1")).getRol());
+        DetalleSolicitudAcademica detalle = casoDeUso.getDetalle(SOLICITUD, token("secdec-2"));
+        assertEquals("FUNCIONARIO:RESOLUCION_PROYECTADA_APROBADA", detalle.getEtiqueta());
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getDetalle(SOLICITUD, token(SIN_ROL)));
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getDetalle(SOLICITUD, token(FUNCIONARIO)));
+    }
+
+    @Test
+    void laSecretariaNoVeLaDecisionDelConsejoAntesDeLaResolucionProyectadaNiLasDelDecano() {
+        sesion("secdec-1", "Secretaria Decanatura FIET");
+        when(gateway.getPorUuid(SOLICITUD)).thenReturn(remitida(APROBADA_POR_CONSEJO, SIN_ROL));
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getDetalle(SOLICITUD, token("secdec-1")));
+
+        when(gateway.getPorUuid(SOLICITUD)).thenReturn(solicitud(APROBADA));
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getDetalle(SOLICITUD, token("secdec-1")));
+    }
+
+    @Test
+    void laBandejaDeLaSecretariaTraeLasQueAtiendeConLaEtiquetaDelFuncionario() {
+        sesion("secdec-1", "Secretaria Decanatura FIET");
+        when(gateway.getAtendidasPorSecretaria()).thenReturn(List.of(remitida(RESOLUCION_PROYECTADA_NO_APROBADA, SIN_ROL), remitida(RECHAZADA, OTRO_FUNCIONARIO)));
+
+        List<ResumenSolicitudAcademica> bandeja = casoDeUso.getBandejaSecretaria(token("secdec-1"));
+
+        assertEquals(List.of("FUNCIONARIO:RESOLUCION_PROYECTADA_NO_APROBADA", "FUNCIONARIO:RECHAZADA"),
+                bandeja.stream().map(ResumenSolicitudAcademica::getEtiqueta).toList());
+    }
+
+    @Test
+    void laBandejaDeLaSecretariaSePideConSuRol() {
+        ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                () -> casoDeUso.getBandejaSecretaria(token(SIN_ROL)));
+
+        assertEquals(String.format(MensajesError.ACTOR_SIN_ROL, SIN_ROL, "Secretaria Decanatura FIET"), error.getMessage());
+        verify(gateway, never()).getAtendidasPorSecretaria();
     }
 
     @Test

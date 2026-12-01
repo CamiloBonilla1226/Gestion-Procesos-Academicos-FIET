@@ -167,7 +167,7 @@ class TramiteSolicitudTest {
         ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
                 () -> tramite.actorDe("token-est", RolEtiquetaEtapa.FUNCIONARIO));
 
-        assertEquals(String.format(MensajesError.ACTOR_SIN_ROL, ESTUDIANTE, "Funcionario Académico o Funcionario"), error.getMessage());
+        assertEquals(String.format(MensajesError.ACTOR_SIN_ROL, ESTUDIANTE, "Funcionario Académico o Funcionario o Secretaria Decanatura FIET"), error.getMessage());
     }
 
     @Test

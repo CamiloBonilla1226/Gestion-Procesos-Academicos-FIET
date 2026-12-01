@@ -101,6 +101,17 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
     }
 
     @Override
+    public List<ResumenSolicitudAcademica> getBandejaSecretaria(String token) {
+        Usuario usuario = usuarioDe(token);
+        boolean esSecretaria = usuario.getRoles() != null && usuario.getRoles().stream()
+                .anyMatch(rol -> ApplicationConstantes.SECRETARIA_DECANATURA_ROL.equals(rol.getNombre()));
+        if (!esSecretaria)
+            formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.ACTOR_SIN_ROL, usuario.getUuidUsuario(),
+                    ApplicationConstantes.SECRETARIA_DECANATURA_ROL));
+        return resumir(gateway.getAtendidasPorSecretaria(), RolEtiquetaEtapa.FUNCIONARIO);
+    }
+
+    @Override
     public List<ResumenSolicitudAcademica> getBandejaDecano(String token) {
         usuarioConRol(token, RolEtiquetaEtapa.DECANO);
         return resumir(gateway.getTodas(), RolEtiquetaEtapa.DECANO);
@@ -269,7 +280,7 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
         String duenio = solicitud.getEstudiante() == null ? null : solicitud.getEstudiante().getUuidUsuario();
         if (uuidUsuario.equals(duenio) && tieneRol(usuario, RolEtiquetaEtapa.ESTUDIANTE))
             return RolEtiquetaEtapa.ESTUDIANTE;
-        if (uuidUsuario.equals(solicitud.uuidResponsable()) && tieneRol(usuario, RolEtiquetaEtapa.FUNCIONARIO))
+        if (solicitud.laAtiende(usuario))
             return RolEtiquetaEtapa.FUNCIONARIO;
         if (tieneRol(usuario, RolEtiquetaEtapa.DECANO))
             return RolEtiquetaEtapa.DECANO;

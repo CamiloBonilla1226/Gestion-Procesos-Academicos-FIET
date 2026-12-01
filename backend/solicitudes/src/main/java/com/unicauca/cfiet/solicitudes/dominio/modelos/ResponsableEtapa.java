@@ -5,5 +5,6 @@ public enum ResponsableEtapa {
     FUNCIONARIO,
     DECANO,
     CONSEJO,
+    SECRETARIA,
     NINGUNO
 }

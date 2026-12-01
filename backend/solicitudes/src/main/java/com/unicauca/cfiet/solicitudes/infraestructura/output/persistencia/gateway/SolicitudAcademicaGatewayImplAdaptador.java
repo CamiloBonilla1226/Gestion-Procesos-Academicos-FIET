@@ -2,6 +2,7 @@ package com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.gatew
 
 import com.unicauca.cfiet.solicitudes.aplicacion.output.ExcepcionesFormateadorIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.SolicitudAcademicaGatewayIntPuerto;
+import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EtapaSolicitudAcademicaConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.HistorialSolicitudAcademica;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ResultadoAsignaturaSolicitud;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.SolicitudAcademica;
@@ -93,6 +94,16 @@ public class SolicitudAcademicaGatewayImplAdaptador implements SolicitudAcademic
                         .thenComparing(SolicitudAcademicaEntidad::getRadicado, Comparator.nullsLast(Comparator.reverseOrder())))
                 .map(mapper::toDominio)
                 .filter(solicitud -> uuidFuncionarioAcademico != null && uuidFuncionarioAcademico.equals(solicitud.uuidResponsable()))
+                .filter(solicitud -> !solicitud.atendidaPorSecretaria())
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SolicitudAcademica> getAtendidasPorSecretaria() {
+        return repositorio.findConRemisionConsejoEnEtapas(EtapaSolicitudAcademicaConstantes.ETAPAS_SECRETARIA).stream()
+                .map(mapper::toDominio)
+                .filter(SolicitudAcademica::atendidaPorSecretaria)
                 .toList();
     }
 
