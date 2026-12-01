@@ -53,6 +53,8 @@ public final class ApplicationConstantes {
     public static final String FUNCIONARIO_ACADEMICO_DECANO_ACCESO = "hasAnyAuthority('" + FUNCIONARIO_ACADEMICO_ROL + "', '" + DECANO + "')";
     public static final String FUNCIONARIO_ACADEMICO_O_ENCARGADO_ACCESO = "hasAnyAuthority('" + FUNCIONARIO_ACADEMICO_ROL + "', '" + FUNCIONARIO_ROL + "')";
     public static final String SECRETARIO_GENERAL_ACCESO = "hasAnyAuthority('" + SECRETARIO_GENERAL + "')";
+    public static final String SECRETARIA_DECANATURA_ACCESO = "hasAnyAuthority('" + SECRETARIA_DECANATURA_ROL + "')";
+    public static final String FUNCIONARIO_ENCARGADO_SECRETARIA_ACCESO = "hasAnyAuthority('" + FUNCIONARIO_ACADEMICO_ROL + "', '" + FUNCIONARIO_ROL + "', '" + SECRETARIA_DECANATURA_ROL + "')";
     /*Tipos de Respuesta*/
     public static final String OFICIO = "Oficio";
     public static final String RESOLUCION = "Resolución";

@@ -157,8 +157,14 @@ public class CancelacionAsignaturaRestController {
                                                 @RequestParam(value = "archivo", required = false) MultipartFile archivo,
                                                 @RequestParam(value = "observacion", required = false) String observacion,
                                                 @RequestHeader("Authorization") String token) {
-        return accion(uuidSolicitud, token, () -> tramiteCU.remitirASecretaria(uuidSolicitud,
-                archivo == null || archivo.isEmpty() ? null : mapper.mapearArchivo(archivo), observacion, token.substring(7)));
+        SolicitudCancelacionAsignatura cancelacion;
+        try {
+            cancelacion = tramiteCU.remitirASecretaria(uuidSolicitud,
+                    archivo == null || archivo.isEmpty() ? null : mapper.mapearArchivo(archivo), observacion, token.substring(7));
+        } catch (DataAccessException ex) {
+            return errorBaseDeDatos(ex);
+        }
+        return new ResponseEntity<>(remisionMapper.mapearRemisionSecretaria(cancelacion), HttpStatus.OK);
     }
 
     @PreAuthorize(ApplicationConstantes.SECRETARIO_DECANO_FUNCIONARIO_ACCESO)

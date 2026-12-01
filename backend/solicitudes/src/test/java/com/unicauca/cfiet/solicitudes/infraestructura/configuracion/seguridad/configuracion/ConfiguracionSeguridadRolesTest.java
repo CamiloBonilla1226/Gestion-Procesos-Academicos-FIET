@@ -294,6 +294,33 @@ class ConfiguracionSeguridadRolesTest {
     }
 
     @Test
+    void laBandejaDeLaSecretariaEsSoloSuya() throws Exception {
+        mockMvc.perform(llamar("GET", "solicitudes-academicas/secretaria", SECRETARIA)).andExpect(status().isOk());
+        for (String rol : List.of(ESTUDIANTE, DOCENTE, DECANO, SG, FUNCIONARIO, FUNCIONARIO_ACADEMICO))
+            mockMvc.perform(llamar("GET", "solicitudes-academicas/secretaria", rol)).andExpect(status().isForbidden());
+        mockMvc.perform(llamar("GET", "solicitudes-academicas/secretaria", null)).andExpect(status().isUnauthorized());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"GET,solicitudes-academicas/{uuid}", "GET,solicitudes-academicas/{uuid}/historial", "GET,solicitudes-academicas/{uuid}/anexos/{uuid}",
+            "GET,solicitudes-academicas/{uuid}/resolucion", "GET,solicitudes-academicas/{uuid}/formato", "POST,solicitudes-academicas/{uuid}/anexos",
+            "POST,solicitudes-academicas/{uuid}/resolucion", "POST,solicitudes-academicas/{uuid}/formato/compuesto",
+            "PUT,solicitudes-academicas/{uuid}/formato/ajuste", "GET,cancelaciones-asignatura/{uuid}",
+            "POST,cancelaciones-asignatura/{uuid}/funcionario/responder", "POST,cancelaciones-asignatura/{uuid}/funcionario/resoluciones/borradores",
+            "POST,cancelaciones-asignatura/{uuid}/funcionario/resoluciones/pdf"})
+    void laSecretariaEntraALasRutasDelTramiteDeCancelacionDeAsignatura(String metodo, String ruta) throws Exception {
+        mockMvc.perform(llamar(metodo, ruta, SECRETARIA)).andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"GET,cancelaciones-matricula/{uuid}", "POST,cancelaciones-matricula/{uuid}/funcionario/responder", "GET,examenes-supletorios/{uuid}",
+            "POST,examenes-supletorios/{uuid}/funcionario/responder", "GET,solicitudes-academicas/funcionario", "POST,cancelaciones-asignatura/{uuid}/decano/aprobar",
+            "POST,cancelaciones-asignatura/consejo/{uuid}/decision"})
+    void laSecretariaNoEntraAOtrosProcesosNiAOtrosActores(String metodo, String ruta) throws Exception {
+        mockMvc.perform(llamar(metodo, ruta, SECRETARIA)).andExpect(status().isForbidden());
+    }
+
+    @Test
     void elBorradoDeRespuestasNoAceptaOtrosMetodos() throws Exception {
         mockMvc.perform(llamar("POST", "solicitudes-academicas/funcionario/respuestas", FUNCIONARIO_ACADEMICO)).andExpect(status().isForbidden());
         mockMvc.perform(llamar("DELETE", "solicitudes-academicas/funcionario/respuestas/conteo", FUNCIONARIO_ACADEMICO)).andExpect(status().isForbidden());
@@ -327,10 +354,11 @@ class ConfiguracionSeguridadRolesTest {
 
     @ParameterizedTest
     @MethodSource("rutasDeLaNotificacionDeLaResolucion")
-    void laNotificacionDeLaResolucionEsDelFuncionarioAcademicoYDelEncargadoDelConsejo(String metodo, String ruta) throws Exception {
+    void laNotificacionDeLaResolucionEsDelFuncionarioAcademicoDelEncargadoYDeLaSecretaria(String metodo, String ruta) throws Exception {
         mockMvc.perform(llamar(metodo, ruta, FUNCIONARIO_ACADEMICO)).andExpect(status().isOk());
         mockMvc.perform(llamar(metodo, ruta, FUNCIONARIO)).andExpect(status().isOk());
-        for (String rol : List.of(ESTUDIANTE, DECANO, DOCENTE, SG, SECRETARIA))
+        mockMvc.perform(llamar(metodo, ruta, SECRETARIA)).andExpect(status().isOk());
+        for (String rol : List.of(ESTUDIANTE, DECANO, DOCENTE, SG))
             mockMvc.perform(llamar(metodo, ruta, rol)).andExpect(status().isForbidden());
         mockMvc.perform(llamar(metodo, ruta, null)).andExpect(status().isUnauthorized());
     }

@@ -112,6 +112,13 @@ public class SolicitudAcademicaRestController {
         return new ResponseEntity<EliminacionRespuestasDTORespuesta>(mapperEliminacion.mapearARespuesta(cantidad, inicio, fin), HttpStatus.OK);
     }
 
+    @PreAuthorize(ApplicationConstantes.SECRETARIA_DECANATURA_ACCESO)
+    @Transactional(readOnly = true)
+    @GetMapping("/secretaria")
+    public ResponseEntity<List<SolicitudAcademicaResumenDTORespuesta>> getBandejaSecretaria(@RequestHeader("Authorization") String token) {
+        return new ResponseEntity<>(mapper.mapearBandejaARespuesta(consultaCU.getBandejaSecretaria(token.substring(7))), HttpStatus.OK);
+    }
+
     @PreAuthorize(ApplicationConstantes.DECANO_ACCESO)
     @Transactional(readOnly = true)
     @GetMapping("/decano")
