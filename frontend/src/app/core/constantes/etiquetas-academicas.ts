@@ -63,12 +63,14 @@ export interface CampoObservacion {
 
 export const ETIQUETA_OBSERVACION_DECANO = 'Observaciones para el Decano';
 export const ETIQUETA_OBSERVACION_CONSEJO = 'Observaciones para el Consejo de Facultad';
+export const ETIQUETA_OBSERVACION_SECRETARIA = 'Observaciones para la Secretaria del Decano';
 export const ETIQUETA_OBSERVACION_ESTUDIANTE = 'Observación solo para el estudiante (se entrega como respuesta)';
 
 const CAMPOS_OBSERVACION: Partial<Record<AccionAcademica, CampoObservacion>> = {
   [ACCIONES_ACADEMICAS.RECHAZAR_FUNCIONARIO]: { etiqueta: ETIQUETA_OBSERVACION_ESTUDIANTE, obligatoria: true, aviso: null },
   [ACCIONES_ACADEMICAS.REMITIR_DECANO]: { etiqueta: ETIQUETA_OBSERVACION_DECANO, obligatoria: false, aviso: null },
   [ACCIONES_ACADEMICAS.REMITIR_CONSEJO]: { etiqueta: ETIQUETA_OBSERVACION_CONSEJO, obligatoria: false, aviso: null },
+  [ACCIONES_ACADEMICAS.REMITIR_SECRETARIA]: { etiqueta: ETIQUETA_OBSERVACION_SECRETARIA, obligatoria: false, aviso: null },
   [ACCIONES_ACADEMICAS.APROBAR_DECANO]: { etiqueta: 'Observación (opcional)', obligatoria: false, aviso: AVISO_OBSERVACION_DECANO },
   [ACCIONES_ACADEMICAS.RECHAZAR_DECANO]: { etiqueta: 'Observación (opcional)', obligatoria: false, aviso: AVISO_OBSERVACION_DECANO },
   [ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA]: { etiqueta: ETIQUETA_OBSERVACION_ESTUDIANTE, obligatoria: false, aviso: null },

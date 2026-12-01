@@ -45,6 +45,7 @@ export class ResolucionesAsignaturaComponent {
   @Input({ required: true }) radicado!: string;
   @Input() ajustes: () => AjusteAsignaturaDTOPeticion[] = () => [];
   @Input() asignaturasSinSituaciones = 0;
+  @Input() decididaPorConsejo = false;
 
   readonly maximoTexto = MAXIMO_TEXTO_RESOLUCION;
   readonly maximoCampo = MAXIMO_CAMPO_RESOLUCION;

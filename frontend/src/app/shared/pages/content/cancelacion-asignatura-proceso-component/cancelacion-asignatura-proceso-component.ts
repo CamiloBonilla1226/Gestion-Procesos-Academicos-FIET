@@ -2,7 +2,7 @@ import { Component, Input, OnChanges, SimpleChanges, inject } from '@angular/cor
 import { ResolucionesAsignaturaComponent } from '../../../others/resoluciones-asignatura-component/resoluciones-asignatura-component';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { EMPTY, Observable, finalize, map, of, switchMap, tap, throwError } from 'rxjs';
 import { GenericDialogFormComponent } from '../../../generic-dialog-form-component/generic-dialog-form-component';
 import { SimpleButtonComponent } from '../../../buttons/simple-button-component/simple-button-component';
@@ -109,6 +109,7 @@ const ACCIONES_DEL_PROCESO: AccionAcademica[] = [
   ACCIONES_ACADEMICAS.REMITIR_CONSEJO,
   ACCIONES_ACADEMICAS.APROBAR_DECANO,
   ACCIONES_ACADEMICAS.RECHAZAR_DECANO,
+  ACCIONES_ACADEMICAS.REMITIR_SECRETARIA,
   ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA
 ];
 
@@ -123,6 +124,7 @@ const ETIQUETAS_BOTON: Partial<Record<AccionAcademica, string>> = {
   [ACCIONES_ACADEMICAS.RECHAZAR_FUNCIONARIO]: 'No aprobar solicitud',
   [ACCIONES_ACADEMICAS.REMITIR_DECANO]: 'Remitir al Decano',
   [ACCIONES_ACADEMICAS.REMITIR_CONSEJO]: 'Remitir al Consejo',
+  [ACCIONES_ACADEMICAS.REMITIR_SECRETARIA]: 'Remitir a la Secretaria del Decano',
   [ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA]: 'Enviar respuesta'
 };
 
@@ -132,6 +134,7 @@ const TITULOS_DIALOGO: Partial<Record<AccionAcademica, string>> = {
   [ACCIONES_ACADEMICAS.REMITIR_CONSEJO]: 'Remitir la solicitud al Consejo de Facultad',
   [ACCIONES_ACADEMICAS.APROBAR_DECANO]: 'Enviar la decisión del Decano',
   [ACCIONES_ACADEMICAS.RECHAZAR_DECANO]: 'No aprobar la solicitud completa',
+  [ACCIONES_ACADEMICAS.REMITIR_SECRETARIA]: 'Remitir la Resolución a la Secretaria del Decano',
   [ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA]: 'Enviar la respuesta al estudiante'
 };
 
@@ -141,6 +144,7 @@ const TEXTOS_BOTON_DIALOGO: Partial<Record<AccionAcademica, string>> = {
   [ACCIONES_ACADEMICAS.REMITIR_CONSEJO]: 'Remitir al Consejo',
   [ACCIONES_ACADEMICAS.APROBAR_DECANO]: ETIQUETA_ENVIAR_DECISION,
   [ACCIONES_ACADEMICAS.RECHAZAR_DECANO]: ETIQUETA_ENVIAR_DECISION,
+  [ACCIONES_ACADEMICAS.REMITIR_SECRETARIA]: 'Remitir a la Secretaria',
   [ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA]: 'Enviar respuesta'
 };
 
@@ -150,6 +154,7 @@ const MENSAJES_EXITO: Partial<Record<AccionAcademica, string>> = {
   [ACCIONES_ACADEMICAS.REMITIR_CONSEJO]: 'La solicitud fue remitida al Consejo de Facultad.',
   [ACCIONES_ACADEMICAS.APROBAR_DECANO]: 'La decisión por asignatura quedó registrada.',
   [ACCIONES_ACADEMICAS.RECHAZAR_DECANO]: 'La solicitud quedó no aprobada.',
+  [ACCIONES_ACADEMICAS.REMITIR_SECRETARIA]: 'La Resolución proyectada fue remitida a la Secretaria del Decano.',
   [ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA]: 'La respuesta quedó registrada y la comunicación de la Resolución quedó programada.'
 };
 
@@ -252,6 +257,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   readonly maximoObservacion = MAXIMO_CARACTERES_OBSERVACION;
   readonly tipoFormatoDecano = comoTipoAnexo('formato-decano', 'Formato firmado por el Decano (PDF)', FORMATOS_RESOLUCION, true);
   readonly tipoResolucion = comoTipoAnexo('resolucion', 'Resolución sin firmar por el estudiante', FORMATOS_RESOLUCION, true);
+  readonly tipoResolucionProyectada = comoTipoAnexo('resolucion-proyectada', 'Resolución proyectada (PDF)', FORMATOS_RESOLUCION, true);
   readonly notaAprobarDecano = NOTA_APROBAR_DECANO;
   readonly notaSimca = NOTA_SIMCA;
   readonly sinDato = SIN_DATO;
@@ -259,6 +265,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   readonly etiquetaEnviarDecision = ETIQUETA_ENVIAR_DECISION;
 
   private readonly ruta = inject(ActivatedRoute, { optional: true });
+  private readonly router = inject(Router, { optional: true });
   readonly columnaNombre = COLUMNA_NOMBRE;
   readonly columnaNuevaMatricula = COLUMNA_NUEVA_MATRICULA;
   readonly resultadoPedido = toSignal(
@@ -283,6 +290,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   enviando = false;
   observacion = '';
   archivoResolucion: File | null = null;
+  archivoProyectada: File | null = null;
   resolucionSubida = false;
   archivoFormatoDecano: File | null = null;
   errorFormatoDecano = '';
@@ -502,7 +510,38 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   readonly ajustesResolucion = (): AjusteAsignaturaDTOPeticion[] => (this.ajustable ? this.armarAjustes() : []);
 
   get pideFormatoDecano(): boolean {
-    return this.esFuncionario && ETAPAS_CON_DECISION.includes(this.solicitud?.etapaCodigo ?? '');
+    const etapa = this.solicitud?.etapaCodigo ?? '';
+    return this.esFuncionario && ETAPAS_CON_DECISION.includes(etapa) && !ETAPAS_CONSEJO.includes(etapa);
+  }
+
+  get remiteASecretaria(): boolean {
+    return this.accionesVisibles.includes(ACCIONES_ACADEMICAS.REMITIR_SECRETARIA);
+  }
+
+  alSeleccionarProyectada(archivo: File, entrada: InputAnexoUploadComponent): void {
+    const error = errorDeArchivo(archivo, FORMATOS_RESOLUCION, TAMANIO_MAXIMO_PAZ_Y_SALVOS_BYTES);
+    if (error) {
+      this.archivoProyectada = null;
+      this.errores['proyectada'] = error;
+      entrada.reset();
+      return;
+    }
+    this.archivoProyectada = archivo;
+    delete this.errores['proyectada'];
+  }
+
+  alQuitarProyectada(): void {
+    this.archivoProyectada = null;
+  }
+
+  private volverABandeja(): void {
+    const url = (this.router?.url ?? '').split('?')[0];
+    const corte = url.lastIndexOf('/');
+    if (!this.router || corte <= 0) {
+      this.recargar();
+      return;
+    }
+    this.router.navigateByUrl(url.substring(0, corte));
   }
 
   alSeleccionarFormatoDecano(archivo: File, entrada: InputAnexoUploadComponent): void {
@@ -628,6 +667,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
     this.accionActiva = accion;
     this.observacion = '';
     this.archivoResolucion = null;
+    this.archivoProyectada = null;
     this.errores = {};
     this.erroresServidor = [];
     this.faltanDatosTabla = false;
@@ -723,7 +763,8 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
           this.toastService.showSuccess('Operación realizada', MENSAJES_EXITO[accion] ?? 'Acción realizada.');
           this.dialogoVisible = false;
           this.accionActiva = null;
-          this.recargar();
+          if (accion === ACCIONES_ACADEMICAS.REMITIR_SECRETARIA) this.volverABandeja();
+          else this.recargar();
         },
         error: err => {
           this.erroresServidor = Object.entries(erroresDeCampos(err)).map(([campo, mensaje]) => `${campo}: ${mensaje}`);
@@ -804,6 +845,8 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
         return this.cancelacionAsignaturaService.aprobarPorDecano(uuid, this.armarAprobacion(opcional));
       case ACCIONES_ACADEMICAS.RECHAZAR_DECANO:
         return this.cancelacionAsignaturaService.rechazarPorDecano(uuid, { observacion: opcional });
+      case ACCIONES_ACADEMICAS.REMITIR_SECRETARIA:
+        return this.cancelacionAsignaturaService.remitirASecretaria(uuid, this.archivoProyectada!, opcional);
       default: {
         const ajustes = this.armarAjustes();
         const comunicacion = this.comunicacion!;
@@ -879,6 +922,10 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
     if (this.campoObservacion) {
       const errorObservacion = errorDeTexto(this.observacion, this.maximoObservacion, this.observacionObligatoria, 'La observación', true);
       if (errorObservacion) errores['observacion'] = errorObservacion;
+    }
+
+    if (accion === ACCIONES_ACADEMICAS.REMITIR_SECRETARIA && !this.archivoProyectada) {
+      errores['proyectada'] = 'Se debe adjuntar la Resolución proyectada en PDF.';
     }
 
     if (accion === ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA && !this.archivoResolucion && !this.hayResolucion) {

@@ -5,10 +5,15 @@
   </header>
   <div class="tarjeta-body d-flex flex-column gap-3">
     <p class="nota-gris" data-nota-resoluciones>
-      Se genera una resolución por asignatura, "acepta" o "no acepta" según la decisión del Decano, con los datos del estudiante,
+      Se genera una resolución por asignatura, "acepta" o "no acepta" según la decisión {{ decididaPorConsejo ? 'del Consejo' : 'del Decano' }}, con los datos del estudiante,
       de la asignatura y de la tabla. Los textos pueden editarse antes de visualizar o descargar el PDF. Para resaltar en negrilla
       se encierra el texto entre dos asteriscos (**así**); un párrafo que inicia con &gt; se presenta como cita con sangría, y los
-      párrafos se separan con una línea en blanco. La Resolución firmada se adjunta posteriormente en el diálogo de "Enviar respuesta".
+      párrafos se separan con una línea en blanco.
+      @if (decididaPorConsejo) {
+      <span data-nota-secretaria>El PDF revisado se remite a la Secretaria del Decano con "Remitir a la Secretaria del Decano".</span>
+      } @else {
+      La Resolución firmada se adjunta posteriormente en el diálogo de "Enviar respuesta".
+      }
     </p>
     @if (asignaturasSinSituaciones > 0) {
     <p class="nota-aviso mb-0" data-aviso-situaciones>

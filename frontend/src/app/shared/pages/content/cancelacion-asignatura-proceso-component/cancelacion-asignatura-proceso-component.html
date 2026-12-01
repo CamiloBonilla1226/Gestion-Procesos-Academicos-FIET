@@ -248,7 +248,7 @@
   @if (detalle && muestraResoluciones) {
   @defer (on immediate) {
   <app-resoluciones-asignatura-component [uuidSolicitud]="uuidSolicitud" [radicado]="solicitud.radicado" [ajustes]="ajustesResolucion"
-    [asignaturasSinSituaciones]="ajustable ? asignaturasSinSituaciones : 0">
+    [asignaturasSinSituaciones]="ajustable ? asignaturasSinSituaciones : 0" [decididaPorConsejo]="decididaPorConsejo">
   </app-resoluciones-asignatura-component>
   } @placeholder {
   <div class="cargando" data-estado="cargando-resoluciones">
@@ -258,6 +258,12 @@
   }
   }
 
+  @if (detalle && remiteASecretaria) {
+  <p class="nota-aviso" data-aviso-secretaria>
+    Con la decisión del Consejo se genera la Resolución, se revisa y se remite en PDF a la Secretaria del Decano, que obtiene
+    las firmas y envía la respuesta al estudiante. Después de remitirla, la solicitud sale de esta bandeja.
+  </p>
+  }
   @if (editable && detalle && !cargandoSituaciones) {
   <p class="nota-aviso" data-aviso-ruta [attr.data-ruta]="rutaRemision ?? 'sin-ruta'">{{ avisoRuta }}</p>
   }
@@ -327,6 +333,18 @@
       firma.
     </p>
     <ng-container *ngTemplateOutlet="resumenDecisiones"></ng-container>
+    }
+    @case (acciones.REMITIR_SECRETARIA) {
+    <p class="nota-gris" data-nota-remitir-secretaria>
+      Se adjunta la Resolución que se generó y revisó, en un solo PDF de máximo 10 MB. La Secretaria del Decano la recibe para
+      obtener las firmas y enviar la respuesta al estudiante; desde ese momento la solicitud sale de esta bandeja.
+    </p>
+    <section class="d-flex flex-column gap-2" data-campo-proyectada>
+      <app-input-anexo-upload-component #entradaProyectada [tipoAnexo]="tipoResolucionProyectada" [uploadedFile]="archivoProyectada"
+        (fileSelected)="alSeleccionarProyectada($event, entradaProyectada)" (fileRemoved)="alQuitarProyectada()">
+      </app-input-anexo-upload-component>
+      <small class="texto-error" data-error="proyectada">{{ errores['proyectada'] || '' }}</small>
+    </section>
     }
     @case (acciones.ENVIAR_RESPUESTA) {
     <p class="nota-gris">

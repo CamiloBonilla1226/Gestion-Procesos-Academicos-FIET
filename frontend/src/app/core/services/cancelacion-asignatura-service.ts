@@ -20,6 +20,7 @@ import { EncargadoConsejoDTOPeticion } from '../models/CancelacionAsignatura/DTO
 import { DecisionConsejoDTOPeticion } from '../models/CancelacionAsignatura/DTORequest/DecisionConsejoDTOPeticion';
 import { DevolucionConsejoDTOPeticion } from '../models/CancelacionAsignatura/DTORequest/DevolucionConsejoDTOPeticion';
 import { DevolucionConsejoDTORespuesta } from '../models/CancelacionAsignatura/DTOResponse/DevolucionConsejoDTORespuesta';
+import { RemisionSecretariaDTORespuesta } from '../models/CancelacionAsignatura/DTOResponse/RemisionSecretariaDTORespuesta';
 import {
   BorradorResolucionDTOPeticion,
   BorradoresResolucionDTOPeticion
@@ -64,6 +65,13 @@ export class CancelacionAsignaturaService {
     peticion: RemisionCancelacionAsignaturaDTOPeticion
   ): Observable<CancelacionAsignaturaDetalleDTORespuesta> {
     return this.http.post<CancelacionAsignaturaDetalleDTORespuesta>(`${this.url}/${uuidSolicitud}/funcionario/remitir-consejo`, peticion);
+  }
+
+  remitirASecretaria(uuidSolicitud: string, archivo: File, observacion: string | null): Observable<RemisionSecretariaDTORespuesta> {
+    const formData = new FormData();
+    formData.append('archivo', archivo, archivo.name);
+    if (observacion) formData.append('observacion', observacion);
+    return this.http.post<RemisionSecretariaDTORespuesta>(`${this.url}/${uuidSolicitud}/funcionario/remitir-secretaria`, formData);
   }
 
   enviarRespuesta(
