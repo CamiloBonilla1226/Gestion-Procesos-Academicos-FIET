@@ -87,6 +87,7 @@ GET    cancelaciones-asignatura/{uuidSolicitud}                                 
 POST   cancelaciones-asignatura/{uuidSolicitud}/funcionario/rechazar            json      denegado  denegado   denegado  permitido      denegado
 POST   cancelaciones-asignatura/{uuidSolicitud}/funcionario/remitir             json      denegado  denegado   denegado  permitido      denegado
 POST   cancelaciones-asignatura/{uuidSolicitud}/funcionario/remitir-consejo     json      denegado  denegado   denegado  permitido      denegado
+POST   cancelaciones-asignatura/{uuidSolicitud}/funcionario/remitir-secretaria  multipart denegado  denegado   denegado  permitido      denegado
 GET    cancelaciones-asignatura/consejo/{uuidSolicitud}                         ninguno   denegado  permitido  permitido denegado       denegado
 POST   cancelaciones-asignatura/consejo/{uuidSolicitud}/decision                json      denegado  permitido  permitido denegado       denegado
 PUT    cancelaciones-asignatura/consejo/{uuidSolicitud}/encargado               json      denegado  permitido  permitido denegado       denegado
