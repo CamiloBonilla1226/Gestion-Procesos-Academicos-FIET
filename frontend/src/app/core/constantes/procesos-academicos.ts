@@ -32,7 +32,8 @@ export const ACCIONES_ACADEMICAS = {
   DESCARTAR: 'DESCARTAR',
   REMITIR_CONSEJO: 'REMITIR_CONSEJO',
   APROBAR_CONSEJO: 'APROBAR_CONSEJO',
-  NO_APROBAR_CONSEJO: 'NO_APROBAR_CONSEJO'
+  NO_APROBAR_CONSEJO: 'NO_APROBAR_CONSEJO',
+  DEVOLVER_CONSEJO: 'DEVOLVER_CONSEJO'
 } as const;
 
 export type AccionAcademica = (typeof ACCIONES_ACADEMICAS)[keyof typeof ACCIONES_ACADEMICAS];
@@ -110,7 +111,8 @@ export const TEXTOS_ACCIONES: Record<AccionAcademica, string> = {
   [ACCIONES_ACADEMICAS.DESCARTAR]: 'Descarte de la solicitud',
   [ACCIONES_ACADEMICAS.REMITIR_CONSEJO]: 'Remisión al Consejo de Facultad',
   [ACCIONES_ACADEMICAS.APROBAR_CONSEJO]: 'Aprobación del Consejo de Facultad',
-  [ACCIONES_ACADEMICAS.NO_APROBAR_CONSEJO]: 'No aprobación del Consejo de Facultad'
+  [ACCIONES_ACADEMICAS.NO_APROBAR_CONSEJO]: 'No aprobación del Consejo de Facultad',
+  [ACCIONES_ACADEMICAS.DEVOLVER_CONSEJO]: 'Devolución del Secretario General al Funcionario Académico'
 };
 
 export const TEXTOS_ETAPAS: Record<EtapaAcademica, string> = {

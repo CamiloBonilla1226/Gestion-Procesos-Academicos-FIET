@@ -26,6 +26,7 @@ import { inject } from '@angular/core';
 import { DecisionConsejoComponent } from '../../../../shared/others/decision-consejo-component/decision-consejo-component';
 import { CancelacionAsignaturaService } from '../../../services/cancelacion-asignatura-service';
 import { RemisionConsejoDTORespuesta } from '../../../models/CancelacionAsignatura/DTOResponse/RemisionConsejoDTORespuesta';
+import { DevolucionConsejoComponent, remisionDevolvible } from '../../../../shared/others/devolucion-consejo-component/devolucion-consejo-component';
 
 /**
  * Componente visualizador del Orden del Día.
@@ -50,6 +51,7 @@ import { RemisionConsejoDTORespuesta } from '../../../models/CancelacionAsignatu
     InputTextComponent,
     InputTextTareaComponent,
     DecisionConsejoComponent,
+    DevolucionConsejoComponent,
   ],
   templateUrl: './orden-del-dia-visualizador-component.html',
   styleUrl: './orden-del-dia-visualizador-component.css',
@@ -59,6 +61,8 @@ export class OrdenDelDiaVisualizadorComponent {
   remisionConsejo: RemisionConsejoDTORespuesta | null = null;
   decisionConsejoVisible = false;
   private uuidSinConsejo: string | null = null;
+  remisionPendiente: RemisionConsejoDTORespuesta | null = null;
+  devolucionConsejoVisible = false;
 
   /**
    * Título principal del componente.
@@ -417,6 +421,7 @@ export class OrdenDelDiaVisualizadorComponent {
    */
   onSolicitudSeleccionada(uuidSolicitud: string): void {
     this.solicitudSeleccionadaParaAgregar = uuidSolicitud;
+    this.revisarRemisionPendiente(uuidSolicitud);
   }
 
   /**
@@ -612,6 +617,30 @@ export class OrdenDelDiaVisualizadorComponent {
         this.abrirFormularioRespuesta(solicitud);
       },
       error: (err) => this.handlerError.handleError(err, 'Error', 'No se pudo consultar la solicitud'),
+    });
+  }
+
+  get puedeDevolverSeleccionada(): boolean {
+    return !!this.remisionPendiente && this.remisionPendiente.uuidSolicitud === this.solicitudSeleccionadaParaAgregar;
+  }
+
+  alDevolverConsejo(): void {
+    const uuid = this.remisionPendiente?.uuidSolicitud;
+    this.solicitudesDisponiblesOpciones = this.solicitudesDisponiblesOpciones.filter((opcion) => opcion.value !== uuid);
+    this.remisionPendiente = null;
+    this.solicitudSeleccionadaParaAgregar = null;
+    this.inputSolicitudAgregar?.reset();
+  }
+
+  private revisarRemisionPendiente(uuidSolicitud: string | null): void {
+    if (this.remisionPendiente?.uuidSolicitud === uuidSolicitud) return;
+    this.remisionPendiente = null;
+    if (!uuidSolicitud) return;
+    this.cancelacionAsignaturaService.getRemisionConsejo(uuidSolicitud).subscribe({
+      next: (remision) => {
+        if (remisionDevolvible(remision) && this.solicitudSeleccionadaParaAgregar === uuidSolicitud) this.remisionPendiente = remision;
+      },
+      error: () => {},
     });
   }
 }

@@ -1,0 +1,30 @@
+<app-generic-dialog-form-component [visible]="visible" (visibleChange)="cambiarVisible($event)"
+  title="Devolver al Funcionario Académico" textoBoton="Devolver al Funcionario Académico" [cerrarConEscape]="true"
+  [botonDeshabilitado]="enviando" (save)="devolver()">
+  <div class="decision-consejo" data-devolucion-consejo>
+    <dl class="resumen-consejo" data-resumen-devolucion>
+      <dt>Número de radicado</dt>
+      <dd>{{ remision.radicado }}</dd>
+      <dt>Estudiante</dt>
+      <dd>{{ nombreEstudiante }}</dd>
+      @if (remision.codigoEstudiantil) {
+      <dt>Código estudiantil</dt>
+      <dd>{{ remision.codigoEstudiantil }}</dd>
+      }
+      <dt>Asignaturas</dt>
+      <dd data-devolucion-asignaturas>{{ asignaturas }}</dd>
+    </dl>
+    <p class="nota-gris mb-0">
+      La solicitud deja de estar pendiente al orden del día y vuelve al Funcionario Académico, que verá el motivo, la
+      corregirá y la podrá remitir de nuevo. El estudiante no ve el motivo.
+    </p>
+    <div data-campo="motivo">
+      <app-input-text-tarea-component label="Motivo de la devolución" [required]="true" [(value)]="motivo">
+      </app-input-text-tarea-component>
+      <small class="nota-gris d-block">Máximo {{ maximoMotivo }} caracteres.</small>
+      @if (error) {
+      <small class="text-danger" data-error="motivo">{{ error }}</small>
+      }
+    </div>
+  </div>
+</app-generic-dialog-form-component>

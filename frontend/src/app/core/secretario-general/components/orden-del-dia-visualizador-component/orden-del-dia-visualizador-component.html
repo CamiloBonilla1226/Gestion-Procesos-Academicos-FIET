@@ -84,6 +84,18 @@
         imgUrl="buttons/add.svg" (clicked)="agregarSolicitudSeleccionada()">
     </app-simple-button-group-component>
 
+    @if (puedeDevolverSeleccionada && remisionPendiente) {
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-2" data-remision-pendiente>
+        <small class="text-muted">
+            Solicitud remitida desde Cancelación de Asignatura (radicado {{ remisionPendiente.radicado }}). Si no cumple,
+            se puede devolver al Funcionario Académico en lugar de agregarla.
+        </small>
+        <app-simple-button-group-component label="Devolver al Funcionario Académico" width="290px" height="35px"
+            color="#1E257B" imgUrl="buttons/reply.svg" (clicked)="devolucionConsejoVisible = true">
+        </app-simple-button-group-component>
+    </div>
+    }
+
     <div class="accordion mt-4" id="accordionOrdenDia">
         <div class="accordion-item" *ngFor="let seccion of seccionesOrdenDia">
 
@@ -176,4 +188,10 @@
 <app-decision-consejo-component [remision]="remisionConsejo" [(visible)]="decisionConsejoVisible"
     (guardada)="remisionConsejo = $event">
 </app-decision-consejo-component>
+}
+
+@if (remisionPendiente) {
+<app-devolucion-consejo-component [remision]="remisionPendiente" [(visible)]="devolucionConsejoVisible"
+    (devuelta)="alDevolverConsejo()">
+</app-devolucion-consejo-component>
 }

@@ -18,6 +18,8 @@ import { BorradorResolucionDTORespuesta } from '../models/CancelacionAsignatura/
 import { RemisionConsejoDTORespuesta } from '../models/CancelacionAsignatura/DTOResponse/RemisionConsejoDTORespuesta';
 import { EncargadoConsejoDTOPeticion } from '../models/CancelacionAsignatura/DTORequest/EncargadoConsejoDTOPeticion';
 import { DecisionConsejoDTOPeticion } from '../models/CancelacionAsignatura/DTORequest/DecisionConsejoDTOPeticion';
+import { DevolucionConsejoDTOPeticion } from '../models/CancelacionAsignatura/DTORequest/DevolucionConsejoDTOPeticion';
+import { DevolucionConsejoDTORespuesta } from '../models/CancelacionAsignatura/DTOResponse/DevolucionConsejoDTORespuesta';
 import {
   BorradorResolucionDTOPeticion,
   BorradoresResolucionDTOPeticion
@@ -131,6 +133,10 @@ export class CancelacionAsignaturaService {
 
   registrarDecisionConsejo(uuidSolicitud: string, peticion: DecisionConsejoDTOPeticion): Observable<RemisionConsejoDTORespuesta> {
     return this.http.post<RemisionConsejoDTORespuesta>(`${this.url}/consejo/${uuidSolicitud}/decision`, peticion);
+  }
+
+  devolverConsejo(uuidSolicitud: string, peticion: DevolucionConsejoDTOPeticion): Observable<DevolucionConsejoDTORespuesta> {
+    return this.http.post<DevolucionConsejoDTORespuesta>(`${this.url}/consejo/${uuidSolicitud}/devolver`, peticion);
   }
 
   private armarFormDataRadicacion(peticion: RadicacionCancelacionAsignaturaDTOPeticion): FormData {

@@ -78,6 +78,7 @@ import {
 import { AMBITOS_SITUACION, OpcionSituacion, opcionesDeSituacion, textoSituacion } from '../../../../core/utils/situaciones-academicas';
 import { ETIQUETA_ENVIAR_DECISION, accionDeDecisiones, decisionCompleta, esAccionDecisionDecano } from '../../../../core/utils/decision-decano';
 import { RUTAS_REMISION, RutaRemision, SITUACION_RUTA_DECANO, rutaDeRemision } from '../../../../core/utils/ruta-remision';
+import { formatearFechaHora } from '../../../../core/utils/formato';
 
 interface EvaluacionEnEdicion {
   faltas: string;
@@ -423,6 +424,15 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
 
   get etapaAprobadaConDecision(): boolean {
     return ETAPAS_APROBADAS_CON_DECISION.includes(this.solicitud?.etapaCodigo ?? '');
+  }
+
+  get tituloDevolucion(): string {
+    const devolucion = this.detalle?.devolucionConsejo;
+    if (!devolucion) return '';
+    const nombre = `${devolucion.nombresUsuario ?? ''} ${devolucion.apellidosUsuario ?? ''}`.trim();
+    const quien = nombre ? `${nombre}, Secretario General,` : 'El Secretario General';
+    const fecha = devolucion.fecha ? ` el ${formatearFechaHora(devolucion.fecha)}` : '';
+    return `${quien} devolvió la solicitud${fecha} sin llevarla al Consejo de Facultad.`;
   }
 
   get nombreEncargadoConsejo(): string | null {

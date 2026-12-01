@@ -11,6 +11,14 @@
     </app-simple-button-component>
   </div>
   } @else if (detalle) {
+  @if (detalle.devolucionConsejo; as devolucion) {
+  <div class="nota-aviso" data-aviso-devolucion>
+    <p class="mb-1"><strong>{{ tituloDevolucion }}</strong></p>
+    <p class="mb-1" data-devolucion="motivo">Motivo: {{ devolucion.motivo }}</p>
+    <p class="mb-0">Se debe corregir lo indicado y remitir la solicitud de nuevo; una nueva remisión al Consejo crea otra solicitud en la orden del día.</p>
+  </div>
+  }
+
   <section class="tarjeta" data-tarjeta-motivo [appTarjetaPlegable]="esFuncionario" plegadaAlInicio>
     <header class="tarjeta-head">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
