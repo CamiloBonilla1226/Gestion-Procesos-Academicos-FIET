@@ -34,7 +34,7 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
             RolEtiquetaEtapa.DECANO, List.of(ApplicationConstantes.DECANO));
     private static final Set<AccionEtapa> OCULTAS_ESTUDIANTE =
             EnumSet.of(AccionEtapa.REMITIR_DECANO, AccionEtapa.APROBAR_DECANO, AccionEtapa.RECHAZAR_DECANO, AccionEtapa.REMITIR_CONSEJO,
-                    AccionEtapa.APROBAR_CONSEJO, AccionEtapa.NO_APROBAR_CONSEJO);
+                    AccionEtapa.APROBAR_CONSEJO, AccionEtapa.NO_APROBAR_CONSEJO, AccionEtapa.DEVOLVER_CONSEJO);
     private static final Set<AccionEtapa> FILAS_OCULTAS_ESTUDIANTE = EnumSet.of(AccionEtapa.APROBAR_DECANO, AccionEtapa.RECHAZAR_DECANO,
             AccionEtapa.APROBAR_CONSEJO, AccionEtapa.NO_APROBAR_CONSEJO);
     private static final Set<String> DECISIONES_CONSEJO =

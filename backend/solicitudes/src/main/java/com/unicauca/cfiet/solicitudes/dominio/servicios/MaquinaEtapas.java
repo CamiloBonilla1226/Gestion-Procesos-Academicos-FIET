@@ -57,6 +57,7 @@ public class MaquinaEtapas {
             new Transicion(ASIGNATURA, RADICADA, AccionEtapa.REMITIR_CONSEJO, EN_REVISION_CONSEJO, RolEtiquetaEtapa.FUNCIONARIO, false, false, false, false),
             new Transicion(ASIGNATURA, EN_REVISION_CONSEJO, AccionEtapa.APROBAR_CONSEJO, APROBADA_POR_CONSEJO, RolEtiquetaEtapa.CONSEJO, false, false, false, false),
             new Transicion(ASIGNATURA, EN_REVISION_CONSEJO, AccionEtapa.NO_APROBAR_CONSEJO, NO_APROBADA_POR_CONSEJO, RolEtiquetaEtapa.CONSEJO, false, false, false, false),
+            new Transicion(ASIGNATURA, EN_REVISION_CONSEJO, AccionEtapa.DEVOLVER_CONSEJO, RADICADA, RolEtiquetaEtapa.CONSEJO, true, false, false, false),
             new Transicion(ASIGNATURA, APROBADA_POR_CONSEJO, AccionEtapa.ENVIAR_RESPUESTA, APROBADA, RolEtiquetaEtapa.FUNCIONARIO, false, true, false, false, false, true, false),
             new Transicion(ASIGNATURA, NO_APROBADA_POR_CONSEJO, AccionEtapa.ENVIAR_RESPUESTA, RECHAZADA, RolEtiquetaEtapa.FUNCIONARIO, false, true, false, false, false, true, false),
             new Transicion(CANCELACIONES, APROBADA_POR_DECANO, AccionEtapa.ENVIAR_RESPUESTA, APROBADA, RolEtiquetaEtapa.FUNCIONARIO, false, true, false, false, false, true, false),

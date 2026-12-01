@@ -595,6 +595,26 @@ class ConsultaSolicitudAcademicaCUImplAdaptadorTest {
                 historial.stream().map(HistorialSolicitudAcademica::getEtapaCodigo).toList());
     }
 
+    @Test
+    void laDevolucionDelConsejoVuelveARadicadaYLaSegundaRemisionSeReconstruye() {
+        SolicitudAcademica solicitud = solicitud(RADICADA);
+        solicitud.setTipoSolicitudAcademica(TipoSolicitudAcademica.builder().uuidTipoSolicitudAcademica("tipo").nombre("Cancelación de Asignatura")
+                .funcionarioAcademico(FuncionarioAcademico.builder().uuidUsuario(FUNCIONARIO).build()).build());
+        when(gateway.getPorUuid(SOLICITUD)).thenReturn(solicitud);
+        when(historialGateway.getPorSolicitud(SOLICITUD)).thenAnswer(invocacion -> List.of(fila("RADICAR"), fila("REMITIR_CONSEJO"),
+                HistorialSolicitudAcademica.builder().accion("DEVOLVER_CONSEJO").observaciones("Falta el soporte").fecha(LocalDateTime.of(2026, 3, 1, 8, 0)).build(),
+                fila("REMITIR_CONSEJO")));
+
+        List<HistorialSolicitudAcademica> delFuncionario = casoDeUso.getHistorial(SOLICITUD, token(FUNCIONARIO));
+        List<HistorialSolicitudAcademica> delEstudiante = casoDeUso.getHistorial(SOLICITUD, token(ESTUDIANTE));
+
+        assertEquals(Arrays.asList(RADICADA, EN_REVISION_CONSEJO, RADICADA, EN_REVISION_CONSEJO),
+                delFuncionario.stream().map(HistorialSolicitudAcademica::getEtapaCodigo).toList());
+        assertEquals("Falta el soporte", delFuncionario.get(2).getObservaciones());
+        assertEquals("DEVOLVER_CONSEJO", delEstudiante.get(2).getAccion());
+        assertNull(delEstudiante.get(2).getObservaciones());
+    }
+
     private List<HistorialSolicitudAcademica> historialConObservaciones() {
         return List.of(
                 HistorialSolicitudAcademica.builder().accion("RADICAR").observaciones("Radicada").build(),

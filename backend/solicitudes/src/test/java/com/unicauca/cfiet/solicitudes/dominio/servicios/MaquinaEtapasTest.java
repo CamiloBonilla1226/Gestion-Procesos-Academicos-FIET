@@ -84,6 +84,7 @@ class MaquinaEtapasTest {
                 new Fila(CANCELACION_ASIGNATURA, RADICADA, REMITIR_CONSEJO, FUNCIONARIO, EN_REVISION_CONSEJO, false, false, false, false),
                 new Fila(CANCELACION_ASIGNATURA, EN_REVISION_CONSEJO, APROBAR_CONSEJO, RolEtiquetaEtapa.CONSEJO, APROBADA_POR_CONSEJO, false, false, false, false),
                 new Fila(CANCELACION_ASIGNATURA, EN_REVISION_CONSEJO, NO_APROBAR_CONSEJO, RolEtiquetaEtapa.CONSEJO, NO_APROBADA_POR_CONSEJO, false, false, false, false),
+                new Fila(CANCELACION_ASIGNATURA, EN_REVISION_CONSEJO, AccionEtapa.DEVOLVER_CONSEJO, RolEtiquetaEtapa.CONSEJO, RADICADA, true, false, false, false),
                 new Fila(CANCELACION_ASIGNATURA, APROBADA_POR_CONSEJO, ENVIAR_RESPUESTA, FUNCIONARIO, APROBADA, false, true, false, false),
                 new Fila(CANCELACION_ASIGNATURA, NO_APROBADA_POR_CONSEJO, ENVIAR_RESPUESTA, FUNCIONARIO, RECHAZADA, false, true, false, false));
     }
@@ -181,8 +182,8 @@ class MaquinaEtapasTest {
     }
 
     @Test
-    void laTablaTieneExactamenteTreintaYCincoTransiciones() {
-        assertEquals(35, tablaCompleta().size());
+    void laTablaTieneExactamenteTreintaYSeisTransiciones() {
+        assertEquals(36, tablaCompleta().size());
     }
 
     @Test
@@ -208,7 +209,7 @@ class MaquinaEtapasTest {
                         }
                     }
         assertTrue(sobrantes.isEmpty(), () -> "Transiciones que no estan en la tabla: " + sobrantes);
-        assertEquals(35, validas);
+        assertEquals(36, validas);
     }
 
     @ParameterizedTest(name = "{0}: {1} --{2}--> por {3} se rechaza")
@@ -420,7 +421,7 @@ class MaquinaEtapasTest {
                     }
                     ofrecidas += disponibles.size();
                 }
-        assertEquals(35, ofrecidas);
+        assertEquals(36, ofrecidas);
     }
 
     @ParameterizedTest(name = "{0} en {1} no ofrece acciones")

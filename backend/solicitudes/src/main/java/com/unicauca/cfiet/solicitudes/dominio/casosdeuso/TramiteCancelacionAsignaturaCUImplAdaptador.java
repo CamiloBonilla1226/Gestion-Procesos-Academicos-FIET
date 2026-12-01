@@ -206,6 +206,17 @@ public class TramiteCancelacionAsignaturaCUImplAdaptador implements TramiteCance
     }
 
     @Override
+    public SolicitudCancelacionAsignatura devolverPorConsejo(String uuidSolicitudAcademica, String motivo, String token) {
+        ActorSolicitud actor = tramite.actorDe(token, RolEtiquetaEtapa.CONSEJO);
+        SolicitudCancelacionAsignatura cancelacion = cancelacionDe(uuidSolicitudAcademica);
+        tramite.solicitudValidada(TipoProcesoAcademico.CANCELACION_ASIGNATURA, uuidSolicitudAcademica, AccionEtapa.DEVOLVER_CONSEJO, actor);
+        if (!tramite.tieneTexto(motivo))
+            formateadorExcepciones.lanzarReglaNegocioViolada(MensajesError.MOTIVO_DEVOLUCION_REQUERIDO);
+        SolicitudAcademica actualizada = solicitudCU.cambiarEtapa(uuidSolicitudAcademica, AccionEtapa.DEVOLVER_CONSEJO, actor, motivo, token);
+        return conSolicitud(cancelacion, actualizada);
+    }
+
+    @Override
     public SolicitudCancelacionAsignatura rechazarPorDecano(String uuidSolicitudAcademica, String observacion, String token) {
         ActorSolicitud actor = tramite.actorDe(token, RolEtiquetaEtapa.DECANO);
         SolicitudCancelacionAsignatura cancelacion = cancelacionDe(uuidSolicitudAcademica);

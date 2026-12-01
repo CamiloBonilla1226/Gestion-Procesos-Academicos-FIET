@@ -434,6 +434,39 @@ class TramiteCancelacionAsignaturaCUImplAdaptadorTest {
     }
 
     @Test
+    void laDevolucionDelConsejoVuelveARadicadaConElMotivoSinTocarLasAsignaturas() {
+        enEtapa(EN_REVISION_CONSEJO);
+
+        SolicitudCancelacionAsignatura resultado = casoDeUso.devolverPorConsejo(SOLICITUD, "Falta el soporte del motivo", TOKEN_DECANO);
+
+        assertEquals(RADICADA, etapaGuardada());
+        assertEquals(RADICADA, resultado.getSolicitudAcademica().getEtapa().getCodigo());
+        assertEquals("DEVOLVER_CONSEJO", historialGuardado().getAccion());
+        assertEquals("Falta el soporte del motivo", historialGuardado().getObservaciones());
+        verify(asignaturaSolicitudGateway, never()).actualizarAsignaturas(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void sinMotivoNoSeDevuelve(String motivo) {
+        enEtapa(EN_REVISION_CONSEJO);
+
+        assertEquals(MensajesError.MOTIVO_DEVOLUCION_REQUERIDO,
+                falla(() -> casoDeUso.devolverPorConsejo(SOLICITUD, motivo, TOKEN_DECANO)).getMessage());
+        assertEquals(MensajesError.MOTIVO_DEVOLUCION_REQUERIDO,
+                falla(() -> casoDeUso.devolverPorConsejo(SOLICITUD, null, TOKEN_DECANO)).getMessage());
+        verificarQueNoSeEscribioNada();
+    }
+
+    @Test
+    void soloSeDevuelveDesdeEnRevisionConsejoYNoLoHaceElFuncionario() {
+        falla(() -> casoDeUso.devolverPorConsejo(SOLICITUD, "Falta el soporte", TOKEN_FUNCIONARIO));
+        enEtapa(APROBADA_POR_CONSEJO);
+        assertTrue(falla(() -> casoDeUso.devolverPorConsejo(SOLICITUD, "Falta el soporte", TOKEN_DECANO)).getMessage().contains("DEVOLVER_CONSEJO"));
+        verificarQueNoSeEscribioNada();
+    }
+
+    @Test
     void elConsejoDecideConAlgunaAprobadaYPasaAAprobadaPorConsejo() {
         enEtapa(EN_REVISION_CONSEJO);
         List<DecisionAsignatura> decisiones = List.of(
