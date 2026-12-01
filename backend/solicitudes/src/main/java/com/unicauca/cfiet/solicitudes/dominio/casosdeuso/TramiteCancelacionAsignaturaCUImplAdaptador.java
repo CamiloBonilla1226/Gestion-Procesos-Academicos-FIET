@@ -6,6 +6,7 @@ import com.unicauca.cfiet.solicitudes.aplicacion.input.SolicitudAcademicaCUIntPu
 import com.unicauca.cfiet.solicitudes.aplicacion.input.TramiteCancelacionAsignaturaCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.*;
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EstadoAsignaturaMatriculadaConstantes;
+import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.RemisionConsejoConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.*;
 import com.unicauca.cfiet.solicitudes.dominio.servicios.MaquinaEtapas;
 import com.unicauca.cfiet.solicitudes.dominio.servicios.TramiteCancelacion;
@@ -98,6 +99,7 @@ public class TramiteCancelacionAsignaturaCUImplAdaptador implements TramiteCance
             asignatura.setObservacionEvaluacion(tramite.textoAcotado(evaluacion.getObservacionEvaluacion(), MAXIMO_OBSERVACION,
                     OBSERVACION_EVALUACION, nombre));
         }
+        validarRuta(cancelacion.getAsignaturas(), accion);
 
         SolicitudAcademica actualizada = solicitudCU.cambiarEtapa(uuidSolicitudAcademica, accion, actor, observacion, token);
         cancelacion.setAsignaturas(tramite.guardarAsignaturas(cancelacion.getAsignaturas()));
@@ -106,6 +108,24 @@ public class TramiteCancelacionAsignaturaCUImplAdaptador implements TramiteCance
                         accion, cancelacion.getAsignaturas().size()),
                 token);
         return conSolicitud(cancelacion, actualizada);
+    }
+
+    private void validarRuta(List<AsignaturaSolicitudAcademica> asignaturas, AccionEtapa accion) {
+        AsignaturaSolicitudAcademica deConsejo = null;
+        for (AsignaturaSolicitudAcademica asignatura : asignaturas) {
+            SituacionAcademicaAsignatura situacion = asignatura.getSituacionMatricula();
+            if (situacion == null)
+                formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.DATO_ASIGNATURA_FALTANTE, SITUACION_MATRICULA,
+                        tramite.nombreDe(asignatura)));
+            if (deConsejo == null && !RemisionConsejoConstantes.SITUACION_RUTA_DECANO.equals(situacion.getCodigo()))
+                deConsejo = asignatura;
+        }
+        if (accion == AccionEtapa.REMITIR_DECANO && deConsejo != null)
+            formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.RUTA_SOLO_CONSEJO, tramite.nombreDe(deConsejo),
+                    deConsejo.getSituacionMatricula().getNombre()));
+        if (accion == AccionEtapa.REMITIR_CONSEJO && asignaturas.stream()
+                .noneMatch(asignatura -> RemisionConsejoConstantes.SITUACIONES_RUTA_CONSEJO.contains(asignatura.getSituacionMatricula().getCodigo())))
+            formateadorExcepciones.lanzarReglaNegocioViolada(MensajesError.RUTA_SOLO_DECANO);
     }
 
     @Override

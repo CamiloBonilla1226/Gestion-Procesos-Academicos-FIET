@@ -166,4 +166,6 @@ public class MensajesError {
     public static final String RESPUESTA_ESPEJO_AUTOMATICA = "Esta solicitud se responde desde el trámite de Cancelación de Asignatura...";
     public static final String ENCARGADO_SOLICITUD_FINALIZADA = "La solicitud %s ya terminó y no se le puede cambiar el encargado...";
     public static final String SIN_ENCARGADO_CONSEJO = "El tipo de solicitud enlazado a Cancelación de Asignatura no tiene encargado...";
+    public static final String RUTA_SOLO_CONSEJO = "La asignatura %s está en \"%s\", así que la solicitud solo se puede remitir al Consejo de Facultad, no al Decano...";
+    public static final String RUTA_SOLO_DECANO = "Todas las asignaturas están en \"Cursada por primera vez\", así que la solicitud solo se puede remitir al Decano, no al Consejo de Facultad...";
 }

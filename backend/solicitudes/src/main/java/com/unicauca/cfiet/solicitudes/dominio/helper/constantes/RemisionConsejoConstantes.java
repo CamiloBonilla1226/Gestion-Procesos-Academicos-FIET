@@ -1,6 +1,10 @@
 package com.unicauca.cfiet.solicitudes.dominio.helper.constantes;
 
+import java.util.Set;
+
 public final class RemisionConsejoConstantes {
+    public static final String SITUACION_RUTA_DECANO = "R1";
+    public static final Set<String> SITUACIONES_RUTA_CONSEJO = Set.of("R1R", "R2", "R3", "R4");
     public static final String ESTADO_PENDIENTE_ORDEN_DEL_DIA = "PENDIENTE AL ORDEN DEL DÍA";
     public static final String ENCARGADO_FUNCIONARIO = "FUNCIONARIO";
     public static final String ENCARGADO_FUNCIONARIO_ACADEMICO = "FUNCIONARIO_ACADEMICO";

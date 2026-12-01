@@ -174,6 +174,12 @@ class TramiteCancelacionAsignaturaCUImplAdaptadorTest {
     private List<EvaluacionAsignatura> evaluacionesValidas() {
         return List.of(evaluacion("as-1", 0, "4.5", "sit-a", null),
                 evaluacion("as-2", 2, "3.0", "sit-a", "Verificado"),
+                evaluacion("as-3", 5, "2.0", "sit-a", "Nota promedio menor a 3.0"));
+    }
+
+    private List<EvaluacionAsignatura> evaluacionesConsejo() {
+        return List.of(evaluacion("as-1", 0, "4.5", "sit-a", null),
+                evaluacion("as-2", 2, "3.0", "sit-a", "Verificado"),
                 evaluacion("as-3", 5, "2.0", "sit-b", "Nota promedio menor a 3.0"));
     }
 
@@ -245,6 +251,8 @@ class TramiteCancelacionAsignaturaCUImplAdaptadorTest {
                 SituacionAcademicaAsignatura.builder().uuidSituacionAcademica("sit-a").codigo("R1").nombre("Cursada por primera vez")
                         .ambito(AmbitoSituacionAcademica.MATRICULA).build(),
                 SituacionAcademicaAsignatura.builder().uuidSituacionAcademica("sit-b").codigo("R2").nombre("Cursada por segunda vez")
+                        .ambito(AmbitoSituacionAcademica.MATRICULA).build(),
+                SituacionAcademicaAsignatura.builder().uuidSituacionAcademica("sit-e").codigo("R4").nombre("(R4) Cursada por cuarta vez")
                         .ambito(AmbitoSituacionAcademica.MATRICULA).build(),
                 SituacionAcademicaAsignatura.builder().uuidSituacionAcademica("sit-c").codigo("C1").nombre("No vista")
                         .ambito(AmbitoSituacionAcademica.CANCELACION).build(),
@@ -354,7 +362,7 @@ class TramiteCancelacionAsignaturaCUImplAdaptadorTest {
         assertNull(guardadas.get(0).getObservacionEvaluacion());
         assertEquals("Verificado", guardadas.get(1).getObservacionEvaluacion());
         assertEquals("Nota promedio menor a 3.0", guardadas.get(2).getObservacionEvaluacion());
-        assertEquals("sit-b", guardadas.get(2).getSituacionMatricula().getUuidSituacionAcademica());
+        assertEquals("sit-a", guardadas.get(2).getSituacionMatricula().getUuidSituacionAcademica());
         assertTrue(guardadas.stream().allMatch(a -> a.getAprobadaPorDecano() == null && a.getSituacionCancelar() == null));
         assertEquals(EN_REVISION_DECANO, resultado.getSolicitudAcademica().getEtapa().getCodigo());
         verify(log).crearLog(eq("Evaluar asignaturas de cancelación de asignatura"), contains("3 asignaturas evaluadas"), eq(TOKEN_FUNCIONARIO));
@@ -365,7 +373,7 @@ class TramiteCancelacionAsignaturaCUImplAdaptadorTest {
         conFilas(true, true, false);
         enEtapa(RADICADA);
 
-        SolicitudCancelacionAsignatura resultado = casoDeUso.remitirAConsejo(SOLICITUD, evaluacionesValidas(), "Para el Consejo", TOKEN_FUNCIONARIO);
+        SolicitudCancelacionAsignatura resultado = casoDeUso.remitirAConsejo(SOLICITUD, evaluacionesConsejo(), "Para el Consejo", TOKEN_FUNCIONARIO);
 
         assertEquals(EN_REVISION_CONSEJO, etapaGuardada());
         assertEquals("REMITIR_CONSEJO", historialGuardado().getAccion());
@@ -375,6 +383,54 @@ class TramiteCancelacionAsignaturaCUImplAdaptadorTest {
         assertEquals("sit-b", guardadas.get(2).getSituacionMatricula().getUuidSituacionAcademica());
         assertEquals(EN_REVISION_CONSEJO, resultado.getSolicitudAcademica().getEtapa().getCodigo());
         verify(log).crearLog(eq("Evaluar asignaturas de cancelación de asignatura"), contains("REMITIR_CONSEJO"), eq(TOKEN_FUNCIONARIO));
+    }
+
+    @Test
+    void alDecanoSoloVaConTodasEnCursadaPorPrimeraVez() {
+        enEtapa(RADICADA);
+
+        ErrorReglaNegocioVioladaExcepcion error = falla(() -> casoDeUso.remitirADecano(SOLICITUD, evaluacionesConsejo(), null, TOKEN_FUNCIONARIO));
+
+        assertEquals(String.format(MensajesError.RUTA_SOLO_CONSEJO, "Química I", "Cursada por segunda vez"), error.getMessage());
+        verificarQueNoSeEscribioNada();
+    }
+
+    @Test
+    void unaAsignaturaEnCuartaVezTambienVaAlConsejo() {
+        enEtapa(RADICADA);
+        List<EvaluacionAsignatura> conCuarta = List.of(evaluacion("as-1", 0, "4.5", "sit-e", null),
+                evaluacion("as-2", 0, "4.0", "sit-a", null), evaluacion("as-3", 0, "4.0", "sit-a", null));
+
+        ErrorReglaNegocioVioladaExcepcion error = falla(() -> casoDeUso.remitirADecano(SOLICITUD, conCuarta, null, TOKEN_FUNCIONARIO));
+        assertTrue(error.getMessage().contains("(R4) Cursada por cuarta vez"));
+        verificarQueNoSeEscribioNada();
+
+        casoDeUso.remitirAConsejo(SOLICITUD, conCuarta, null, TOKEN_FUNCIONARIO);
+
+        assertEquals(EN_REVISION_CONSEJO, etapaGuardada());
+        assertEquals("R4", asignaturasGuardadas().get(0).getSituacionMatricula().getCodigo());
+    }
+
+    @Test
+    void alConsejoNoVaConTodasEnCursadaPorPrimeraVez() {
+        enEtapa(RADICADA);
+
+        ErrorReglaNegocioVioladaExcepcion error = falla(() -> casoDeUso.remitirAConsejo(SOLICITUD, evaluacionesValidas(), null, TOKEN_FUNCIONARIO));
+
+        assertEquals(MensajesError.RUTA_SOLO_DECANO, error.getMessage());
+        verificarQueNoSeEscribioNada();
+    }
+
+    @Test
+    void sinSituacionEnLaMatriculaNoSeRemiteANingunLado() {
+        enEtapa(RADICADA);
+        List<EvaluacionAsignatura> sinSituacion = List.of(evaluacion("as-1", 0, "4.5", "sit-a", null),
+                evaluacion("as-2", 0, "4.0", null, null), evaluacion("as-3", 0, "4.0", "sit-b", null));
+
+        String esperado = String.format(MensajesError.DATO_ASIGNATURA_FALTANTE, "la situación en la matrícula", "Física I");
+        assertEquals(esperado, falla(() -> casoDeUso.remitirADecano(SOLICITUD, sinSituacion, null, TOKEN_FUNCIONARIO)).getMessage());
+        assertEquals(esperado, falla(() -> casoDeUso.remitirAConsejo(SOLICITUD, sinSituacion, null, TOKEN_FUNCIONARIO)).getMessage());
+        verificarQueNoSeEscribioNada();
     }
 
     @Test
