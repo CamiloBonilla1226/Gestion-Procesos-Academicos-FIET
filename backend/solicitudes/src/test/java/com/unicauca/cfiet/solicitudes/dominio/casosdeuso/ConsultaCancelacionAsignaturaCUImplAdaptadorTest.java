@@ -178,6 +178,39 @@ class ConsultaCancelacionAsignaturaCUImplAdaptadorTest {
         assertSame(sesion, casoDeUso.getDetalle(SOLICITUD, TOKEN).getConsejo());
     }
 
+    @ParameterizedTest
+    @EnumSource(value = RolEtiquetaEtapa.class, names = {"FUNCIONARIO", "DECANO"})
+    void conLaSolicitudDevueltaElDetalleTraeLaUltimaDevolucion(RolEtiquetaEtapa rol) {
+        cancelacionEn("RADICADA", rol);
+        when(consultaCU.getHistorial(SOLICITUD, TOKEN)).thenReturn(List.of(
+                HistorialSolicitudAcademica.builder().accion("REMITIR_CONSEJO").build(),
+                HistorialSolicitudAcademica.builder().accion("DEVOLVER_CONSEJO").observaciones("Primera").build(),
+                HistorialSolicitudAcademica.builder().accion("REMITIR_CONSEJO").build(),
+                HistorialSolicitudAcademica.builder().accion("DEVOLVER_CONSEJO").observaciones("Falta el soporte")
+                        .fecha(java.time.LocalDateTime.of(2026, 12, 1, 9, 30))
+                        .usuario(Usuario.builder().nombres("Carlos").apellidos("Secretario").build()).build()));
+
+        DevolucionConsejo devolucion = casoDeUso.getDetalle(SOLICITUD, TOKEN).getDevolucionConsejo();
+
+        assertEquals("Falta el soporte", devolucion.getMotivo());
+        assertEquals("Carlos", devolucion.getNombres());
+        assertEquals(java.time.LocalDateTime.of(2026, 12, 1, 9, 30), devolucion.getFecha());
+    }
+
+    @Test
+    void sinDevolucionOFueraDeRadicadaNoHayAviso() {
+        cancelacionEn("RADICADA", RolEtiquetaEtapa.FUNCIONARIO);
+        when(consultaCU.getHistorial(SOLICITUD, TOKEN)).thenReturn(List.of(HistorialSolicitudAcademica.builder().accion("RADICAR").build()));
+        assertNull(casoDeUso.getDetalle(SOLICITUD, TOKEN).getDevolucionConsejo());
+    }
+
+    @Test
+    void enOtraEtapaOParaElEstudianteNoSeConsultaElHistorial() {
+        cancelacionEn("EN_REVISION_CONSEJO", RolEtiquetaEtapa.FUNCIONARIO);
+        assertNull(casoDeUso.getDetalle(SOLICITUD, TOKEN).getDevolucionConsejo());
+        verify(consultaCU, never()).getHistorial(any(), any());
+    }
+
     @Test
     void sinRemisionElBloqueDelConsejoEsNulo() {
         cancelacionEn("APROBADA_POR_DECANO", RolEtiquetaEtapa.FUNCIONARIO);

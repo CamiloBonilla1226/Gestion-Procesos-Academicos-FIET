@@ -190,6 +190,18 @@ public class MapperCancelacionAsignaturaInfraestructuraDominio {
                 .motivoCancelacion(detalle.getMotivoCancelacion())
                 .asignaturas(detalle.getAsignaturas().stream().map(this::mapearAsignaturaARespuesta).toList())
                 .consejo(mapearConsejoARespuesta(detalle.getConsejo()))
+                .devolucionConsejo(mapearDevolucionARespuesta(detalle.getDevolucionConsejo()))
+                .build();
+    }
+
+    private DevolucionConsejoDetalleDTORespuesta mapearDevolucionARespuesta(DevolucionConsejo devolucion) {
+        if (devolucion == null)
+            return null;
+        return DevolucionConsejoDetalleDTORespuesta.builder()
+                .motivo(devolucion.getMotivo())
+                .fecha(devolucion.getFecha())
+                .nombresUsuario(devolucion.getNombres())
+                .apellidosUsuario(devolucion.getApellidos())
                 .build();
     }
 

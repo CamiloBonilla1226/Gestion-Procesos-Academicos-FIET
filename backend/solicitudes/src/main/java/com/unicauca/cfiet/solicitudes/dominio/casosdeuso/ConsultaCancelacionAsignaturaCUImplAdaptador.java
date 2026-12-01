@@ -6,6 +6,7 @@ import com.unicauca.cfiet.solicitudes.aplicacion.input.RemisionConsejoCUIntPuert
 import com.unicauca.cfiet.solicitudes.aplicacion.output.*;
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.ApplicationConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EstadoAsignaturaMatriculadaConstantes;
+import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EtapaSolicitudAcademicaConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.*;
 import com.unicauca.cfiet.solicitudes.dominio.servicios.MaquinaEtapas;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.MensajesError;
@@ -98,6 +99,26 @@ public class ConsultaCancelacionAsignaturaCUImplAdaptador implements ConsultaCan
                 .motivoCancelacion(cancelacion.getMotivoCancelacion())
                 .asignaturas(asignaturas)
                 .consejo(rol == RolEtiquetaEtapa.ESTUDIANTE || remisionConsejoCU == null ? null : remisionConsejoCU.getSesion(uuidSolicitudAcademica))
+                .devolucionConsejo(rol == RolEtiquetaEtapa.ESTUDIANTE ? null : devolucionDe(uuidSolicitudAcademica, detalle.getEtapaCodigo(), token))
+                .build();
+    }
+
+    private DevolucionConsejo devolucionDe(String uuidSolicitudAcademica, String etapa, String token) {
+        if (!EtapaSolicitudAcademicaConstantes.RADICADA.equals(etapa))
+            return null;
+        List<HistorialSolicitudAcademica> historial = consultaCU.getHistorial(uuidSolicitudAcademica, token);
+        HistorialSolicitudAcademica ultima = historial == null ? null : historial.stream()
+                .filter(fila -> AccionEtapa.DEVOLVER_CONSEJO.name().equals(fila.getAccion()))
+                .reduce((primera, segunda) -> segunda)
+                .orElse(null);
+        if (ultima == null)
+            return null;
+        Usuario usuario = ultima.getUsuario();
+        return DevolucionConsejo.builder()
+                .motivo(ultima.getObservaciones())
+                .fecha(ultima.getFecha())
+                .nombres(usuario == null ? null : usuario.getNombres())
+                .apellidos(usuario == null ? null : usuario.getApellidos())
                 .build();
     }
 
