@@ -42,7 +42,7 @@ public class FormatoOficialCUImplAdaptador implements FormatoOficialCUIntPuerto 
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final Set<String> ETAPAS_CON_DECISION =
             Set.of(APROBADA_POR_DECANO, RECHAZADA_POR_DECANO, PENDIENTE_PAGO, EN_VERIFICACION_PAGO, APROBADA, RECHAZADA, APROBADA_POR_CONSEJO,
-                    NO_APROBADA_POR_CONSEJO);
+                    NO_APROBADA_POR_CONSEJO, RESOLUCION_PROYECTADA_APROBADA, RESOLUCION_PROYECTADA_NO_APROBADA);
     private static final Set<String> ACCIONES_DECANO = Set.of(AccionEtapa.APROBAR_DECANO.name(), AccionEtapa.RECHAZAR_DECANO.name(),
             AccionEtapa.APROBAR_CONSEJO.name(), AccionEtapa.NO_APROBAR_CONSEJO.name());
 

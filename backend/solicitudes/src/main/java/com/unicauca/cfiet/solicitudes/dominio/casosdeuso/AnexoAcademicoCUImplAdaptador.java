@@ -27,8 +27,9 @@ public class AnexoAcademicoCUImplAdaptador implements AnexoAcademicoCUIntPuerto 
     private static final String SOPORTE_LIBRE = "Soporte libre";
     private static final List<String> ETAPAS_ADICIONAL_CANCELACION = List.of(RADICADA, APROBADA_POR_DECANO, RECHAZADA_POR_DECANO);
     private static final List<String> ETAPAS_ADICIONAL_SUPLETORIO = List.of(RADICADA, RECHAZADA_POR_DECANO, EN_VERIFICACION_PAGO);
-    private static final List<String> ETAPAS_FORMATO_DECANO = List.of(APROBADA_POR_DECANO, RECHAZADA_POR_DECANO, APROBADA_POR_CONSEJO,
-            NO_APROBADA_POR_CONSEJO);
+    private static final List<String> ETAPAS_FORMATO_DECANO = List.of(APROBADA_POR_DECANO, RECHAZADA_POR_DECANO, RESOLUCION_PROYECTADA_APROBADA,
+            RESOLUCION_PROYECTADA_NO_APROBADA);
+    private static final List<String> ETAPAS_RESOLUCION_PROYECTADA = List.of(APROBADA_POR_CONSEJO, NO_APROBADA_POR_CONSEJO);
 
     private final AnexoAcademicoGatewayIntPuerto anexoGateway;
     private final SolicitudAcademicaGatewayIntPuerto solicitudGateway;
@@ -217,6 +218,9 @@ public class AnexoAcademicoCUImplAdaptador implements AnexoAcademicoCUIntPuerto 
         } else if (FORMATO_FIRMADO_DECANO.equals(nombre)) {
             rolPermitido = RolEtiquetaEtapa.FUNCIONARIO;
             etapasPermitidas = ETAPAS_FORMATO_DECANO;
+        } else if (RESOLUCION_PROYECTADA.equals(nombre)) {
+            rolPermitido = RolEtiquetaEtapa.FUNCIONARIO;
+            etapasPermitidas = ETAPAS_RESOLUCION_PROYECTADA;
         } else if (esDocumentoAdicional(tipoAnexo)) {
             rolPermitido = RolEtiquetaEtapa.FUNCIONARIO;
             etapasPermitidas = proceso == TipoProcesoAcademico.EXAMEN_SUPLETORIO ? ETAPAS_ADICIONAL_SUPLETORIO : ETAPAS_ADICIONAL_CANCELACION;
@@ -235,7 +239,8 @@ public class AnexoAcademicoCUImplAdaptador implements AnexoAcademicoCUIntPuerto 
 
     private boolean seReemplaza(TipoAnexoAcademico tipoAnexo) {
         return esDocumentoAdicional(tipoAnexo) || (tipoAnexo != null
-                && (FORMATO_FIRMADO_ESTUDIANTE.equals(tipoAnexo.getNombre()) || FORMATO_FIRMADO_DECANO.equals(tipoAnexo.getNombre())));
+                && (FORMATO_FIRMADO_ESTUDIANTE.equals(tipoAnexo.getNombre()) || FORMATO_FIRMADO_DECANO.equals(tipoAnexo.getNombre())
+                || RESOLUCION_PROYECTADA.equals(tipoAnexo.getNombre())));
     }
 
     private List<AnexoAcademico> delMismoTipo(SolicitudAcademica solicitud, TipoAnexoAcademico tipoAnexo) {

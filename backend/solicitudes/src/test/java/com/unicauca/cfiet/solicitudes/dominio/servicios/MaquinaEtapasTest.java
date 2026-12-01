@@ -85,8 +85,10 @@ class MaquinaEtapasTest {
                 new Fila(CANCELACION_ASIGNATURA, EN_REVISION_CONSEJO, APROBAR_CONSEJO, RolEtiquetaEtapa.CONSEJO, APROBADA_POR_CONSEJO, false, false, false, false),
                 new Fila(CANCELACION_ASIGNATURA, EN_REVISION_CONSEJO, NO_APROBAR_CONSEJO, RolEtiquetaEtapa.CONSEJO, NO_APROBADA_POR_CONSEJO, false, false, false, false),
                 new Fila(CANCELACION_ASIGNATURA, EN_REVISION_CONSEJO, AccionEtapa.DEVOLVER_CONSEJO, RolEtiquetaEtapa.CONSEJO, RADICADA, true, false, false, false),
-                new Fila(CANCELACION_ASIGNATURA, APROBADA_POR_CONSEJO, ENVIAR_RESPUESTA, FUNCIONARIO, APROBADA, false, true, false, false),
-                new Fila(CANCELACION_ASIGNATURA, NO_APROBADA_POR_CONSEJO, ENVIAR_RESPUESTA, FUNCIONARIO, RECHAZADA, false, true, false, false));
+                new Fila(CANCELACION_ASIGNATURA, APROBADA_POR_CONSEJO, REMITIR_SECRETARIA, FUNCIONARIO, RESOLUCION_PROYECTADA_APROBADA, false, false, false, false),
+                new Fila(CANCELACION_ASIGNATURA, NO_APROBADA_POR_CONSEJO, REMITIR_SECRETARIA, FUNCIONARIO, RESOLUCION_PROYECTADA_NO_APROBADA, false, false, false, false),
+                new Fila(CANCELACION_ASIGNATURA, RESOLUCION_PROYECTADA_APROBADA, ENVIAR_RESPUESTA, FUNCIONARIO, APROBADA, false, true, false, false),
+                new Fila(CANCELACION_ASIGNATURA, RESOLUCION_PROYECTADA_NO_APROBADA, ENVIAR_RESPUESTA, FUNCIONARIO, RECHAZADA, false, true, false, false));
     }
 
     private static List<Fila> tablaCompleta() {
@@ -182,8 +184,8 @@ class MaquinaEtapasTest {
     }
 
     @Test
-    void laTablaTieneExactamenteTreintaYSeisTransiciones() {
-        assertEquals(36, tablaCompleta().size());
+    void laTablaTieneExactamenteTreintaYOchoTransiciones() {
+        assertEquals(38, tablaCompleta().size());
     }
 
     @Test
@@ -209,7 +211,7 @@ class MaquinaEtapasTest {
                         }
                     }
         assertTrue(sobrantes.isEmpty(), () -> "Transiciones que no estan en la tabla: " + sobrantes);
-        assertEquals(36, validas);
+        assertEquals(38, validas);
     }
 
     @ParameterizedTest(name = "{0}: {1} --{2}--> por {3} se rechaza")
@@ -421,7 +423,7 @@ class MaquinaEtapasTest {
                     }
                     ofrecidas += disponibles.size();
                 }
-        assertEquals(36, ofrecidas);
+        assertEquals(38, ofrecidas);
     }
 
     @ParameterizedTest(name = "{0} en {1} no ofrece acciones")
@@ -497,20 +499,29 @@ class MaquinaEtapasTest {
     }
 
     @Test
-    void elConsejoApruebaONoApruebaYElFuncionarioRespondeComoTrasElDecano() {
+    void elConsejoDecideElEncargadoRemiteALaSecretariaYDesdeAhiSeRespondeComoTrasElDecano() {
         assertEquals(APROBADA_POR_CONSEJO,
                 maquina.siguienteEtapa(CANCELACION_ASIGNATURA, EN_REVISION_CONSEJO, APROBAR_CONSEJO, RolEtiquetaEtapa.CONSEJO).getEtapaSiguiente());
         assertEquals(NO_APROBADA_POR_CONSEJO,
                 maquina.siguienteEtapa(CANCELACION_ASIGNATURA, EN_REVISION_CONSEJO, NO_APROBAR_CONSEJO, RolEtiquetaEtapa.CONSEJO).getEtapaSiguiente());
 
-        ResultadoTransicion aprobada = maquina.siguienteEtapa(CANCELACION_ASIGNATURA, APROBADA_POR_CONSEJO, ENVIAR_RESPUESTA, FUNCIONARIO);
-        ResultadoTransicion noAprobada = maquina.siguienteEtapa(CANCELACION_ASIGNATURA, NO_APROBADA_POR_CONSEJO, ENVIAR_RESPUESTA, FUNCIONARIO);
+        assertEquals(RESOLUCION_PROYECTADA_APROBADA,
+                maquina.siguienteEtapa(CANCELACION_ASIGNATURA, APROBADA_POR_CONSEJO, REMITIR_SECRETARIA, FUNCIONARIO).getEtapaSiguiente());
+        assertEquals(RESOLUCION_PROYECTADA_NO_APROBADA,
+                maquina.siguienteEtapa(CANCELACION_ASIGNATURA, NO_APROBADA_POR_CONSEJO, REMITIR_SECRETARIA, FUNCIONARIO).getEtapaSiguiente());
+        assertEquals(List.of(REMITIR_SECRETARIA), maquina.accionesDisponibles(CANCELACION_ASIGNATURA, APROBADA_POR_CONSEJO, FUNCIONARIO));
+        assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                () -> maquina.siguienteEtapa(CANCELACION_ASIGNATURA, APROBADA_POR_CONSEJO, ENVIAR_RESPUESTA, FUNCIONARIO));
+
+        ResultadoTransicion aprobada = maquina.siguienteEtapa(CANCELACION_ASIGNATURA, RESOLUCION_PROYECTADA_APROBADA, ENVIAR_RESPUESTA, FUNCIONARIO);
+        ResultadoTransicion noAprobada = maquina.siguienteEtapa(CANCELACION_ASIGNATURA, RESOLUCION_PROYECTADA_NO_APROBADA, ENVIAR_RESPUESTA, FUNCIONARIO);
         assertEquals(APROBADA, aprobada.getEtapaSiguiente());
         assertEquals(RECHAZADA, noAprobada.getEtapaSiguiente());
         assertTrue(aprobada.isResolucionObligatoria() && aprobada.isFormatoDecanoObligatorio());
         assertTrue(noAprobada.isResolucionObligatoria() && noAprobada.isFormatoDecanoObligatorio());
         assertEquals(ResponsableEtapa.FUNCIONARIO, maquina.responsableActual(APROBADA_POR_CONSEJO));
         assertEquals(ResponsableEtapa.FUNCIONARIO, maquina.responsableActual(NO_APROBADA_POR_CONSEJO));
+        assertEquals(ResponsableEtapa.FUNCIONARIO, maquina.responsableActual(RESOLUCION_PROYECTADA_APROBADA));
     }
 
     @Test

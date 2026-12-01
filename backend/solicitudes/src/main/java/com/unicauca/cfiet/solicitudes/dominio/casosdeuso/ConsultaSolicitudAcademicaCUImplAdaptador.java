@@ -19,11 +19,13 @@ import java.util.Set;
 import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.AnexoAcademicoConstantes.DOCUMENTO_ADICIONAL;
 import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.AnexoAcademicoConstantes.FORMATO_FIRMADO_DECANO;
 import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.AnexoAcademicoConstantes.FORMATO_FIRMADO_ESTUDIANTE;
+import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.AnexoAcademicoConstantes.RESOLUCION_PROYECTADA;
 
 public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolicitudAcademicaCUIntPuerto {
     private static final Set<String> ETAPAS_FORMATO_EN_EDICION = Set.of(EtapaSolicitudAcademicaConstantes.EN_REVISION_DECANO,
             EtapaSolicitudAcademicaConstantes.APROBADA_POR_DECANO, EtapaSolicitudAcademicaConstantes.RECHAZADA_POR_DECANO,
-            EtapaSolicitudAcademicaConstantes.APROBADA_POR_CONSEJO, EtapaSolicitudAcademicaConstantes.NO_APROBADA_POR_CONSEJO);
+            EtapaSolicitudAcademicaConstantes.APROBADA_POR_CONSEJO, EtapaSolicitudAcademicaConstantes.NO_APROBADA_POR_CONSEJO,
+            EtapaSolicitudAcademicaConstantes.RESOLUCION_PROYECTADA_APROBADA, EtapaSolicitudAcademicaConstantes.RESOLUCION_PROYECTADA_NO_APROBADA);
     private static final String SOLICITUD_ACADEMICA = "Solicitud académica";
     private static final String ANEXO_ACADEMICO = "Anexo académico";
     private static final String USUARIO = "Usuario";
@@ -37,8 +39,7 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
                     AccionEtapa.APROBAR_CONSEJO, AccionEtapa.NO_APROBAR_CONSEJO, AccionEtapa.DEVOLVER_CONSEJO);
     private static final Set<AccionEtapa> FILAS_OCULTAS_ESTUDIANTE = EnumSet.of(AccionEtapa.APROBAR_DECANO, AccionEtapa.RECHAZAR_DECANO,
             AccionEtapa.APROBAR_CONSEJO, AccionEtapa.NO_APROBAR_CONSEJO);
-    private static final Set<String> DECISIONES_CONSEJO =
-            Set.of(EtapaSolicitudAcademicaConstantes.APROBADA_POR_CONSEJO, EtapaSolicitudAcademicaConstantes.NO_APROBADA_POR_CONSEJO);
+    private static final Set<String> DECISIONES_CONSEJO = EtapaSolicitudAcademicaConstantes.DECIDIDAS_POR_CONSEJO;
     private static final List<String> REMISIONES = List.of(AccionEtapa.REMITIR_DECANO.name(), AccionEtapa.REMITIR_CONSEJO.name());
     private static final Set<String> DECISIONES_DECANO =
             Set.of(EtapaSolicitudAcademicaConstantes.APROBADA_POR_DECANO, EtapaSolicitudAcademicaConstantes.RECHAZADA_POR_DECANO);
@@ -118,6 +119,7 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
         List<AnexoAcademico> todos = anexoGateway.getPorSolicitud(uuid).stream()
                 .filter(anexo -> !acceso.retenida() || !esDocumentoAdicional(anexo))
                 .filter(anexo -> formatoDecanoVisible || !esDelTipo(anexo, FORMATO_FIRMADO_DECANO))
+                .filter(anexo -> acceso.rol() != RolEtiquetaEtapa.ESTUDIANTE || !esDelTipo(anexo, RESOLUCION_PROYECTADA))
                 .toList();
         List<AnexoAcademico> anexos = proceso == TipoProcesoAcademico.CANCELACION_ASIGNATURA ? soloFormatoVigente(todos, etapa, acceso.rol()) : todos;
         return DetalleSolicitudAcademica.builder()
@@ -209,7 +211,8 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
         String deLaSolicitud = anexo == null || anexo.getSolicitudAcademica() == null ? null
                 : anexo.getSolicitudAcademica().getUuidSolicitudAcademica();
         if (!acceso.solicitud().getUuidSolicitudAcademica().equals(deLaSolicitud) || (acceso.retenida() && esDocumentoAdicional(anexo))
-                || (esDelTipo(anexo, FORMATO_FIRMADO_DECANO) && !formatoDecanoVisible(acceso, procesoDe(acceso.solicitud()), acceso.solicitud().getEtapa().getCodigo())))
+                || (esDelTipo(anexo, FORMATO_FIRMADO_DECANO) && !formatoDecanoVisible(acceso, procesoDe(acceso.solicitud()), acceso.solicitud().getEtapa().getCodigo()))
+                || (acceso.rol() == RolEtiquetaEtapa.ESTUDIANTE && esDelTipo(anexo, RESOLUCION_PROYECTADA)))
             formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, ANEXO_ACADEMICO, uuidAnexoAcademico));
         return anexoCU.obtenerAnexo(uuidAnexoAcademico, acceso.actor());
     }

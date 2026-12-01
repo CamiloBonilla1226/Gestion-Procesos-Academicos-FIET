@@ -886,4 +886,22 @@ class ConsultaSolicitudAcademicaCUImplAdaptadorTest {
         assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.descargarAnexo(SOLICITUD, "a2", token(ESTUDIANTE)));
         verify(anexoCU, never()).obtenerAnexo(eq("a2"), any());
     }
+
+    @Test
+    void laResolucionProyectadaNoLaVeNiLaDescargaElEstudianteYLaEtapaLeQuedaEnElConsejo() {
+        when(gateway.getPorUuid(SOLICITUD)).thenReturn(deTipo(SOLICITUD, RESOLUCION_PROYECTADA_APROBADA, "Cancelación de Asignatura"));
+        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(anexoDeTipo("a1", null), anexoDeTipo("a2", "Resolución proyectada")));
+        when(anexoGateway.getPorUuid("a2")).thenReturn(anexoDeTipo("a2", "Resolución proyectada"));
+        when(anexoCU.obtenerAnexo(eq("a2"), any())).thenReturn(ArchivoAdjunto.builder().nombreOriginal("proyecto.pdf").build());
+
+        DetalleSolicitudAcademica delEstudiante = casoDeUso.getDetalle(SOLICITUD, token(ESTUDIANTE));
+        DetalleSolicitudAcademica delFuncionario = casoDeUso.getDetalle(SOLICITUD, token(FUNCIONARIO));
+
+        assertEquals(List.of("a1"), delEstudiante.getAnexos().stream().map(AnexoAcademico::getUuidAnexoAcademico).toList());
+        assertEquals(EN_REVISION_CONSEJO, delEstudiante.getEtapaCodigo());
+        assertEquals(List.of("a1", "a2"), delFuncionario.getAnexos().stream().map(AnexoAcademico::getUuidAnexoAcademico).toList());
+        assertEquals(RESOLUCION_PROYECTADA_APROBADA, delFuncionario.getEtapaCodigo());
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.descargarAnexo(SOLICITUD, "a2", token(ESTUDIANTE)));
+        assertEquals("proyecto.pdf", casoDeUso.descargarAnexo(SOLICITUD, "a2", token(FUNCIONARIO)).getNombreOriginal());
+    }
 }

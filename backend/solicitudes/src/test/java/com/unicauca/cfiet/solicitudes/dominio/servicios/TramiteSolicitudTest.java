@@ -203,9 +203,9 @@ class TramiteSolicitudTest {
         remitida(APROBADA_POR_CONSEJO, encargado);
 
         assertDoesNotThrow(() -> tramite.solicitudValidada(TipoProcesoAcademico.CANCELACION_ASIGNATURA, SOLICITUD,
-                AccionEtapa.ENVIAR_RESPUESTA, actor(encargado, RolEtiquetaEtapa.FUNCIONARIO)));
+                AccionEtapa.REMITIR_SECRETARIA, actor(encargado, RolEtiquetaEtapa.FUNCIONARIO)));
         assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> tramite.solicitudValidada(TipoProcesoAcademico.CANCELACION_ASIGNATURA,
-                SOLICITUD, AccionEtapa.ENVIAR_RESPUESTA, actor(FUNCIONARIO, RolEtiquetaEtapa.FUNCIONARIO)));
+                SOLICITUD, AccionEtapa.REMITIR_SECRETARIA, actor(FUNCIONARIO, RolEtiquetaEtapa.FUNCIONARIO)));
     }
 
     @Test

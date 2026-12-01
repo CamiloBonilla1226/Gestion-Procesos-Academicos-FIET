@@ -752,4 +752,32 @@ class AnexoAcademicoCUImplAdaptadorTest {
 
         assertEquals(List.of("Paz y salvos (un solo PDF con todos los paz y salvos)"), nombres(casoDeUso.getAnexosObligatorios(TIPO_CM, null)));
     }
+
+    @Test
+    void laResolucionProyectadaLaSubeElFuncionarioSoloConLaDecisionDelConsejo() {
+        TipoAnexoAcademico proyectada = tipoAnexo(asignatura, "Resolución proyectada", "pdf", false);
+
+        for (String etapa : List.of(APROBADA_POR_CONSEJO, NO_APROBADA_POR_CONSEJO)) {
+            solicitud(asignatura, etapa);
+            assertEquals(FUNCIONARIO, adjuntar(proyectada, archivo("proyecto.pdf", pdf(200)), funcionario()).getUsuario().getUuidUsuario());
+        }
+        for (String etapa : List.of(EN_REVISION_CONSEJO, RESOLUCION_PROYECTADA_APROBADA, APROBADA_POR_DECANO, RADICADA)) {
+            solicitud(asignatura, etapa);
+            assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> adjuntar(proyectada, archivo("proyecto.pdf", pdf(200)), funcionario()));
+        }
+        solicitud(asignatura, APROBADA_POR_CONSEJO);
+        assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> adjuntar(proyectada, archivo("proyecto.pdf", pdf(200)), estudiante()));
+    }
+
+    @Test
+    void elFormatoDelDecanoYaNoSeSubeConLaDecisionDelConsejoSinoConLaResolucionProyectada() {
+        TipoAnexoAcademico formato = tipoAnexo(asignatura, "Formato firmado por el Decano", "pdf", false);
+
+        solicitud(asignatura, APROBADA_POR_CONSEJO);
+        assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> adjuntar(formato, archivo("formato.pdf", pdf(200)), funcionario()));
+        for (String etapa : List.of(RESOLUCION_PROYECTADA_APROBADA, RESOLUCION_PROYECTADA_NO_APROBADA)) {
+            solicitud(asignatura, etapa);
+            assertEquals(FUNCIONARIO, adjuntar(formato, archivo("formato.pdf", pdf(200)), funcionario()).getUsuario().getUuidUsuario());
+        }
+    }
 }

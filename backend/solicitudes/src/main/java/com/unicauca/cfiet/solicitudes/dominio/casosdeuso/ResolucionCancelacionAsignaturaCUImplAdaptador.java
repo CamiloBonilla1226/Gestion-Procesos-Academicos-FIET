@@ -200,7 +200,7 @@ public class ResolucionCancelacionAsignaturaCUImplAdaptador implements Resolucio
     }
 
     private SesionConsejo sesionDe(String uuidSolicitudAcademica, String etapa) {
-        if (!EtapaSolicitudAcademicaConstantes.APROBADA_POR_CONSEJO.equals(etapa) && !EtapaSolicitudAcademicaConstantes.NO_APROBADA_POR_CONSEJO.equals(etapa))
+        if (!EtapaSolicitudAcademicaConstantes.DECIDIDAS_POR_CONSEJO.contains(etapa))
             return null;
         SesionConsejo sesion = remisionConsejoCU == null ? null : remisionConsejoCU.getSesion(uuidSolicitudAcademica);
         return sesion == null ? new SesionConsejo() : sesion;
