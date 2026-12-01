@@ -21,6 +21,8 @@ public interface RemisionConsejoCUIntPuerto {
 
     DetalleRemisionConsejo reasignarEncargado(String uuidSolicitud, String uuidEncargado, String token);
 
+    SolicitudCancelacionAsignatura devolver(String uuidSolicitud, String motivo, String token);
+
     SesionConsejo getSesion(String uuidSolicitudAcademica);
 
     void cerrar(String uuidSolicitudAcademica, String token);

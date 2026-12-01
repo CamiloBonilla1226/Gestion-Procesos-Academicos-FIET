@@ -51,4 +51,21 @@ public class RemisionConsejoGatewayImplAdaptador implements RemisionConsejoGatew
                 : funcionarioRepositorio.getReferenceById(remision.getEncargadoAcademico().getUuidUsuario()));
         return mapper.toDominio(repositorio.saveAndFlush(entidad));
     }
+
+    @Override
+    @Transactional
+    public void eliminarConEspejo(String uuidSolicitudAcademica) {
+        RemisionConsejoEntidad entidad = uuidSolicitudAcademica == null ? null : repositorio.findById(uuidSolicitudAcademica).orElse(null);
+        if (entidad == null) return;
+        String uuidEspejo = entidad.getSolicitud() == null ? null : entidad.getSolicitud().getUuidSolicitud();
+        if (entidad.getSolicitudAcademica() != null)
+            entidad.getSolicitudAcademica().setRemisionConsejo(null);
+        repositorio.delete(entidad);
+        repositorio.flush();
+        if (uuidEspejo != null)
+            solicitudRepositorio.findById(uuidEspejo).ifPresent(espejo -> {
+                solicitudRepositorio.delete(espejo);
+                solicitudRepositorio.flush();
+            });
+    }
 }

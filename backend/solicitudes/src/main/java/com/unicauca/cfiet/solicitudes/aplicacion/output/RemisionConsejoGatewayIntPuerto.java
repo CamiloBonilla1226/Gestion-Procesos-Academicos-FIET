@@ -9,4 +9,6 @@ public interface RemisionConsejoGatewayIntPuerto {
     RemisionConsejo getPorSolicitud(String uuidSolicitud);
 
     RemisionConsejo guardar(RemisionConsejo remision);
+
+    void eliminarConEspejo(String uuidSolicitudAcademica);
 }

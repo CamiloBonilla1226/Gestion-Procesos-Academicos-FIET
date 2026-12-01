@@ -26,6 +26,7 @@ import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelaci
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.mapeador.MapperCancelacionAsignaturaInfraestructuraDominio;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.mapeador.MapperRemisionConsejoInfraestructuraDominio;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTOPeticion.DecisionConsejoDTOPeticion;
+import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTOPeticion.DevolucionConsejoDTOPeticion;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTOPeticion.EncargadoConsejoDTOPeticion;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTORespuesta.RemisionConsejoDTORespuesta;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DetalleRemisionConsejo;
@@ -177,6 +178,21 @@ public class CancelacionAsignaturaRestController {
             return errorBaseDeDatos(ex);
         }
         return new ResponseEntity<RemisionConsejoDTORespuesta>(remisionMapper.mapear(detalle), HttpStatus.OK);
+    }
+
+    @PreAuthorize(ApplicationConstantes.SECRETARIO_GENERAL_ACCESO)
+    @Transactional
+    @PostMapping("/consejo" + UUID_SOLICITUD + "/devolver")
+    public ResponseEntity<?> devolverConsejo(@PathVariable String uuidSolicitud,
+                                             @RequestBody(required = false) DevolucionConsejoDTOPeticion peticion,
+                                             @RequestHeader("Authorization") String token) {
+        SolicitudCancelacionAsignatura cancelacion;
+        try {
+            cancelacion = remisionConsejoCU.devolver(uuidSolicitud, peticion == null ? null : peticion.getMotivo(), token.substring(7));
+        } catch (DataAccessException ex) {
+            return errorBaseDeDatos(ex);
+        }
+        return new ResponseEntity<>(remisionMapper.mapearDevolucion(cancelacion), HttpStatus.OK);
     }
 
     @PreAuthorize(ApplicationConstantes.SECRETARIO_DECANO_ACCESO)

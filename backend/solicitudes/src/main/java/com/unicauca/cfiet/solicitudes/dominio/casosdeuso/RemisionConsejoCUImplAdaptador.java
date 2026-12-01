@@ -61,6 +61,7 @@ import java.util.stream.Collectors;
 public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuerto {
     private static final String RUTA_ANEXOS = "solicitudes/anexos/";
     private static final String RUTA_RESPUESTAS = "respuestas/";
+    private static final String RUTA_ALMACENAMIENTO = "/api/anexos/";
     private static final String SOLICITUD_CONSEJO = "Solicitud del Consejo";
     private static final String CONSECUTIVO = "El consecutivo";
     private static final String INDICACIONES = "Las indicaciones";
@@ -224,6 +225,41 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
             formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, SOLICITUD_CONSEJO, uuidSolicitud));
         asignarEncargado(remision, espejo, uuidEncargado == null ? null : uuidEncargado.trim(), token);
         return getDetalle(uuidSolicitud);
+    }
+
+    @Override
+    public SolicitudCancelacionAsignatura devolver(String uuidSolicitud, String motivo, String token) {
+        RemisionConsejo remision = uuidSolicitud == null ? null : remisionGateway.getPorSolicitud(uuidSolicitud);
+        if (remision == null)
+            formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, SOLICITUD_CONSEJO, uuidSolicitud));
+        Solicitud espejo = solicitudGateway.getSolicitud(uuidSolicitud);
+        boolean pendiente = espejo != null && espejo.getObjOrdenDelDia() == null
+                && RemisionConsejoConstantes.ESTADO_PENDIENTE_ORDEN_DEL_DIA.equals(espejo.getEstado())
+                && respuestaGateway.getRespuestaPorSolicitud(uuidSolicitud) == null;
+        if (!pendiente)
+            formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.ESPEJO_NO_PENDIENTE,
+                    espejo == null ? uuidSolicitud : espejo.getNombre()));
+        String uuidSolicitudAcademica = remision.getSolicitudAcademica().getUuidSolicitudAcademica();
+        SolicitudCancelacionAsignatura cancelacion = tramiteCU.devolverPorConsejo(uuidSolicitudAcademica, motivo, token);
+
+        List<Anexo> anexos = espejo.getAnexos() == null ? List.of() : espejo.getAnexos();
+        remisionGateway.eliminarConEspejo(uuidSolicitudAcademica);
+        for (Anexo anexo : anexos)
+            eliminarCopia(uuidSolicitud, anexo.getUrlAnexo());
+        log.crearLog("Devolver solicitud del Consejo al Funcionario Académico",
+                String.format("Solicitud académica %s devuelta; se retiró la solicitud %s de la orden del día con %d anexos",
+                        cancelacion.getSolicitudAcademica().getRadicado(), uuidSolicitud, anexos.size()),
+                token);
+        return cancelacion;
+    }
+
+    private void eliminarCopia(String uuidEspejo, String urlAnexo) {
+        if (urlAnexo == null || urlAnexo.isBlank())
+            return;
+        try {
+            almacenamiento.eliminarTrasConfirmar(RUTA_ALMACENAMIENTO + uuidEspejo + "/" + urlAnexo.substring(urlAnexo.lastIndexOf('/') + 1));
+        } catch (RuntimeException ignorado) {
+        }
     }
 
     private Solicitud asignarEncargado(RemisionConsejo remision, Solicitud espejo, String uuidEncargado, String token) {

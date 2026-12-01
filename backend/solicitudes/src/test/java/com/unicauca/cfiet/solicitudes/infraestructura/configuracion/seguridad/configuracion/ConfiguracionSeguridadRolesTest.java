@@ -396,6 +396,15 @@ class ConfiguracionSeguridadRolesTest {
     }
 
     @Test
+    void soloElSecretarioGeneralDevuelveLaSolicitudDelConsejo() throws Exception {
+        mockMvc.perform(llamar("POST", "cancelaciones-asignatura/consejo/{uuid}/devolver", SG)).andExpect(status().isOk());
+        mockMvc.perform(llamar("POST", "cancelaciones-asignatura/consejo/{uuid}/devolver", DECANO)).andExpect(status().isForbidden());
+        mockMvc.perform(llamar("POST", "cancelaciones-asignatura/consejo/{uuid}/devolver", FUNCIONARIO)).andExpect(status().isForbidden());
+        mockMvc.perform(llamar("POST", "cancelaciones-asignatura/consejo/{uuid}/devolver", FUNCIONARIO_ACADEMICO)).andExpect(status().isForbidden());
+        mockMvc.perform(llamar("POST", "cancelaciones-asignatura/consejo/{uuid}/devolver", null)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void elFuncionarioDeJulianConsultaLaEspejoDelConsejo() throws Exception {
         mockMvc.perform(llamar("GET", "cancelaciones-asignatura/consejo/{uuid}", FUNCIONARIO)).andExpect(status().isOk());
         mockMvc.perform(llamar("GET", "cancelaciones-asignatura/consejo/{uuid}", FUNCIONARIO_ACADEMICO)).andExpect(status().isForbidden());

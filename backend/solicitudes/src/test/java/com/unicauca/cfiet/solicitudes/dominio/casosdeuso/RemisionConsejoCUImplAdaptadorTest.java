@@ -702,4 +702,72 @@ class RemisionConsejoCUImplAdaptadorTest {
         assertEquals(MensajesError.ERROR_GUARDANDO_ARCHIVO, error.getMessage());
         verifyNoInteractions(solicitudGateway, remisionGateway);
     }
+
+    private Solicitud espejoPendiente() {
+        return Solicitud.builder().uuidSolicitud(ESPEJO).nombre("Cancelación de asignatura - Radicado 2026-CA-0007")
+                .estado(RemisionConsejoConstantes.ESTADO_PENDIENTE_ORDEN_DEL_DIA)
+                .anexos(List.of(Anexo.builder().urlAnexo(URL_APLICACION + "solicitudes/anexos/" + ESPEJO + "/formato_1.pdf").build(),
+                        Anexo.builder().urlAnexo(URL_APLICACION + "solicitudes/anexos/" + ESPEJO + "/soporte_1.png").build()))
+                .build();
+    }
+
+    @Test
+    void devolverRetiraLaEspejoLaRemisionYLasCopiasYDevuelveLaSolicitud() {
+        when(remisionGateway.getPorSolicitud(ESPEJO)).thenReturn(remision());
+        when(solicitudGateway.getSolicitud(ESPEJO)).thenReturn(espejoPendiente());
+        when(tramiteCU.devolverPorConsejo(SOLICITUD, "Falta el soporte", TOKEN)).thenReturn(enEtapa("RADICADA"));
+
+        SolicitudCancelacionAsignatura resultado = casoDeUso.devolver(ESPEJO, "Falta el soporte", TOKEN);
+
+        assertEquals("RADICADA", resultado.getSolicitudAcademica().getEtapa().getCodigo());
+        verify(remisionGateway).eliminarConEspejo(SOLICITUD);
+        verify(almacenamiento).eliminarTrasConfirmar("/api/anexos/" + ESPEJO + "/formato_1.pdf");
+        verify(almacenamiento).eliminarTrasConfirmar("/api/anexos/" + ESPEJO + "/soporte_1.png");
+        verify(log).crearLog(eq("Devolver solicitud del Consejo al Funcionario Académico"), contains("2026-CA-0007"), eq(TOKEN));
+        verify(solicitudGateway, never()).guardarSolicitud(any());
+    }
+
+    @Test
+    void unaEspejoEnOrdenDelDiaNoSeDevuelve() {
+        when(remisionGateway.getPorSolicitud(ESPEJO)).thenReturn(remision());
+        when(solicitudGateway.getSolicitud(ESPEJO)).thenReturn(espejo(orden()));
+
+        ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                () -> casoDeUso.devolver(ESPEJO, "Falta el soporte", TOKEN));
+
+        assertEquals(String.format(MensajesError.ESPEJO_NO_PENDIENTE, "Cancelación de asignatura - Radicado 2026-CA-0007"), error.getMessage());
+        verifyNoInteractions(tramiteCU, almacenamiento);
+        verify(remisionGateway, never()).eliminarConEspejo(any());
+    }
+
+    @Test
+    void unaEspejoConRespuestaNoSeDevuelve() {
+        when(remisionGateway.getPorSolicitud(ESPEJO)).thenReturn(remision());
+        when(solicitudGateway.getSolicitud(ESPEJO)).thenReturn(espejoPendiente());
+        when(respuestaGateway.getRespuestaPorSolicitud(ESPEJO)).thenReturn(Respuesta.builder().uuidRespuesta("respuesta").build());
+
+        assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> casoDeUso.devolver(ESPEJO, "Falta el soporte", TOKEN));
+
+        verifyNoInteractions(tramiteCU, almacenamiento);
+        verify(remisionGateway, never()).eliminarConEspejo(any());
+    }
+
+    @Test
+    void unaSolicitudQueNoEsEspejoNoSeDevuelve() {
+        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.devolver(ESPEJO, "Falta el soporte", TOKEN));
+        verifyNoInteractions(tramiteCU, solicitudGateway, almacenamiento);
+    }
+
+    @Test
+    void siElTramiteRechazaLaDevolucionNoSeBorraNada() {
+        when(remisionGateway.getPorSolicitud(ESPEJO)).thenReturn(remision());
+        when(solicitudGateway.getSolicitud(ESPEJO)).thenReturn(espejoPendiente());
+        when(tramiteCU.devolverPorConsejo(SOLICITUD, " ", TOKEN))
+                .thenThrow(new ErrorReglaNegocioVioladaExcepcion(MensajesError.MOTIVO_DEVOLUCION_REQUERIDO));
+
+        assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> casoDeUso.devolver(ESPEJO, " ", TOKEN));
+
+        verify(remisionGateway, never()).eliminarConEspejo(any());
+        verifyNoInteractions(almacenamiento, log);
+    }
 }

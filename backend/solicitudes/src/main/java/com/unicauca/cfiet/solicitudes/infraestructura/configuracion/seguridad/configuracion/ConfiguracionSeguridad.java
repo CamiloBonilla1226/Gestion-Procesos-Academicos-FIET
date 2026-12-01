@@ -155,6 +155,7 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.GET, baseUrl + "cancelaciones-asignatura/consejo/{uuidSolicitud}").hasAnyAuthority(ApplicationConstantes.SECRETARIO_GENERAL, ApplicationConstantes.DECANO, ApplicationConstantes.FUNCIONARIO_ROL)
                         .requestMatchers(HttpMethod.POST, baseUrl + "cancelaciones-asignatura/consejo/{uuidSolicitud}/decision").hasAnyAuthority(ApplicationConstantes.SECRETARIO_GENERAL, ApplicationConstantes.DECANO)
                         .requestMatchers(HttpMethod.PUT, baseUrl + "cancelaciones-asignatura/consejo/{uuidSolicitud}/encargado").hasAnyAuthority(ApplicationConstantes.SECRETARIO_GENERAL, ApplicationConstantes.DECANO)
+                        .requestMatchers(HttpMethod.POST, baseUrl + "cancelaciones-asignatura/consejo/{uuidSolicitud}/devolver").hasAnyAuthority(ApplicationConstantes.SECRETARIO_GENERAL)
                         .requestMatchers(HttpMethod.GET, baseUrl + "cancelaciones-asignatura/formulario").hasAnyAuthority(ApplicationConstantes.ESTUDIANTE_ROL)
                         .requestMatchers(HttpMethod.POST, baseUrl + "cancelaciones-asignatura").hasAnyAuthority(ApplicationConstantes.ESTUDIANTE_ROL)
                         .requestMatchers(HttpMethod.POST, baseUrl + "cancelaciones-asignatura/{uuidSolicitud}/funcionario/resoluciones/borradores").hasAnyAuthority(ApplicationConstantes.FUNCIONARIO_ACADEMICO_ROL, ApplicationConstantes.FUNCIONARIO_ROL)
