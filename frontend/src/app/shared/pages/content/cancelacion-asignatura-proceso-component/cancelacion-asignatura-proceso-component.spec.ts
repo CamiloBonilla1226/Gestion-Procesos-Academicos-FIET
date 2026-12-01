@@ -265,6 +265,7 @@ describe('CancelacionAsignaturaProcesoComponent', () => {
   it('el boton abre el dialogo de confirmacion con su titulo', () => {
     const fixture = crear(solicitud(['REMITIR_DECANO']), [soloCodigos('A1', 'Cálculo', 'as-1')]);
     fixture.componentInstance.evaluaciones['as-1'] = { faltas: '0', nota: '4.0', situacion: 'r0', cancelar: null };
+    fixture.detectChanges();
     (fixture.nativeElement.querySelector('[data-accion="REMITIR_DECANO"] button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(fixture.componentInstance.dialogoVisible).toBeTrue();
@@ -370,7 +371,7 @@ describe('CancelacionAsignaturaProcesoComponent', () => {
       cancelaciones.remitirADecano.and.returnValue(of(detalle(EVALUADAS)));
       const componente = abrirRemision().componentInstance;
       componente.evaluaciones['as-1'] = { faltas: '2', nota: '3,5', situacion: 'r0', cancelar: 'r3' };
-      componente.evaluaciones['as-2'] = { faltas: '7', nota: '2.4', situacion: 'r3', cancelar: null };
+      componente.evaluaciones['as-2'] = { faltas: '7', nota: '2.4', situacion: 'r0', cancelar: null };
       componente.abrir('REMITIR_DECANO');
       componente.observacion = ' Repitente ';
       componente.confirmar();
@@ -378,23 +379,36 @@ describe('CancelacionAsignaturaProcesoComponent', () => {
         observacion: 'Repitente',
         evaluaciones: [
           { asignaturaSolicitudUuid: 'as-1', numeroFaltas: '2', nota: '3,5', situacionMatriculaUuid: 'r0', situacionCancelarUuid: 'r3', observacionEvaluacion: null },
-          { asignaturaSolicitudUuid: 'as-2', numeroFaltas: '7', nota: '2.4', situacionMatriculaUuid: 'r3', situacionCancelarUuid: null, observacionEvaluacion: null }
+          { asignaturaSolicitudUuid: 'as-2', numeroFaltas: '7', nota: '2.4', situacionMatriculaUuid: 'r0', situacionCancelarUuid: null, observacionEvaluacion: null }
         ]
       });
       expect(recargar).toHaveBeenCalled();
     });
 
-    it('sin faltas, nota ni situacion remite igual y envia esos campos como nulos', () => {
+    it('sin situacion en la matricula no remite y marca la celda', () => {
+      const fixture = abrirRemision();
+      const componente = fixture.componentInstance;
+      componente.evaluaciones['as-1'] = { faltas: '0', nota: '4.0', situacion: 'r0', cancelar: null };
+      componente.evaluaciones['as-2'] = { faltas: '0', nota: '4.0', situacion: null, cancelar: null };
+      componente.abrir('REMITIR_DECANO');
+      fixture.detectChanges();
+      expect(componente.dialogoVisible).toBeFalse();
+      expect(componente.errores['situacion-as-2']).toBe('Se debe seleccionar la situación en la matrícula.');
+      expect(fixture.nativeElement.querySelector('[data-fila="as-2"] [data-error-celda="situacion"]')?.textContent).toContain('situación en la matrícula');
+      expect(cancelaciones.remitirADecano).not.toHaveBeenCalled();
+    });
+
+    it('sin faltas ni nota remite igual y envia esos campos como nulos', () => {
       cancelaciones.remitirADecano.and.returnValue(of(detalle(EVALUADAS)));
       const componente = abrirRemision().componentInstance;
-      componente.evaluaciones['as-1'] = { faltas: '', nota: ' ', situacion: null, cancelar: null };
-      componente.evaluaciones['as-2'] = { faltas: '', nota: '', situacion: null, cancelar: null };
+      componente.evaluaciones['as-1'] = { faltas: '', nota: ' ', situacion: 'r0', cancelar: null };
+      componente.evaluaciones['as-2'] = { faltas: '', nota: '', situacion: 'r0', cancelar: null };
       componente.abrir('REMITIR_DECANO');
       expect(componente.dialogoVisible).toBeTrue();
       componente.confirmar();
       expect(componente.errores).toEqual({});
       expect(cancelaciones.remitirADecano.calls.mostRecent().args[1].evaluaciones[0]).toEqual({
-        asignaturaSolicitudUuid: 'as-1', numeroFaltas: null, nota: null, situacionMatriculaUuid: null, situacionCancelarUuid: null,
+        asignaturaSolicitudUuid: 'as-1', numeroFaltas: null, nota: null, situacionMatriculaUuid: 'r0', situacionCancelarUuid: null,
         observacionEvaluacion: null
       });
     });
@@ -436,6 +450,7 @@ describe('CancelacionAsignaturaProcesoComponent', () => {
       const fixture = crear(solicitud(['REMITIR_DECANO']), [soloCodigos('A1', 'Cálculo', 'as-1')]);
       const componente = fixture.componentInstance;
       componente.evaluaciones['as-1'] = { faltas: '0', nota: '5.5', situacion: 'r0', cancelar: null };
+      fixture.detectChanges();
       (fixture.nativeElement.querySelector('[data-accion="REMITIR_DECANO"] button') as HTMLButtonElement).click();
       fixture.detectChanges();
       expect(componente.dialogoVisible).toBeFalse();

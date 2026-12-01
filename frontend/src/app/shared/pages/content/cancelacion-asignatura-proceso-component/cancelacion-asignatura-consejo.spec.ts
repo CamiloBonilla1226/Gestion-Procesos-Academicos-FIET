@@ -58,6 +58,8 @@ describe('CancelacionAsignaturaProcesoComponent con el Consejo de Facultad', () 
     const catalogo = jasmine.createSpyObj<CatalogoAcademicoService>('CatalogoAcademicoService', ['getSituaciones', 'getTiposAnexoPorTipo']);
     catalogo.getSituaciones.and.returnValue(of([
       { uuidSituacionAcademica: 'r0', codigo: 'R1', nombre: 'Cursada por primera vez', ambito: 'MATRICULA' },
+      { uuidSituacionAcademica: 'r2', codigo: 'R2', nombre: '(R2) Cursada por segunda vez', ambito: 'MATRICULA' },
+      { uuidSituacionAcademica: 'r4', codigo: 'R4', nombre: '(R4) Cursada por cuarta vez', ambito: 'MATRICULA' },
       { uuidSituacionAcademica: 'r3', codigo: 'C1', nombre: 'No cursada', ambito: 'CANCELACION' }
     ]));
     TestBed.configureTestingModule({
@@ -114,6 +116,7 @@ describe('CancelacionAsignaturaProcesoComponent con el Consejo de Facultad', () 
     cancelaciones.remitirAConsejo.and.returnValue(of({ solicitud: solicitud([], 'EN_REVISION_CONSEJO'), motivoCancelacion: '', asignaturas: [] }));
     const fixture = crear(solicitud(['REMITIR_DECANO', 'REMITIR_CONSEJO'], 'RADICADA'), [asignatura('as-1', 'Cálculo II', null)]);
     const componente = fixture.componentInstance;
+    componente.evaluaciones['as-1'].situacion = 'r2';
     componente.abrir('REMITIR_CONSEJO');
     expect(componente.dialogoVisible).toBeTrue();
     expect(componente.tituloDialogo).toBe('Remitir la solicitud al Consejo de Facultad');
@@ -125,7 +128,7 @@ describe('CancelacionAsignaturaProcesoComponent con el Consejo de Facultad', () 
     expect(cancelaciones.remitirAConsejo).toHaveBeenCalledWith('s-1', {
       observacion: 'Caso para el Consejo',
       evaluaciones: [{
-        asignaturaSolicitudUuid: 'as-1', numeroFaltas: '2', nota: '3.1', situacionMatriculaUuid: null, situacionCancelarUuid: null,
+        asignaturaSolicitudUuid: 'as-1', numeroFaltas: '2', nota: '3.1', situacionMatriculaUuid: 'r2', situacionCancelarUuid: null,
         observacionEvaluacion: null
       }]
     });
@@ -142,6 +145,68 @@ describe('CancelacionAsignaturaProcesoComponent con el Consejo de Facultad', () 
     expect(componente.dialogoVisible).toBeFalse();
     expect(fixture.nativeElement.querySelector('[data-error="tabla"]').textContent).toContain('antes de remitir la solicitud.');
     expect(cancelaciones.remitirAConsejo).not.toHaveBeenCalled();
+  });
+
+  function deshabilitado(fixture: ComponentFixture<CancelacionAsignaturaProcesoComponent>, accion: string): boolean {
+    return fixture.nativeElement.querySelector(`[data-accion="${accion}"] button`).disabled;
+  }
+
+  function elegirSituacion(fixture: ComponentFixture<CancelacionAsignaturaProcesoComponent>, fila: string, valor: string): void {
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector(`[data-fila="${fila}"] [data-campo="situacion"]`);
+    select.value = valor;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  it('ofrece R4 entre las situaciones en la matricula', () => {
+    const fixture = crear(solicitud(['REMITIR_DECANO', 'REMITIR_CONSEJO'], 'RADICADA'), [asignatura('as-1', 'Cálculo II', null)]);
+    const opciones = Array.from(fixture.nativeElement.querySelectorAll('[data-campo="situacion"] option')).map((o: any) => o.textContent.trim());
+    expect(opciones).toContain('(R4) Cursada por cuarta vez');
+  });
+
+  it('sin situacion en todas las asignaturas no habilita ninguna remision y lo explica', () => {
+    const fixture = crear(solicitud(['RECHAZAR_FUNCIONARIO', 'REMITIR_DECANO', 'REMITIR_CONSEJO'], 'RADICADA'),
+      [asignatura('as-1', 'Cálculo II', null), asignatura('as-2', 'Física I', null)]);
+    elegirSituacion(fixture, 'as-1', 'r0');
+    expect(deshabilitado(fixture, 'REMITIR_DECANO')).toBeTrue();
+    expect(deshabilitado(fixture, 'REMITIR_CONSEJO')).toBeTrue();
+    expect(deshabilitado(fixture, 'RECHAZAR_FUNCIONARIO')).toBeFalse();
+    const aviso = fixture.nativeElement.querySelector('[data-aviso-ruta]');
+    expect(aviso.getAttribute('data-ruta')).toBe('sin-ruta');
+    expect(aviso.textContent).toContain('Se debe seleccionar la situación en la matrícula de cada asignatura');
+  });
+
+  it('con todas en primera vez solo habilita Remitir al Decano', () => {
+    const fixture = crear(solicitud(['REMITIR_DECANO', 'REMITIR_CONSEJO'], 'RADICADA'),
+      [asignatura('as-1', 'Cálculo II', null), asignatura('as-2', 'Física I', null)]);
+    elegirSituacion(fixture, 'as-1', 'r0');
+    elegirSituacion(fixture, 'as-2', 'r0');
+    expect(deshabilitado(fixture, 'REMITIR_DECANO')).toBeFalse();
+    expect(deshabilitado(fixture, 'REMITIR_CONSEJO')).toBeTrue();
+    expect(fixture.nativeElement.querySelector('[data-aviso-ruta]').textContent).toContain('se remite al Decano');
+    fixture.componentInstance.abrir('REMITIR_CONSEJO');
+    expect(fixture.componentInstance.dialogoVisible).toBeFalse();
+  });
+
+  it('con alguna en cuarta vez solo habilita Remitir al Consejo y nombra la asignatura', () => {
+    const fixture = crear(solicitud(['REMITIR_DECANO', 'REMITIR_CONSEJO'], 'RADICADA'),
+      [asignatura('as-1', 'Cálculo II', null), asignatura('as-2', 'Física I', null)]);
+    elegirSituacion(fixture, 'as-1', 'r0');
+    elegirSituacion(fixture, 'as-2', 'r4');
+    expect(deshabilitado(fixture, 'REMITIR_DECANO')).toBeTrue();
+    expect(deshabilitado(fixture, 'REMITIR_CONSEJO')).toBeFalse();
+    const aviso = fixture.nativeElement.querySelector('[data-aviso-ruta]');
+    expect(aviso.getAttribute('data-ruta')).toBe('CONSEJO');
+    expect(aviso.textContent).toContain('Física I');
+    expect(aviso.textContent).toContain('(R4) Cursada por cuarta vez');
+    fixture.componentInstance.abrir('REMITIR_DECANO');
+    expect(fixture.componentInstance.dialogoVisible).toBeFalse();
+    expect(cancelaciones.remitirADecano).not.toHaveBeenCalled();
+  });
+
+  it('el Decano no ve el aviso de la ruta', () => {
+    const fixture = crear(solicitud(['APROBAR_DECANO', 'RECHAZAR_DECANO'], 'EN_REVISION_DECANO'), [asignatura('as-1', 'Cálculo II', null)]);
+    expect(fixture.nativeElement.querySelector('[data-aviso-ruta]')).toBeNull();
   });
 
   it('con la decision del Consejo muestra sus datos, la columna del Consejo y pide las situaciones de las aprobadas', () => {
