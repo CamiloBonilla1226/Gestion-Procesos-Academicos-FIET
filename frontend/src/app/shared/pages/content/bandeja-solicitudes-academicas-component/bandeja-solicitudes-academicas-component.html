@@ -5,7 +5,7 @@
   </header>
 
   <div class="tarjeta-body">
-    @if (esFuncionario) {
+    @if (esFuncionario && avisaCorreosPendientes) {
     @defer (on immediate) {
     <app-aviso-correos-pendientes-component></app-aviso-correos-pendientes-component>
     }

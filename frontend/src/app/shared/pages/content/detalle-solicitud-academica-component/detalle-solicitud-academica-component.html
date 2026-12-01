@@ -18,7 +18,7 @@
 </div>
 } @else if (solicitud) {
 <div class="pila">
-  @if (esFuncionario) {
+  @if (esFuncionario && avisaCorreosPendientes) {
   @defer (on immediate) {
   <app-aviso-correos-pendientes-component [actualizar]="solicitud.etapaCodigo"></app-aviso-correos-pendientes-component>
   }

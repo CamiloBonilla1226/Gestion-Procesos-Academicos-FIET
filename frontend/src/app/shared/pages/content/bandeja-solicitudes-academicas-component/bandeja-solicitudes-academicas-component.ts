@@ -62,6 +62,8 @@ function textoResultado(aprobada: boolean): string {
 export class BandejaSolicitudesAcademicasComponent implements OnInit, OnChanges {
   @Input({ required: true }) rol!: RolEtiqueta;
   @Input() modo: ModoBandeja = 'solicitudes';
+  @Input() rutaBase: string | null = null;
+  @Input() avisaCorreosPendientes = true;
 
   @ViewChild('celdaRadicado', { static: true }) celdaRadicado!: TemplateRef<unknown>;
   @ViewChild('celdaEstado', { static: true }) celdaEstado!: TemplateRef<unknown>;
@@ -246,7 +248,7 @@ export class BandejaSolicitudesAcademicasComponent implements OnInit, OnChanges 
   }
 
   verSolicitud(fila: Record<string, string>): void {
-    const destino = [RUTAS_SOLICITUDES_POR_ROL[this.rol], fila['uuid']];
+    const destino = [this.rutaBase ?? RUTAS_SOLICITUDES_POR_ROL[this.rol], fila['uuid']];
     if (!fila['resultado']) {
       this.router.navigate(destino);
       return;

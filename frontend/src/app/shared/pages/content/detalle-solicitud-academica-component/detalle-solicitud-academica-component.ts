@@ -89,6 +89,8 @@ import { COMPONENTES_PROCESO, EntradasComponenteProceso } from './componentes-pr
 })
 export class DetalleSolicitudAcademicaComponent implements OnInit {
   @Input({ required: true }) rol!: RolEtiqueta;
+  @Input() rutaBase: string | null = null;
+  @Input() avisaCorreosPendientes = true;
 
   uuidSolicitud = '';
   solicitud: SolicitudAcademicaDetalleDTORespuesta | null = null;
@@ -123,6 +125,7 @@ export class DetalleSolicitudAcademicaComponent implements OnInit {
   }
 
   get rutaBandeja(): string {
+    if (this.rutaBase) return this.rutaBase;
     const respondida = !!this.solicitud && ETAPAS_FINALES.includes(this.solicitud.etapaCodigo);
     if (this.rol === ROLES_ETIQUETA.FUNCIONARIO && respondida) return RUTA_RESPUESTAS_FUNCIONARIO;
     return RUTAS_SOLICITUDES_POR_ROL[this.rol];
