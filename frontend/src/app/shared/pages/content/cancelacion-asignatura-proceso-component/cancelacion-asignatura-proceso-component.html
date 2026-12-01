@@ -210,10 +210,18 @@
     </header>
     <div class="tarjeta-body d-flex flex-column gap-2">
       <p class="nota-gris mb-0" data-nota-formato-decano>
-        Se debe descargar el formato de la solicitud desde "Soporte adjunto", obtener la firma del Decano y seleccionarlo
+        Se debe descargar el formato de la solicitud con la decisión, obtener la firma del Decano y seleccionarlo
         escaneado en un solo PDF de máximo 10 MB. El archivo se guarda al enviar la respuesta, reemplaza al formato anterior y
         es el que reciben el estudiante y DARCA.
       </p>
+      <div class="d-flex flex-wrap gap-2" data-formato-para-firma>
+        <app-simple-button-component data-accion="VER_FORMATO_DECANO" label="Ver formato para firma" width="auto" height="34px"
+          color="#2A3A86" [contorno]="true" [disabled]="procesandoFormatoParaFirma !== null" (clicked)="formatoParaFirma('ver')">
+        </app-simple-button-component>
+        <app-simple-button-component data-accion="DESCARGAR_FORMATO_DECANO" label="Descargar formato para firma" width="auto" height="34px"
+          color="#2A3A86" [disabled]="procesandoFormatoParaFirma !== null" (clicked)="formatoParaFirma('descargar')">
+        </app-simple-button-component>
+      </div>
       @if (solicitud.formatoFirmadoDecanoUuid || formatoDecanoSubido) {
       <p class="nota-gris mb-0" data-formato-decano-cargado>Ya se guardó el formato firmado por el Decano. Si se selecciona otro, lo reemplaza al enviar la respuesta.</p>
       } @else if (!archivoFormatoDecano) {

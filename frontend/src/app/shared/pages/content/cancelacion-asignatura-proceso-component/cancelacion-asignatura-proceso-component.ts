@@ -6,6 +6,7 @@ import { ActivatedRoute } from '@angular/router';
 import { EMPTY, Observable, finalize, map, of, switchMap, tap, throwError } from 'rxjs';
 import { GenericDialogFormComponent } from '../../../generic-dialog-form-component/generic-dialog-form-component';
 import { SimpleButtonComponent } from '../../../buttons/simple-button-component/simple-button-component';
+import { abrirVentana, guardarArchivo, mostrarArchivo } from '../../../../core/utils/descargas';
 import { InputTextTareaComponent } from '../../../inputs/input-text-tarea-component/input-text-tarea-component';
 import { InputSelectComponent } from '../../../inputs/input-select-component/input-select-component';
 import { InputAnexoUploadComponent } from '../../../inputs/input-anexo-upload-component/input-anexo-upload-component';
@@ -278,6 +279,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   archivoFormatoDecano: File | null = null;
   errorFormatoDecano = '';
   formatoDecanoSubido = false;
+  procesandoFormatoParaFirma: 'ver' | 'descargar' | null = null;
   evaluaciones: Record<string, EvaluacionEnEdicion> = {};
   decisiones: Record<string, boolean | null> = {};
   ajustes: Record<string, AjusteEnEdicion> = {};
@@ -899,6 +901,23 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
         error: err => {
           this.accionActiva = null;
           this.errorHandlerService.handleError(err, 'Error', 'No se pudieron cargar las situaciones académicas');
+        }
+      });
+  }
+
+  formatoParaFirma(accion: 'ver' | 'descargar'): void {
+    if (this.procesandoFormatoParaFirma) return;
+    const ventana = accion === 'ver' ? abrirVentana() : null;
+    const nombre = `Formato-${this.solicitud.radicado}.pdf`;
+    this.procesandoFormatoParaFirma = accion;
+    this.solicitudAcademicaService
+      .descargarFormatoCompuesto(this.uuidSolicitud)
+      .pipe(finalize(() => (this.procesandoFormatoParaFirma = null)))
+      .subscribe({
+        next: blob => (accion === 'ver' ? mostrarArchivo(ventana, blob, nombre) : guardarArchivo(blob, nombre)),
+        error: err => {
+          ventana?.close();
+          this.errorHandlerService.handleError(err, 'Error', 'No fue posible obtener el formato para la firma del Decano');
         }
       });
   }
