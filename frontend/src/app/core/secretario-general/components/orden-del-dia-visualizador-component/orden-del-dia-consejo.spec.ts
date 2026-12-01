@@ -64,4 +64,42 @@ describe('OrdenDelDiaVisualizadorComponent con la solicitud del Consejo', () => 
     expect(fixture.componentInstance.respuestaFormDialogVisible).toBeFalse();
     expect(fixture.componentInstance.decisionConsejoVisible).toBeFalse();
   });
+
+  function espejo(ordenDelDia: { uuidOrdenDelDia: string; nombre: string; fecha: string; numeroActa: string } | null) {
+    return {
+      uuidSolicitud: 'esp-1', uuidSolicitudAcademica: 'sol-1', radicado: '2026-CA-0011', etapaCodigo: 'EN_REVISION_CONSEJO',
+      nombresEstudiante: 'Ana', apellidosEstudiante: 'Gómez', codigoEstudiantil: null, motivo: null, ordenDelDia,
+      asignaturas: [], respuesta: null, encargado: null
+    };
+  }
+
+  it('al elegir una solicitud del Consejo pendiente ofrece devolverla al Funcionario Academico', () => {
+    const componente = fixture.componentInstance;
+    componente.visible = true;
+    componente.solicitudesDisponiblesOpciones = [{ label: 'Cancelación', value: 'esp-1' }, { label: 'Otra', value: 'otra' }];
+    componente.onSolicitudSeleccionada('esp-1');
+    http.expectOne(`${CONSEJO}/esp-1`).flush(espejo(null));
+    fixture.detectChanges();
+    const aviso = fixture.nativeElement.ownerDocument.querySelector('[data-remision-pendiente]');
+    expect(aviso?.textContent).toContain('2026-CA-0011');
+    expect(aviso?.textContent).toContain('Devolver al Funcionario Académico');
+    expect(componente.puedeDevolverSeleccionada).toBeTrue();
+    componente.alDevolverConsejo();
+    fixture.detectChanges();
+    expect(componente.solicitudesDisponiblesOpciones.map(opcion => opcion.value)).toEqual(['otra']);
+    expect(componente.remisionPendiente).toBeNull();
+    expect(fixture.nativeElement.ownerDocument.querySelector('[data-remision-pendiente]')).toBeNull();
+  });
+
+  it('no ofrece devolver una solicitud de Julian ni una espejo que ya esta en una orden del dia', () => {
+    const componente = fixture.componentInstance;
+    componente.onSolicitudSeleccionada('esp-1');
+    http.expectOne(`${CONSEJO}/esp-1`).flush(espejo({ uuidOrdenDelDia: 'od-1', nombre: 'Sesión', fecha: '2026-11-28', numeroActa: '12' }));
+    expect(componente.puedeDevolverSeleccionada).toBeFalse();
+    componente.onSolicitudSeleccionada('sol-j');
+    http.expectOne(`${CONSEJO}/sol-j`).flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+    expect(componente.puedeDevolverSeleccionada).toBeFalse();
+    expect(fixture.nativeElement.ownerDocument.querySelector('[data-remision-pendiente]')).toBeNull();
+  });
 });

@@ -250,4 +250,26 @@ describe('CancelacionAsignaturaProcesoComponent con el Consejo de Facultad', () 
     expect(encabezados(fixture)).toContain('Decisión del Decano');
     expect(fixture.nativeElement.querySelector('[data-ayuda-ajustes]')?.textContent).toContain('aprobada por el Decano');
   });
+
+  it('devuelta por el Secretario General muestra el aviso con quien, cuando y el motivo', () => {
+    const datos = solicitud(['RECHAZAR_FUNCIONARIO', 'REMITIR_CONSEJO'], 'RADICADA');
+    cancelaciones.getDetalle.and.returnValue(of({
+      solicitud: datos, motivoCancelacion: 'Cruce laboral', asignaturas: [asignatura('as-1', 'Cálculo II', null)], consejo: null,
+      devolucionConsejo: { motivo: 'Falta el soporte del motivo', fecha: '2026-11-28T09:15:00', nombresUsuario: 'Marta', apellidosUsuario: 'Ruiz' }
+    }));
+    const fixture = TestBed.createComponent(CancelacionAsignaturaProcesoComponent);
+    fixture.componentRef.setInput('uuidSolicitud', 's-1');
+    fixture.componentRef.setInput('solicitud', datos);
+    fixture.componentRef.setInput('rol', 'FUNCIONARIO');
+    fixture.componentRef.setInput('recargar', recargar);
+    fixture.detectChanges();
+    const aviso = fixture.nativeElement.querySelector('[data-aviso-devolucion]');
+    expect(aviso?.textContent).toContain('Marta Ruiz, Secretario General, devolvió la solicitud el 28/11/2026 09:15');
+    expect(aviso?.querySelector('[data-devolucion="motivo"]')?.textContent).toContain('Falta el soporte del motivo');
+  });
+
+  it('sin devolucion no hay aviso', () => {
+    const fixture = crear(solicitud(['RECHAZAR_FUNCIONARIO', 'REMITIR_DECANO'], 'RADICADA'), [asignatura('as-1', 'Cálculo II', null)]);
+    expect(fixture.nativeElement.querySelector('[data-aviso-devolucion]')).toBeNull();
+  });
 });
