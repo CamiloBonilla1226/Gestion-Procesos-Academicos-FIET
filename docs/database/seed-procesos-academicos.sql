@@ -31,7 +31,9 @@ INSERT IGNORE INTO ETAPA_SOLICITUD_ACADEMICA (uuidEtapa, codigo, TipoSolicitudAc
 ('b3034d80-46ee-4fad-8364-0c45fbd0afee', 'PENDIENTE_FIRMA_ESTUDIANTE', NULL),
 ('5ce8cbcf-59de-40f0-90d2-345ff0f69419', 'EN_REVISION_CONSEJO', '7b3d4347-3525-4ab7-a2b4-723b1ced80c8'),
 ('88d34d62-6ba0-4815-b3c2-5e5a516b5ad4', 'APROBADA_POR_CONSEJO', '7b3d4347-3525-4ab7-a2b4-723b1ced80c8'),
-('386500e7-2fc6-44bb-b76d-9a5e24a3a1ae', 'NO_APROBADA_POR_CONSEJO', '7b3d4347-3525-4ab7-a2b4-723b1ced80c8');
+('386500e7-2fc6-44bb-b76d-9a5e24a3a1ae', 'NO_APROBADA_POR_CONSEJO', '7b3d4347-3525-4ab7-a2b4-723b1ced80c8'),
+('b43c7bf6-06ad-4a43-b340-3064e10c0010', 'RESOLUCION_PROYECTADA_APROBADA', '7b3d4347-3525-4ab7-a2b4-723b1ced80c8'),
+('9bb43b93-a1fd-4f54-9b60-9b7943948f8c', 'RESOLUCION_PROYECTADA_NO_APROBADA', '7b3d4347-3525-4ab7-a2b4-723b1ced80c8');
 
 INSERT IGNORE INTO ETAPA_ETIQUETA_ROL (Etapa_uuid, rol, etiqueta) VALUES
 ('653e4772-562b-4d3c-becf-85f19a6dbdc9', 'ESTUDIANTE', 'En trámite'),
@@ -62,11 +64,17 @@ INSERT IGNORE INTO ETAPA_ETIQUETA_ROL (Etapa_uuid, rol, etiqueta) VALUES
 ('5ce8cbcf-59de-40f0-90d2-345ff0f69419', 'FUNCIONARIO', 'En Consejo'),
 ('5ce8cbcf-59de-40f0-90d2-345ff0f69419', 'DECANO', 'En Consejo'),
 ('88d34d62-6ba0-4815-b3c2-5e5a516b5ad4', 'ESTUDIANTE', 'En trámite'),
-('88d34d62-6ba0-4815-b3c2-5e5a516b5ad4', 'FUNCIONARIO', 'Pendiente Notificar'),
+('88d34d62-6ba0-4815-b3c2-5e5a516b5ad4', 'FUNCIONARIO', 'Pendiente Resolución'),
 ('88d34d62-6ba0-4815-b3c2-5e5a516b5ad4', 'DECANO', 'Respondida'),
 ('386500e7-2fc6-44bb-b76d-9a5e24a3a1ae', 'ESTUDIANTE', 'En trámite'),
-('386500e7-2fc6-44bb-b76d-9a5e24a3a1ae', 'FUNCIONARIO', 'Pendiente Notificar'),
-('386500e7-2fc6-44bb-b76d-9a5e24a3a1ae', 'DECANO', 'Respondida');
+('386500e7-2fc6-44bb-b76d-9a5e24a3a1ae', 'FUNCIONARIO', 'Pendiente Resolución'),
+('386500e7-2fc6-44bb-b76d-9a5e24a3a1ae', 'DECANO', 'Respondida'),
+('b43c7bf6-06ad-4a43-b340-3064e10c0010', 'ESTUDIANTE', 'En trámite'),
+('b43c7bf6-06ad-4a43-b340-3064e10c0010', 'FUNCIONARIO', 'Pendiente Notificar'),
+('b43c7bf6-06ad-4a43-b340-3064e10c0010', 'DECANO', 'Respondida'),
+('9bb43b93-a1fd-4f54-9b60-9b7943948f8c', 'ESTUDIANTE', 'En trámite'),
+('9bb43b93-a1fd-4f54-9b60-9b7943948f8c', 'FUNCIONARIO', 'Pendiente Notificar'),
+('9bb43b93-a1fd-4f54-9b60-9b7943948f8c', 'DECANO', 'Respondida');
 
 INSERT IGNORE INTO TIPO_ANEXO_ACADEMICO (uuidTipoAnexoAcademico, TipoSolicitudAcademica_uuid, nombre, formatosPermitidos, obligatorio) VALUES
 ('0870fd29-220d-4226-92b1-590804ac0974', '3b6dccc9-ff78-48ef-8e66-05fb9932e302', 'Paz y salvo - División de Bibliotecas', 'pdf', 1),
@@ -89,7 +97,8 @@ INSERT IGNORE INTO TIPO_ANEXO_ACADEMICO (uuidTipoAnexoAcademico, TipoSolicitudAc
 ('a9a4dd9e-c0df-441d-9562-c5fda346aa54', '459cde47-f3a3-4a74-9b44-1063a516326c', 'Formato firmado por el estudiante', 'pdf', 0),
 ('af35a439-4bdd-4b7a-8b14-409860ae5729', '3b6dccc9-ff78-48ef-8e66-05fb9932e302', 'Formato firmado por el Decano', 'pdf', 0),
 ('4e424980-063a-4b23-bf0f-e29b3ee30bec', '7b3d4347-3525-4ab7-a2b4-723b1ced80c8', 'Formato firmado por el Decano', 'pdf', 0),
-('b90e833c-562e-462f-a1aa-6909f605ac6d', '459cde47-f3a3-4a74-9b44-1063a516326c', 'Formato firmado por el Decano', 'pdf', 0);
+('b90e833c-562e-462f-a1aa-6909f605ac6d', '459cde47-f3a3-4a74-9b44-1063a516326c', 'Formato firmado por el Decano', 'pdf', 0),
+('1a86d60c-b3aa-4539-80ea-1700e1893fcf', '7b3d4347-3525-4ab7-a2b4-723b1ced80c8', 'Resolución proyectada', 'pdf', 0);
 
 INSERT IGNORE INTO SITUACION_ACADEMICA_ASIGNATURA (uuidSituacionAcademica, codigo, nombre, ambito) VALUES
 ('6eec86b1-53da-4c65-baa9-96bf67669c13', 'R0', 'No cursada', NULL),
@@ -119,3 +128,4 @@ UPDATE SITUACION_ACADEMICA_ASIGNATURA SET nombre = '(R3) Cursada por tercera vez
 UPDATE SITUACION_ACADEMICA_ASIGNATURA SET nombre = 'No cursada' WHERE uuidSituacionAcademica = '73e1a062-b426-4f52-9cd9-e884f9f65df3';
 UPDATE SITUACION_ACADEMICA_ASIGNATURA SET nombre = 'Como perdida' WHERE uuidSituacionAcademica = 'a36ac5d2-2c4f-4a23-a212-e1cb2e54fc1b';
 UPDATE TIPO_ANEXO_ACADEMICO SET obligatorio = 0, vigente = 0 WHERE uuidTipoAnexoAcademico IN ('ee145c67-0f6e-4971-84b7-42679747ed49', '3cba6336-4de6-492b-838d-602f28a9efbe');
+UPDATE ETAPA_ETIQUETA_ROL SET etiqueta = 'Pendiente Resolución' WHERE rol = 'FUNCIONARIO' AND Etapa_uuid IN ('88d34d62-6ba0-4815-b3c2-5e5a516b5ad4', '386500e7-2fc6-44bb-b76d-9a5e24a3a1ae');
