@@ -49,7 +49,8 @@ import {
   ETAPAS_APROBADAS_CON_DECISION,
   ETAPAS_CON_DECISION,
   ETAPAS_CONSEJO,
-  ETAPAS_NO_APROBADAS_CON_DECISION
+  ETAPAS_NO_APROBADAS_CON_DECISION,
+  ETAPAS_RESOLUCION_PROYECTADA
 } from '../../../../core/constantes/etapas-decision';
 import { NOTA_SIMCA } from '../../../../core/constantes/textos-cancelacion-matricula';
 import { CeldaEncabezado, agruparEncabezados } from '../../../../core/utils/encabezado-agrupado';
@@ -79,6 +80,9 @@ import { AMBITOS_SITUACION, OpcionSituacion, opcionesDeSituacion, textoSituacion
 import { ETIQUETA_ENVIAR_DECISION, accionDeDecisiones, decisionCompleta, esAccionDecisionDecano } from '../../../../core/utils/decision-decano';
 import { RUTAS_REMISION, RutaRemision, SITUACION_RUTA_DECANO, rutaDeRemision } from '../../../../core/utils/ruta-remision';
 import { formatearFechaHora } from '../../../../core/utils/formato';
+import { AnexoAcademicoDTORespuesta } from '../../../../core/models/SolicitudAcademica/DTOResponse/AnexoAcademicoDTORespuesta';
+
+const TIPO_RESOLUCION_PROYECTADA = 'resolución proyectada';
 
 interface EvaluacionEnEdicion {
   faltas: string;
@@ -296,6 +300,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   errorFormatoDecano = '';
   formatoDecanoSubido = false;
   procesandoFormatoParaFirma: 'ver' | 'descargar' | null = null;
+  procesandoProyectada: 'ver' | 'descargar' | null = null;
   evaluaciones: Record<string, EvaluacionEnEdicion> = {};
   decisiones: Record<string, boolean | null> = {};
   ajustes: Record<string, AjusteEnEdicion> = {};
@@ -423,7 +428,8 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   }
 
   get decididaPorConsejo(): boolean {
-    return ETAPAS_CONSEJO.includes(this.solicitud?.etapaCodigo ?? '') || !!this.detalle?.consejo;
+    const etapa = this.solicitud?.etapaCodigo ?? '';
+    return ETAPAS_CONSEJO.includes(etapa) || ETAPAS_RESOLUCION_PROYECTADA.includes(etapa) || !!this.detalle?.consejo;
   }
 
   get autoridadDecision(): string {
@@ -579,7 +585,38 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   }
 
   get muestraResoluciones(): boolean {
-    return this.esFuncionario && ETAPAS_CON_DECISION.includes(this.solicitud?.etapaCodigo ?? '');
+    const etapa = this.solicitud?.etapaCodigo ?? '';
+    return this.esFuncionario && ETAPAS_CON_DECISION.includes(etapa) && !ETAPAS_RESOLUCION_PROYECTADA.includes(etapa);
+  }
+
+  get resolucionProyectada(): AnexoAcademicoDTORespuesta | null {
+    if (!this.esFuncionario) return null;
+    return (this.solicitud?.anexos ?? []).find(anexo => (anexo.tipoAnexo ?? '').trim().toLowerCase() === TIPO_RESOLUCION_PROYECTADA) ?? null;
+  }
+
+  get enResolucionProyectada(): boolean {
+    return ETAPAS_RESOLUCION_PROYECTADA.includes(this.solicitud?.etapaCodigo ?? '');
+  }
+
+  get fechaResolucionProyectada(): string {
+    return formatearFechaHora(this.resolucionProyectada?.fechaSubida);
+  }
+
+  resolucionProyectadaEn(accion: 'ver' | 'descargar'): void {
+    const anexo = this.resolucionProyectada;
+    if (!anexo || this.procesandoProyectada) return;
+    const ventana = accion === 'ver' ? abrirVentana() : null;
+    this.procesandoProyectada = accion;
+    this.solicitudAcademicaService
+      .descargarAnexo(this.uuidSolicitud, anexo.uuidAnexoAcademico)
+      .pipe(finalize(() => (this.procesandoProyectada = null)))
+      .subscribe({
+        next: blob => (accion === 'ver' ? mostrarArchivo(ventana, blob, anexo.nombreArchivo) : guardarArchivo(blob, anexo.nombreArchivo)),
+        error: err => {
+          ventana?.close();
+          this.errorHandlerService.handleError(err, 'Error', 'No fue posible obtener la Resolución proyectada');
+        }
+      });
   }
 
   cambiarAjuste(uuid: string, campo: keyof AjusteEnEdicion, valor: string): void {

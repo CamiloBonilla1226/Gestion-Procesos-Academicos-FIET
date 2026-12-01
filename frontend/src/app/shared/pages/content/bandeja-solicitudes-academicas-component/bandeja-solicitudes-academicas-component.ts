@@ -64,6 +64,7 @@ export class BandejaSolicitudesAcademicasComponent implements OnInit, OnChanges 
   @Input() modo: ModoBandeja = 'solicitudes';
   @Input() rutaBase: string | null = null;
   @Input() avisaCorreosPendientes = true;
+  @Input() deSecretaria = false;
 
   @ViewChild('celdaRadicado', { static: true }) celdaRadicado!: TemplateRef<unknown>;
   @ViewChild('celdaEstado', { static: true }) celdaEstado!: TemplateRef<unknown>;
@@ -171,7 +172,7 @@ export class BandejaSolicitudesAcademicasComponent implements OnInit, OnChanges 
   }
 
   private delModo(solicitudes: SolicitudAcademicaResumenDTORespuesta[]): FilaBandeja[] {
-    if (this.rol !== ROLES_ETIQUETA.FUNCIONARIO) return solicitudes;
+    if (this.rol !== ROLES_ETIQUETA.FUNCIONARIO || this.deSecretaria) return solicitudes;
     const esFinal = (solicitud: SolicitudAcademicaResumenDTORespuesta) => ETAPAS_FINALES.includes(solicitud.etapaCodigo);
     if (!this.esRespuestas) return solicitudes.filter(solicitud => !esFinal(solicitud));
     return solicitudes.filter(esFinal).flatMap(solicitud => this.filasDeRespuesta(solicitud));
@@ -297,6 +298,7 @@ export class BandejaSolicitudesAcademicasComponent implements OnInit, OnChanges 
   }
 
   private bandejaDelRol(): Observable<SolicitudAcademicaResumenDTORespuesta[]> {
+    if (this.deSecretaria) return this.solicitudAcademicaService.getSolicitudesSecretaria();
     switch (this.rol) {
       case ROLES_ETIQUETA.ESTUDIANTE:
         return this.solicitudAcademicaService.getSolicitudesEstudiante();

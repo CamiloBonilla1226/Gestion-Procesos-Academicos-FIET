@@ -13,6 +13,7 @@ const ROL_ENCARGADO: Record<string, string> = {
 export const OPCION_SIN_PROCESO = { label: 'Ninguno', value: '' };
 
 export const RUTA_TRAMITE_CONSEJO_FUNCIONARIO = '/funcionario/cancelaciones-consejo';
+export const RUTA_TRAMITE_CONSEJO_SECRETARIA = '/sec-fiet/cancelaciones-consejo';
 
 export function rutaTramiteConsejo(uuidSolicitudAcademica: string): string {
   return `${RUTA_TRAMITE_CONSEJO_FUNCIONARIO}/${uuidSolicitudAcademica}`;

@@ -114,6 +114,18 @@ export const routes: Routes = [
         loadComponent: () => import('./core/secretariaFiet/pages/secretaria-fiet-respuestas-component/secretaria-fiet-respuestas-component') .then(m => m.SecretariaFietRespuestasComponent)
     },
     {
+        path: 'sec-fiet/cancelaciones-consejo',
+        canActivate: [AuthGuard, RoleGuard],
+        data: { roles: ['Secretaria Decanatura FIET'] },
+        loadComponent: () => import('./core/secretariaFiet/pages/secretaria-fiet-cancelaciones-consejo-component/secretaria-fiet-cancelaciones-consejo-component').then(m => m.SecretariaFietCancelacionesConsejoComponent)
+    },
+    {
+        path: 'sec-fiet/cancelaciones-consejo/:uuid',
+        canActivate: [AuthGuard, RoleGuard],
+        data: { roles: ['Secretaria Decanatura FIET'] },
+        loadComponent: () => import('./core/secretariaFiet/pages/secretaria-fiet-cancelacion-consejo-detalle-component/secretaria-fiet-cancelacion-consejo-detalle-component').then(m => m.SecretariaFietCancelacionConsejoDetalleComponent)
+    },
+    {
         path: 'usuario-fiet/solicitudes',
         canActivate: [AuthGuard, RoleGuard],
         data: { roles: ['Coordinador Pregrado', 'Coordinador Posgrados', 'Jefe de Departamento', 'Decano', 'Docente']},

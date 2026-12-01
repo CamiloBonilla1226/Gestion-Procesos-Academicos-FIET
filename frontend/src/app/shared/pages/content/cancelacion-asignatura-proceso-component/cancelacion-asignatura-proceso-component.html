@@ -210,6 +210,32 @@
   }
   }
 
+  @if (detalle && resolucionProyectada) {
+  <section class="tarjeta" data-tarjeta-proyectada>
+    <header class="tarjeta-head">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>
+      <h3>Resolución proyectada</h3>
+    </header>
+    <div class="tarjeta-body d-flex flex-column gap-2">
+      <p class="nota-gris mb-0" data-nota-proyectada>
+        El encargado del trámite la remitió el {{ fechaResolucionProyectada }} después de la decisión del Consejo.
+        @if (enResolucionProyectada) {
+        Se imprime para la firma del Decano junto con el formato de la solicitud; la Resolución firmada y escaneada se adjunta al
+        enviar la respuesta.
+        }
+      </p>
+      <div class="d-flex flex-wrap gap-2" data-acciones-proyectada>
+        <app-simple-button-component data-accion="VER_PROYECTADA" label="Ver Resolución proyectada" width="auto" height="34px"
+          color="#2A3A86" [contorno]="true" [disabled]="procesandoProyectada !== null" (clicked)="resolucionProyectadaEn('ver')">
+        </app-simple-button-component>
+        <app-simple-button-component data-accion="DESCARGAR_PROYECTADA" label="Descargar Resolución proyectada" width="auto"
+          height="34px" color="#2A3A86" [disabled]="procesandoProyectada !== null" (clicked)="resolucionProyectadaEn('descargar')">
+        </app-simple-button-component>
+      </div>
+    </div>
+  </section>
+  }
+
   @if (detalle && pideFormatoDecano) {
   <section class="tarjeta" data-tarjeta-formato-decano>
     <header class="tarjeta-head">

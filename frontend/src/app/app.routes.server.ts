@@ -18,6 +18,10 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client
   },
   {
+    path: 'sec-fiet/cancelaciones-consejo/:uuid',
+    renderMode: RenderMode.Client
+  },
+  {
     path: 'docente/notificaciones/:uuid',
     renderMode: RenderMode.Client
   },

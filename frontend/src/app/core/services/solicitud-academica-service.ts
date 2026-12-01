@@ -50,6 +50,10 @@ export class SolicitudAcademicaService {
     return this.http.get<SolicitudAcademicaResumenDTORespuesta[]>(`${this.url}/decano`);
   }
 
+  getSolicitudesSecretaria(): Observable<SolicitudAcademicaResumenDTORespuesta[]> {
+    return this.http.get<SolicitudAcademicaResumenDTORespuesta[]>(`${this.url}/secretaria`);
+  }
+
   getSolicitud(uuidSolicitud: string): Observable<SolicitudAcademicaDetalleDTORespuesta> {
     return this.http.get<SolicitudAcademicaDetalleDTORespuesta>(`${this.url}/${uuidSolicitud}`);
   }
