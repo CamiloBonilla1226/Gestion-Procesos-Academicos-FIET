@@ -77,6 +77,7 @@ import {
 } from '../../../../core/utils/validaciones-academicas';
 import { AMBITOS_SITUACION, OpcionSituacion, opcionesDeSituacion, textoSituacion } from '../../../../core/utils/situaciones-academicas';
 import { ETIQUETA_ENVIAR_DECISION, accionDeDecisiones, decisionCompleta, esAccionDecisionDecano } from '../../../../core/utils/decision-decano';
+import { RUTAS_REMISION, RutaRemision, SITUACION_RUTA_DECANO, rutaDeRemision } from '../../../../core/utils/ruta-remision';
 
 interface EvaluacionEnEdicion {
   faltas: string;
@@ -111,6 +112,11 @@ const ACCIONES_DEL_PROCESO: AccionAcademica[] = [
 ];
 
 const ACCIONES_REMISION: AccionAcademica[] = [ACCIONES_ACADEMICAS.REMITIR_DECANO, ACCIONES_ACADEMICAS.REMITIR_CONSEJO];
+
+const RUTA_DE_ACCION: Partial<Record<AccionAcademica, RutaRemision>> = {
+  [ACCIONES_ACADEMICAS.REMITIR_DECANO]: RUTAS_REMISION.DECANO,
+  [ACCIONES_ACADEMICAS.REMITIR_CONSEJO]: RUTAS_REMISION.CONSEJO
+};
 
 const ETIQUETAS_BOTON: Partial<Record<AccionAcademica, string>> = {
   [ACCIONES_ACADEMICAS.RECHAZAR_FUNCIONARIO]: 'No aprobar solicitud',
@@ -268,6 +274,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
 
   opcionesSituacion: OpcionSituacion[] = [];
   opcionesSituacionCancelar: OpcionSituacion[] = [];
+  situacionesMatricula: Record<string, { codigo: string; nombre: string }> = {};
   cargandoSituaciones = false;
 
   accionActiva: AccionAcademica | null = null;
@@ -450,8 +457,34 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
     return this.asignaturasConAjuste.filter(a => !this.ajusteCompleto(this.ajustes[a.uuidAsignaturaSolicitud])).length;
   }
 
+  get rutaRemision(): RutaRemision | null {
+    return rutaDeRemision(this.asignaturas.map(a => this.situacionMatriculaDe(a.uuidAsignaturaSolicitud)?.codigo));
+  }
+
+  get avisoRuta(): string {
+    const ruta = this.rutaRemision;
+    if (ruta === RUTAS_REMISION.DECANO) return 'Todas las asignaturas están en "Cursada por primera vez": la solicitud se remite al Decano.';
+    if (ruta === RUTAS_REMISION.CONSEJO) {
+      const repetida = this.asignaturas.find(a => this.situacionMatriculaDe(a.uuidAsignaturaSolicitud)?.codigo !== SITUACION_RUTA_DECANO);
+      const situacion = repetida ? this.situacionMatriculaDe(repetida.uuidAsignaturaSolicitud)?.nombre : '';
+      return `La asignatura ${repetida?.nombreAsignatura ?? ''} está en "${situacion}": la solicitud se remite al Consejo de Facultad.`;
+    }
+    return 'Se debe seleccionar la situación en la matrícula de cada asignatura: si todas están en "Cursada por primera vez" la solicitud se remite al Decano; si alguna fue recursada o cursada por segunda, tercera o cuarta vez, al Consejo de Facultad.';
+  }
+
+  private situacionMatriculaDe(uuid: string): { codigo: string; nombre: string } | null {
+    const elegida = this.evaluaciones[uuid]?.situacion;
+    return elegida ? this.situacionesMatricula[elegida] ?? null : null;
+  }
+
+  private rutaPermitida(accion: AccionAcademica): boolean {
+    const ruta = RUTA_DE_ACCION[accion];
+    return !ruta || ruta === this.rutaRemision;
+  }
+
   botonDeshabilitado(accion: AccionAcademica): boolean {
     if (!this.detalle || this.cargandoSituaciones || this.cargandoPlantilla) return true;
+    if (!this.rutaPermitida(accion)) return true;
     if (this.faltaFormatoDecano(accion)) return true;
     return accion === ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA && this.ajustable && this.asignaturasSinSituaciones > 0;
   }
@@ -606,6 +639,10 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
     this.errores = errores;
     if (Object.keys(errores).length > 0) {
       this.faltanDatosTabla = true;
+      this.accionActiva = null;
+      return;
+    }
+    if (!this.rutaPermitida(this.accionActiva!)) {
       this.accionActiva = null;
       return;
     }
@@ -871,6 +908,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
       const errorNota = errorDeNotaAsignatura(evaluacion?.nota);
       if (errorFaltas) errores[`faltas-${uuid}`] = errorFaltas;
       if (errorNota) errores[`nota-${uuid}`] = errorNota;
+      if (!evaluacion?.situacion) errores[`situacion-${uuid}`] = 'Se debe seleccionar la situación en la matrícula.';
     }
   }
 
@@ -887,6 +925,9 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
         next: situaciones => {
           this.opcionesSituacion = opcionesDeSituacion(situaciones, AMBITOS_SITUACION.MATRICULA);
           this.opcionesSituacionCancelar = opcionesDeSituacion(situaciones, AMBITOS_SITUACION.CANCELACION);
+          this.situacionesMatricula = Object.fromEntries((situaciones ?? [])
+            .filter(s => s.ambito === AMBITOS_SITUACION.MATRICULA)
+            .map(s => [s.uuidSituacionAcademica, { codigo: s.codigo, nombre: s.nombre }]));
           if (this.opcionesSituacion.length === 0 || this.opcionesSituacionCancelar.length === 0) {
             this.accionActiva = null;
             this.errorHandlerService.handleError(

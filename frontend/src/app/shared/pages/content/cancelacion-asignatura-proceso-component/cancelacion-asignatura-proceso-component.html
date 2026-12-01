@@ -250,6 +250,9 @@
   }
   }
 
+  @if (editable && detalle && !cargandoSituaciones) {
+  <p class="nota-aviso" data-aviso-ruta [attr.data-ruta]="rutaRemision ?? 'sin-ruta'">{{ avisoRuta }}</p>
+  }
   @if (accionesVisibles.length > 0) {
   <section class="tarjeta tarjeta-acciones" data-acciones>
     @if (decide) {
