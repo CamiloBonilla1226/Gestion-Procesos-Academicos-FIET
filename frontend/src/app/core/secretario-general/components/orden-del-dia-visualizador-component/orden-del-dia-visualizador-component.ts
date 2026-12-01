@@ -22,6 +22,10 @@ import { InputTextComponent } from '../../../../shared/inputs/input-text-compone
 import { InputTextTareaComponent } from '../../../../shared/inputs/input-text-tarea-component/input-text-tarea-component';
 import { RespuestasService } from '../../../services/respuesta-service';
 import { GenericDialogFormComponent } from '../../../../shared/generic-dialog-form-component/generic-dialog-form-component';
+import { inject } from '@angular/core';
+import { DecisionConsejoComponent } from '../../../../shared/others/decision-consejo-component/decision-consejo-component';
+import { CancelacionAsignaturaService } from '../../../services/cancelacion-asignatura-service';
+import { RemisionConsejoDTORespuesta } from '../../../models/CancelacionAsignatura/DTOResponse/RemisionConsejoDTORespuesta';
 
 /**
  * Componente visualizador del Orden del Día.
@@ -45,11 +49,17 @@ import { GenericDialogFormComponent } from '../../../../shared/generic-dialog-fo
     GenericDialogFormComponent,
     InputTextComponent,
     InputTextTareaComponent,
+    DecisionConsejoComponent,
   ],
   templateUrl: './orden-del-dia-visualizador-component.html',
   styleUrl: './orden-del-dia-visualizador-component.css',
 })
 export class OrdenDelDiaVisualizadorComponent {
+  private cancelacionAsignaturaService = inject(CancelacionAsignaturaService);
+  remisionConsejo: RemisionConsejoDTORespuesta | null = null;
+  decisionConsejoVisible = false;
+  private uuidSinConsejo: string | null = null;
+
   /**
    * Título principal del componente.
    */
@@ -303,6 +313,12 @@ export class OrdenDelDiaVisualizadorComponent {
    * @param solicitud solicitud a asignar o modificar respuesta.
    */
   abrirFormularioRespuesta(solicitud: SolicitudDTORespuesta) {
+    if (this.uuidSinConsejo !== solicitud.uuidSolicitud) {
+      this.abrirDecisionConsejo(solicitud);
+      return;
+    }
+    this.uuidSinConsejo = null;
+
     this.solicitudInfoSeleccionada = solicitud; // ← CLAVE
 
     this.inputTipoRespuesta.reset();
@@ -581,5 +597,21 @@ export class OrdenDelDiaVisualizadorComponent {
    */
   close() {
     this.visibleChange.emit(false);
+  }
+
+  private abrirDecisionConsejo(solicitud: SolicitudDTORespuesta): void {
+    this.cancelacionAsignaturaService.getRemisionConsejo(solicitud.uuidSolicitud).subscribe({
+      next: (remision) => {
+        if (remision) {
+          this.solicitudInfoSeleccionada = solicitud;
+          this.remisionConsejo = remision;
+          this.decisionConsejoVisible = true;
+          return;
+        }
+        this.uuidSinConsejo = solicitud.uuidSolicitud;
+        this.abrirFormularioRespuesta(solicitud);
+      },
+      error: (err) => this.handlerError.handleError(err, 'Error', 'No se pudo consultar la solicitud'),
+    });
   }
 }

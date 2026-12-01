@@ -171,3 +171,9 @@
     </app-input-text-tarea-component>
 
 </app-generic-dialog-form-component>
+
+@if (remisionConsejo) {
+<app-decision-consejo-component [remision]="remisionConsejo" [(visible)]="decisionConsejoVisible"
+    (guardada)="remisionConsejo = $event">
+</app-decision-consejo-component>
+}
