@@ -508,6 +508,68 @@ try {
     } else {
         Write-Host "Aviso: la base ya tiene un tipo enlazado al Consejo; no se crea otro ni se remite"
     }
+
+    $estD = Nuevo-EstudianteConsejo -Token $tokenRoot -Programa $programa.uuidProgramaAcademico -Sufijo $sufijo -Letra "d" -Digito "8"
+    $usernames += $estD.Username; $codigos += $estD.Codigo
+    $radDev = Radicar-Cancelacion -Estudiante $estD -Sufijo $sufijo
+    $solDev = $radDev.Sol; $solicitudes += $solDev; $archivos += $radDev.Formato
+    $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solDev/funcionario/remitir-consejo" -Token $tokenAcademico -Cuerpo (Remision-De $radDev.Fila $sitConsejo)
+    $espejoDev = Espejo-De $solDev
+    $anexosEspejo = if ($espejoDev) { Ejecutar-Sql "select count(*) from anexos where uuidSolicitud = '$espejoDev'" } else { "0" }
+    Escribir-Resultado "B7: la solicitud remitida queda pendiente al orden del dia con sus anexos (radicada $($radDev.Listo), obtuvo $($r.Status), espejo $espejoDev, anexos $anexosEspejo)" ($radDev.Listo -and ($r.Status -eq 200) -and $espejoDev -and ([int]$anexosEspejo -ge 1) -and (Test-Path (Join-Path $Global:CarpetaAnexos $espejoDev)))
+
+    $rutaDevolver = "cancelaciones-asignatura/consejo/$espejoDev/devolver"
+    $motivoDev = "Falta el soporte del motivo T11"
+    $r = Invoke-Api -Metodo POST -Ruta $rutaDevolver -Token $decano.Token -Cuerpo @{ motivo = $motivoDev }
+    Escribir-Resultado "B7: el Decano no devuelve la solicitud (403, obtuvo $($r.Status))" ($r.Status -eq 403)
+    $r = Invoke-Api -Metodo POST -Ruta $rutaDevolver -Token $tokenAcademico -Cuerpo @{ motivo = $motivoDev }
+    Escribir-Resultado "B7: el Funcionario Academico no devuelve la solicitud (403, obtuvo $($r.Status))" ($r.Status -eq 403)
+    $r = Invoke-Api -Metodo POST -Ruta $rutaDevolver -Cuerpo @{ motivo = $motivoDev }
+    Escribir-Resultado "B7: sin token 401 (obtuvo $($r.Status))" ($r.Status -eq 401)
+    $r = Invoke-Api -Metodo POST -Ruta $rutaDevolver -Token $tokenRoot -Cuerpo @{ motivo = "  " }
+    Escribir-Resultado "B7: sin motivo no se devuelve: codigo 4, sigue EN_REVISION_CONSEJO y la espejo sigue (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $solDev), espejo $(Espejo-De $solDev))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Leer-Json $r).mensaje -like "*motivo*") -and ((Etapa-De $solDev) -eq "EN_REVISION_CONSEJO") -and ((Espejo-De $solDev) -eq $espejoDev))
+    $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/consejo/$solDev/devolver" -Token $tokenRoot -Cuerpo @{ motivo = $motivoDev }
+    Escribir-Resultado "B7: con el uuid de una solicitud que no es espejo responde codigo 3 (obtuvo $($r.Status) codigo $(Codigo-Error $r))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "3"))
+
+    $r = Invoke-Api -Metodo POST -Ruta $rutaDevolver -Token $tokenRoot -Cuerpo @{ motivo = $motivoDev }
+    $devuelta = if ($r.Status -eq 200) { Leer-Json $r } else { $null }
+    Escribir-Resultado "B7: el Secretario General devuelve y la solicitud vuelve a RADICADA (obtuvo $($r.Status), respuesta $($devuelta.etapaCodigo), etapa $(Etapa-De $solDev)) $(if ($r.Status -ne 200) { $r.Body })" (($r.Status -eq 200) -and ($devuelta.etapaCodigo -eq "RADICADA") -and ($devuelta.uuidSolicitudAcademica -eq $solDev) -and ((Etapa-De $solDev) -eq "RADICADA"))
+    $restoEspejo = Ejecutar-Sql "select concat((select count(*) from REMISION_CONSEJO where SolicitudAcademica_uuid = '$solDev'), '|', (select count(*) from solicitudes where uuidSolicitud = '$espejoDev'), '|', (select count(*) from anexos where uuidSolicitud = '$espejoDev'))"
+    Escribir-Resultado "B7: se borran la remision, la espejo y sus anexos (obtuvo $restoEspejo, carpeta $(Test-Path (Join-Path $Global:CarpetaAnexos $espejoDev)))" (($restoEspejo -eq "0|0|0") -and -not (Test-Path (Join-Path $Global:CarpetaAnexos $espejoDev)))
+    $r = Invoke-Api -Metodo GET -Ruta "solicitudes/estado?estado=$([uri]::EscapeDataString($Global:PendienteOrden))" -Token $tokenRoot
+    $pendientes = if ($r.Status -eq 200) { @((Leer-Json $r) | ForEach-Object { $_.uuidSolicitud }) } else { @() }
+    Escribir-Resultado "B7: ya no aparece en las pendientes del orden del dia (obtuvo $($r.Status) codigo $(Codigo-Error $r), $($pendientes -contains $espejoDev))" ((($r.Status -eq 200) -and ($pendientes -notcontains $espejoDev)) -or ((Codigo-Error $r) -eq "7"))
+    $filaDev = Ejecutar-Sql "select concat(accion, '|', observaciones) from HISTORIAL_SOLICITUD_ACADEMICA where SolicitudAcademica_uuid = '$solDev' and accion = 'DEVOLVER_CONSEJO'"
+    Escribir-Resultado "B7: el historial guarda DEVOLVER_CONSEJO con el motivo (obtuvo $filaDev)" ($filaDev -eq "DEVOLVER_CONSEJO|$motivoDev")
+
+    $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solDev" -Token $tokenAcademico
+    $vistaDev = if ($r.Status -eq 200) { Leer-Json $r } else { $null }
+    Escribir-Resultado "B7: el Funcionario Academico ve el aviso de la devolucion con el motivo y ya no tiene bloque del Consejo (obtuvo $($r.Status), etapa $($vistaDev.solicitud.etapaCodigo), motivo $($vistaDev.devolucionConsejo.motivo))" (($r.Status -eq 200) -and ($vistaDev.solicitud.etapaCodigo -eq "RADICADA") -and ($vistaDev.devolucionConsejo.motivo -eq $motivoDev) -and $vistaDev.devolucionConsejo.fecha -and ($null -eq $vistaDev.consejo))
+    $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solDev" -Token $estD.Token
+    $vistaEst = if ($r.Status -eq 200) { Leer-Json $r } else { $null }
+    $r = Invoke-Api -Metodo GET -Ruta "solicitudes-academicas/$solDev/historial" -Token $estD.Token
+    $filaEst = @((Leer-Json $r) | Where-Object { $_.accion -eq "DEVOLVER_CONSEJO" })
+    Escribir-Resultado "B7: el estudiante ve RADICADA, sin aviso y sin el motivo en su historial (detalle $($vistaEst.solicitud.etapaCodigo), aviso $($null -ne $vistaEst.devolucionConsejo), filas $($filaEst.Count))" (($vistaEst.solicitud.etapaCodigo -eq "RADICADA") -and ($null -eq $vistaEst.devolucionConsejo) -and ($filaEst.Count -eq 1) -and (-not $filaEst[0].observaciones))
+    $r = Invoke-Api -Metodo POST -Ruta $rutaDevolver -Token $tokenRoot -Cuerpo @{ motivo = $motivoDev }
+    Escribir-Resultado "B7: devolver otra vez la espejo borrada responde codigo 3 (obtuvo $($r.Status) codigo $(Codigo-Error $r))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "3"))
+
+    $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solDev/funcionario/remitir-consejo" -Token $tokenAcademico -Cuerpo (Remision-De $radDev.Fila $sitConsejo)
+    $espejoDev2 = Espejo-De $solDev
+    Escribir-Resultado "B7: una nueva remision crea otra espejo pendiente (obtuvo $($r.Status), espejo nueva $($espejoDev2 -and ($espejoDev2 -ne $espejoDev)), etapa $(Etapa-De $solDev))" (($r.Status -eq 200) -and $espejoDev2 -and ($espejoDev2 -ne $espejoDev) -and ((Etapa-De $solDev) -eq "EN_REVISION_CONSEJO"))
+    $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solDev" -Token $tokenAcademico
+    Escribir-Resultado "B7: con la solicitud de nuevo en el Consejo ya no hay aviso de devolucion (obtuvo $($r.Status))" (($r.Status -eq 200) -and ($null -eq (Leer-Json $r).devolucionConsejo))
+    $r = Invoke-Api -Metodo GET -Ruta "solicitudes-academicas/$solDev/historial" -Token $tokenAcademico
+    $etapasDev = @((Leer-Json $r) | ForEach-Object { "$($_.accion):$($_.etapaCodigo)" }) -join ","
+    Escribir-Resultado "B7: el historial reconstruye el ciclo de la devolucion (obtuvo $etapasDev)" (($r.Status -eq 200) -and ($etapasDev -like "*REMITIR_CONSEJO:EN_REVISION_CONSEJO*DEVOLVER_CONSEJO:RADICADA*REMITIR_CONSEJO:EN_REVISION_CONSEJO*"))
+
+    if (-not $orden) {
+        $orden = [guid]::NewGuid().ToString()
+        Ejecutar-Sql ("insert into ordenesDelDia (uuidOrdenDelDia, ciudad, descripcion, estado, fecha, fechaCreacion, horaFin, horaInicio, lugarReunion, nombre, numeroActa) " +
+                "values ('$orden', 'Popayan', 'Orden T11', 1, '2026-11-20', now(), '10:00', '08:00', 'Sala T11', 'Orden T11 $sufijo', '045')") | Out-Null
+    }
+    Agregar-AOrden $espejoDev2 $orden
+    $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/consejo/$espejoDev2/devolver" -Token $tokenRoot -Cuerpo @{ motivo = $motivoDev }
+    Escribir-Resultado "B7: ya agregada a una orden del dia no se devuelve: codigo 4 y sigue EN_REVISION_CONSEJO (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $solDev), espejo $((Espejo-De $solDev) -eq $espejoDev2))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Leer-Json $r).mensaje -like "*pendiente al orden*") -and ((Etapa-De $solDev) -eq "EN_REVISION_CONSEJO") -and ((Espejo-De $solDev) -eq $espejoDev2))
 }
 finally {
     if ($responsableCa) {
