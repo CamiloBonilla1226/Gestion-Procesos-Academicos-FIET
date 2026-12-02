@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, HostListener, Input, OnChanges, OnDestroy, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, ViewChild } from '@angular/core';
 import { GoogleChartsService } from '../google-charts-service';
 
 export type TipoGraficaGoogle = 'ColumnChart' | 'BarChart' | 'PieChart' | 'Table' | 'Timeline';
@@ -20,6 +20,8 @@ export class GraficaGoogleComponent implements AfterViewInit, OnChanges, OnDestr
   @Input() alto = 320;
 
   @Input() textoSinDatos = 'Sin datos en el rango';
+
+  @Output() seleccion = new EventEmitter<number>();
 
   @ViewChild('lienzo') lienzo?: ElementRef<HTMLDivElement>;
 
@@ -68,10 +70,16 @@ export class GraficaGoogleComponent implements AfterViewInit, OnChanges, OnDestr
     try {
       const tabla = this.google.visualization.arrayToDataTable(this.datos);
       const grafica = new this.google.visualization[this.tipo](contenedor);
+      this.google.visualization.events.addListener(grafica, 'select', () => this.alSeleccionar(grafica));
       grafica.draw(tabla, { height: this.alto, ...this.opciones });
     } catch {
       contenedor.innerHTML = '';
       this.estado = 'error';
     }
+  }
+
+  private alSeleccionar(grafica: any): void {
+    const fila = grafica.getSelection()?.[0]?.row;
+    if (typeof fila === 'number') this.seleccion.emit(fila);
   }
 }
