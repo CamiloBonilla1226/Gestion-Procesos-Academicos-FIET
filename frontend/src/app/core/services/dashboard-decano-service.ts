@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../enviroments/environment';
 import { EstadisticasDecanoDTORespuesta } from '../models/DashboardDecano/DTOResponse/EstadisticasDecanoDTORespuesta';
+import { SolicitudEstudianteDecanoDTORespuesta } from '../models/DashboardDecano/DTOResponse/SolicitudEstudianteDecanoDTORespuesta';
 import { armarParametros } from '../utils/parametros-http';
 
 export interface FiltrosEstadisticasDecano {
@@ -28,5 +29,9 @@ export class DashboardDecanoService {
       proceso: filtros.proceso
     });
     return this.http.get<EstadisticasDecanoDTORespuesta>(`${this.url}/estadisticas`, { params });
+  }
+
+  getSolicitudesEstudiante(uuidEstudiante: string): Observable<SolicitudEstudianteDecanoDTORespuesta[]> {
+    return this.http.get<SolicitudEstudianteDecanoDTORespuesta[]>(`${this.url}/estudiantes/${uuidEstudiante}/solicitudes`);
   }
 }
