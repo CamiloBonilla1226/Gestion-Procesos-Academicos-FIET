@@ -19,5 +19,6 @@ export interface SolicitudAcademicaDetalleDTORespuesta {
   formatoFirmadoDecanoUuid?: string | null;
   ajusteFormatoXmm?: number | null;
   ajusteFormatoYmm?: number | null;
+  soloConsulta?: boolean;
   accionesDisponibles: string[];
 }

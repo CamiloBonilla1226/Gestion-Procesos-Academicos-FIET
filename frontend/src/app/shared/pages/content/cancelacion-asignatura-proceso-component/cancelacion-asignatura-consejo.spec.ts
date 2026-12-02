@@ -71,7 +71,7 @@ describe('CancelacionAsignaturaProcesoComponent con el Consejo de Facultad', () 
         provideHttpClientTesting(),
         provideNoopAnimations(),
         { provide: CancelacionAsignaturaService, useValue: cancelaciones },
-        { provide: SolicitudAcademicaService, useValue: jasmine.createSpyObj('SolicitudAcademicaService', ['adjuntarResolucion', 'adjuntarAnexo', 'descargarAnexo']) },
+        { provide: SolicitudAcademicaService, useValue: jasmine.createSpyObj('SolicitudAcademicaService', ['adjuntarResolucion', 'adjuntarAnexo', 'descargarAnexo', 'descargarResolucion']) },
         { provide: CatalogoAcademicoService, useValue: catalogo },
         { provide: ErrorHandlerService, useValue: jasmine.createSpyObj('ErrorHandlerService', ['handleError']) },
         { provide: ToastService, useValue: toast }
@@ -222,7 +222,7 @@ describe('CancelacionAsignaturaProcesoComponent con el Consejo de Facultad', () 
     expect(encabezados(fixture)).toContain('Decisión del Consejo');
     expect(encabezados(fixture)).not.toContain('Decisión del Decano');
     expect(componente.asignaturasConAjuste.map(a => a.uuidAsignaturaSolicitud)).toEqual(['as-1']);
-    expect(componente.pideFormatoDecano).toBeFalse();
+    expect(componente.pideFormatoDecano).toBeTrue();
     expect(componente.muestraResoluciones).toBeTrue();
     expect(componente.respuestaExigeObservacion).toBeTrue();
     expect(elemento.querySelector('[data-ayuda-ajustes]')?.textContent).toContain('aprobada por el Consejo');
@@ -272,154 +272,173 @@ describe('CancelacionAsignaturaProcesoComponent con el Consejo de Facultad', () 
 
   describe('encargado con la decision del Consejo', () => {
     let router: { url: string; navigateByUrl: jasmine.Spy };
+    let solicitudes: jasmine.SpyObj<SolicitudAcademicaService>;
 
     beforeEach(() => {
       router = { url: '/funcionario-academico/solicitudes/s-1?resultado=x', navigateByUrl: jasmine.createSpy('navigateByUrl') };
       TestBed.overrideProvider(Router, { useValue: router });
+      solicitudes = TestBed.inject(SolicitudAcademicaService) as jasmine.SpyObj<SolicitudAcademicaService>;
+      solicitudes.adjuntarAnexo.and.returnValue(of({} as any));
+      solicitudes.adjuntarResolucion.and.returnValue(of({} as any));
+      const catalogo = TestBed.inject(CatalogoAcademicoService) as jasmine.SpyObj<CatalogoAcademicoService>;
+      catalogo.getTiposAnexoPorTipo.and.returnValue(of([{ uuidTipoAnexoAcademico: 'tf', nombre: 'Formato firmado por el Decano' } as any]));
+      cancelaciones.remitirASecretaria.and.returnValue(of({ uuidSolicitudAcademica: 's-1', radicado: '2026-CA-0009', etapaCodigo: 'RESOLUCION_PROYECTADA_APROBADA' }));
     });
 
-    function pdf(nombre = 'resolucion.pdf', tamanio = 1024): File {
+    function pdf(nombre = 'firmada.pdf', tamanio = 1024): File {
       return new File([new Uint8Array(tamanio)], nombre, { type: 'application/pdf' });
     }
 
     const entrada = { reset: jasmine.createSpy('reset') } as any;
 
-    it('ofrece Remitir a la Secretaria del Decano, sin formato firmado ni Enviar respuesta', () => {
+    it('pide el formato y la Resolucion firmados y las situaciones; Remitir queda deshabilitado hasta tenerlo todo', () => {
       const fixture = crear(solicitud(['REMITIR_SECRETARIA'], 'APROBADA_POR_CONSEJO'), [asignatura('as-1', 'Cálculo II', true)], CONSEJO);
+      const componente = fixture.componentInstance;
       expect(botones(fixture)).toEqual(['REMITIR_SECRETARIA']);
       expect(fixture.nativeElement.querySelector('[data-accion="REMITIR_SECRETARIA"]').textContent).toContain('Remitir a la Secretaria del Decano');
-      expect(fixture.nativeElement.querySelector('[data-tarjeta-formato-decano]')).toBeNull();
-      expect(fixture.nativeElement.querySelector('[data-aviso-secretaria]')?.textContent).toContain('Secretaria del Decano');
-      expect(fixture.componentInstance.pideFormatoDecano).toBeFalse();
+      expect(fixture.nativeElement.querySelector('[data-tarjeta-formato-decano]')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('[data-tarjeta-resolucion-firmada]')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('[data-aviso-secretaria]')).not.toBeNull();
+      expect(componente.ajustable).toBeTrue();
+      expect(componente.botonDeshabilitado('REMITIR_SECRETARIA')).toBeTrue();
+      componente.archivoFormatoDecano = pdf('formato.pdf');
+      componente.alSeleccionarResolucionFirmada(pdf(), entrada);
+      expect(componente.botonDeshabilitado('REMITIR_SECRETARIA')).toBeTrue();
+      componente.cambiarAjuste('as-1', 'matricula', 'r2');
+      componente.cambiarAjuste('as-1', 'situacion', 'r3');
+      componente.cambiarAjuste('as-1', 'nuevaMatricula', 'r0');
+      expect(componente.botonDeshabilitado('REMITIR_SECRETARIA')).toBeFalse();
       expect(fixture.nativeElement.textContent).not.toMatch(/rechazad/i);
     });
 
-    it('tambien sin formato firmado cuando el Consejo no aprobo', () => {
-      const fixture = crear(solicitud(['REMITIR_SECRETARIA'], 'NO_APROBADA_POR_CONSEJO'), [asignatura('as-1', 'Cálculo II', false)], CONSEJO);
-      expect(fixture.nativeElement.querySelector('[data-tarjeta-formato-decano]')).toBeNull();
-      expect(botones(fixture)).toEqual(['REMITIR_SECRETARIA']);
-    });
-
-    it('despues del Decano el formato firmado se sigue pidiendo', () => {
-      const fixture = crear(solicitud(['ENVIAR_RESPUESTA'], 'APROBADA_POR_DECANO'), [asignatura('as-1', 'Cálculo II', true)]);
-      expect(fixture.componentInstance.pideFormatoDecano).toBeTrue();
-      expect(fixture.nativeElement.querySelector('[data-aviso-secretaria]')).toBeNull();
-    });
-
-    it('sin la Resolucion proyectada no remite', () => {
+    it('al remitir sube el formato y la Resolucion firmados, manda las situaciones y vuelve a la bandeja', () => {
       const fixture = crear(solicitud(['REMITIR_SECRETARIA'], 'APROBADA_POR_CONSEJO'), [asignatura('as-1', 'Cálculo II', true)], CONSEJO);
       const componente = fixture.componentInstance;
+      const resolucion = pdf();
+      componente.archivoFormatoDecano = pdf('formato.pdf');
+      componente.alSeleccionarResolucionFirmada(resolucion, entrada);
+      componente.cambiarAjuste('as-1', 'matricula', 'r2');
+      componente.cambiarAjuste('as-1', 'situacion', 'r3');
+      componente.cambiarAjuste('as-1', 'nuevaMatricula', 'r0');
       componente.abrir('REMITIR_SECRETARIA');
-      expect(componente.dialogoVisible).toBeTrue();
+      expect(componente.archivoResolucion).toBe(resolucion);
       expect(componente.etiquetaObservacion).toBe('Observaciones para la Secretaria del Decano');
-      componente.confirmar();
-      expect(componente.errores['proyectada']).toBe('Se debe adjuntar la Resolución proyectada en PDF.');
-      expect(cancelaciones.remitirASecretaria).not.toHaveBeenCalled();
-    });
-
-    it('rechaza un archivo que no es PDF o pasa de 10 MB', () => {
-      const fixture = crear(solicitud(['REMITIR_SECRETARIA'], 'APROBADA_POR_CONSEJO'), [asignatura('as-1', 'Cálculo II', true)], CONSEJO);
-      const componente = fixture.componentInstance;
-      componente.abrir('REMITIR_SECRETARIA');
-      componente.alSeleccionarProyectada(new File(['x'], 'r.docx'), entrada);
-      expect(componente.archivoProyectada).toBeNull();
-      expect(componente.errores['proyectada']).toBeTruthy();
-      componente.alSeleccionarProyectada(pdf('r.pdf', 10485761), entrada);
-      expect(componente.archivoProyectada).toBeNull();
-      componente.alSeleccionarProyectada(pdf(), entrada);
-      expect(componente.archivoProyectada).not.toBeNull();
-      expect(componente.errores['proyectada']).toBeUndefined();
-    });
-
-    it('remite el PDF con la observacion y vuelve a la bandeja en lugar de recargar', () => {
-      cancelaciones.remitirASecretaria.and.returnValue(of({ uuidSolicitudAcademica: 's-1', radicado: '2026-CA-0009', etapaCodigo: 'RESOLUCION_PROYECTADA_APROBADA' }));
-      const fixture = crear(solicitud(['REMITIR_SECRETARIA'], 'APROBADA_POR_CONSEJO'), [asignatura('as-1', 'Cálculo II', true)], CONSEJO);
-      const componente = fixture.componentInstance;
-      componente.abrir('REMITIR_SECRETARIA');
-      const archivo = pdf();
-      componente.alSeleccionarProyectada(archivo, entrada);
       componente.observacion = '  Revisar el considerando  ';
       componente.confirmar();
-      expect(cancelaciones.remitirASecretaria).toHaveBeenCalledWith('s-1', archivo, 'Revisar el considerando');
-      expect(toast.showSuccess).toHaveBeenCalledWith('Operación realizada', 'La Resolución proyectada fue remitida a la Secretaria del Decano.');
+      expect(solicitudes.adjuntarAnexo).toHaveBeenCalled();
+      expect(solicitudes.adjuntarResolucion).toHaveBeenCalledWith('s-1', resolucion);
+      expect(cancelaciones.remitirASecretaria).toHaveBeenCalledWith('s-1', {
+        observacion: 'Revisar el considerando',
+        ajustes: [{ asignaturaSolicitudUuid: 'as-1', situacionMatriculaUuid: 'r2', situacionCancelarUuid: 'r3', situacionNuevaMatriculaUuid: 'r0', observacionDecision: null }]
+      });
       expect(router.navigateByUrl).toHaveBeenCalledWith('/funcionario-academico/solicitudes');
       expect(recargar).not.toHaveBeenCalled();
-      expect(componente.dialogoVisible).toBeFalse();
     });
 
-    it('sin observacion la manda como null', () => {
-      cancelaciones.remitirASecretaria.and.returnValue(of({ uuidSolicitudAcademica: 's-1', radicado: 'r', etapaCodigo: 'RESOLUCION_PROYECTADA_NO_APROBADA' }));
+    it('no aprobada por el Consejo: sin situaciones y con los documentos ya cargados remite directo', () => {
       router.url = '/funcionario/cancelaciones-consejo/s-1';
-      const fixture = crear(solicitud(['REMITIR_SECRETARIA'], 'NO_APROBADA_POR_CONSEJO'), [asignatura('as-1', 'Cálculo II', false)], CONSEJO);
+      const datos = { ...solicitud(['REMITIR_SECRETARIA'], 'NO_APROBADA_POR_CONSEJO'), tieneResolucion: true, formatoFirmadoDecanoUuid: 'an-fd' };
+      const fixture = crear(datos, [asignatura('as-1', 'Cálculo II', false)], CONSEJO);
       const componente = fixture.componentInstance;
+      expect(componente.ajustable).toBeFalse();
+      expect(componente.botonDeshabilitado('REMITIR_SECRETARIA')).toBeFalse();
       componente.abrir('REMITIR_SECRETARIA');
-      const archivo = pdf();
-      componente.alSeleccionarProyectada(archivo, entrada);
       componente.confirmar();
-      expect(cancelaciones.remitirASecretaria).toHaveBeenCalledWith('s-1', archivo, null);
+      expect(solicitudes.adjuntarAnexo).not.toHaveBeenCalled();
+      expect(solicitudes.adjuntarResolucion).not.toHaveBeenCalled();
+      expect(cancelaciones.remitirASecretaria).toHaveBeenCalledWith('s-1', { observacion: null, ajustes: [] });
       expect(router.navigateByUrl).toHaveBeenCalledWith('/funcionario/cancelaciones-consejo');
+    });
+
+    it('la Resolucion firmada debe ser PDF de hasta 10 MB', () => {
+      const fixture = crear(solicitud(['REMITIR_SECRETARIA'], 'APROBADA_POR_CONSEJO'), [asignatura('as-1', 'Cálculo II', true)], CONSEJO);
+      const componente = fixture.componentInstance;
+      componente.alSeleccionarResolucionFirmada(new File(['x'], 'r.docx'), entrada);
+      expect(componente.archivoResolucion).toBeNull();
+      expect(componente.errores['resolucion-firmada']).toBeTruthy();
+      componente.alSeleccionarResolucionFirmada(pdf('r.pdf', 10485761), entrada);
+      expect(componente.archivoResolucion).toBeNull();
+    });
+
+    it('muestra el resultado de la decision del Consejo una sola vez, en su tarjeta', () => {
+      const fixture = crear(solicitud(['REMITIR_SECRETARIA'], 'APROBADA_POR_CONSEJO'),
+        [asignatura('as-1', 'Cálculo II', true), asignatura('as-2', 'Física I', false)], CONSEJO);
+      expect(fixture.nativeElement.querySelectorAll('[data-tarjeta-consejo]').length).toBe(1);
+      expect(fixture.nativeElement.querySelector('[data-resultado-consejo]')?.textContent?.trim()).toBe('Aprobada parcialmente por el Consejo');
+    });
+
+    it('despues del Decano el formato firmado se sigue pidiendo al responder y no hay remision a la Secretaria', () => {
+      const fixture = crear(solicitud(['ENVIAR_RESPUESTA'], 'APROBADA_POR_DECANO'), [asignatura('as-1', 'Cálculo II', true)]);
+      expect(fixture.componentInstance.pideFormatoDecano).toBeTrue();
+      expect(fixture.nativeElement.querySelector('[data-tarjeta-resolucion-firmada]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('[data-aviso-secretaria]')).toBeNull();
     });
   });
 
-  describe('Secretaria del Decano con la Resolucion proyectada', () => {
-    const PROYECTADA = {
-      uuidAnexoAcademico: 'an-9', nombreArchivo: 'Resolucion-proyectada.pdf', uuidTipoAnexoAcademico: 'tp', tipoAnexo: 'Resolución proyectada',
-      tipoArchivo: 'application/pdf', tamanioBytes: 2048, fechaSubida: '2026-11-29T10:30:00'
-    };
-
-    function conProyectada(acciones: string[], etapa: string) {
-      return { ...solicitud(acciones, etapa), anexos: [PROYECTADA] };
+  describe('Secretaria del Decano solo notifica', () => {
+    function enProyectada(etapa = 'RESOLUCION_PROYECTADA_APROBADA', acciones = ['ENVIAR_RESPUESTA']) {
+      return { ...solicitud(acciones, etapa), tieneResolucion: true, formatoFirmadoDecanoUuid: 'an-fd' };
     }
 
-    it('aprobada: muestra la Resolucion proyectada y el formato para firma, sin generar resolucion, y pide las situaciones', () => {
-      const fixture = crear(conProyectada(['ENVIAR_RESPUESTA'], 'RESOLUCION_PROYECTADA_APROBADA'),
-        [asignatura('as-1', 'Cálculo II', true), asignatura('as-2', 'Física I', false)], CONSEJO);
+    it('no edita: sin formato, sin Resolucion por subir, sin situaciones ni generar resolucion; ve los documentos firmados', () => {
+      const fixture = crear(enProyectada(), [asignatura('as-1', 'Cálculo II', true)], CONSEJO);
       const componente = fixture.componentInstance;
       const elemento: HTMLElement = fixture.nativeElement;
-      const tarjeta = elemento.querySelector('[data-tarjeta-proyectada]');
-      expect(tarjeta?.textContent).toContain('29/11/2026 10:30');
-      expect(tarjeta?.textContent).toContain('firma del Decano');
-      expect(componente.pideFormatoDecano).toBeTrue();
-      expect(elemento.querySelector('[data-tarjeta-formato-decano]')).not.toBeNull();
+      expect(componente.pideFormatoDecano).toBeFalse();
+      expect(componente.ajustable).toBeFalse();
       expect(componente.muestraResoluciones).toBeFalse();
-      expect(componente.decididaPorConsejo).toBeTrue();
-      expect(encabezados(fixture)).toContain('Decisión del Consejo');
-      expect(componente.asignaturasConAjuste.map(a => a.uuidAsignaturaSolicitud)).toEqual(['as-1']);
+      expect(elemento.querySelector('[data-tarjeta-formato-decano]')).toBeNull();
+      expect(elemento.querySelector('[data-tarjeta-resolucion-firmada]')).toBeNull();
+      expect(elemento.querySelector('[data-tarjeta-firmados]')).not.toBeNull();
+      expect(elemento.querySelector('thead select, tbody select')).toBeNull();
+      expect(componente.botonDeshabilitado('ENVIAR_RESPUESTA')).toBeFalse();
       expect(botones(fixture)).toEqual(['ENVIAR_RESPUESTA']);
-      expect(elemento.querySelector('[data-aviso-secretaria]')).toBeNull();
     });
 
-    it('no aprobada: la respuesta exige la observacion y no hay situaciones que pedir', () => {
-      const fixture = crear(conProyectada(['ENVIAR_RESPUESTA'], 'RESOLUCION_PROYECTADA_NO_APROBADA'), [asignatura('as-1', 'Cálculo II', false)], CONSEJO);
-      expect(fixture.componentInstance.respuestaExigeObservacion).toBeTrue();
-      expect(fixture.componentInstance.asignaturasConAjuste).toEqual([]);
-      expect(fixture.nativeElement.textContent).not.toMatch(/rechazad/i);
+    it('al enviar la respuesta no pide la Resolucion ni situaciones', () => {
+      const fixture = crear(enProyectada(), [asignatura('as-1', 'Cálculo II', true)], CONSEJO);
+      const errores = (fixture.componentInstance as any).validar('ENVIAR_RESPUESTA') as Record<string, string>;
+      expect(errores['resolucion']).toBeUndefined();
+      expect(Object.keys(errores).filter(clave => clave.startsWith('ajuste-'))).toEqual([]);
     });
 
-    it('descarga la Resolucion proyectada con su nombre', () => {
+    it('descarga la Resolucion y el formato firmados', () => {
       const solicitudes = TestBed.inject(SolicitudAcademicaService) as jasmine.SpyObj<SolicitudAcademicaService>;
+      solicitudes.descargarResolucion.and.returnValue(of(new Blob(['%PDF'])));
       solicitudes.descargarAnexo.and.returnValue(of(new Blob(['%PDF'])));
-      const fixture = crear(conProyectada(['ENVIAR_RESPUESTA'], 'RESOLUCION_PROYECTADA_APROBADA'), [asignatura('as-1', 'Cálculo II', true)], CONSEJO);
       spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
       spyOn(URL, 'revokeObjectURL');
       spyOn(HTMLAnchorElement.prototype, 'click');
-      fixture.componentInstance.resolucionProyectadaEn('descargar');
-      expect(solicitudes.descargarAnexo).toHaveBeenCalledWith('s-1', 'an-9');
+      const fixture = crear(enProyectada('RESOLUCION_PROYECTADA_NO_APROBADA'), [asignatura('as-1', 'Cálculo II', false)], CONSEJO);
+      fixture.componentInstance.descargarFirmado('resolucion');
+      fixture.componentInstance.descargarFirmado('formato');
+      expect(solicitudes.descargarResolucion).toHaveBeenCalledWith('s-1');
+      expect(solicitudes.descargarAnexo).toHaveBeenCalledWith('s-1', 'an-fd');
     });
 
-    it('ya respondida conserva la tarjeta sin la indicacion de firma y abre el panel de la notificacion', () => {
-      const fixture = crear(conProyectada([], 'APROBADA'), [asignatura('as-1', 'Cálculo II', true)], CONSEJO);
-      const tarjeta = fixture.nativeElement.querySelector('[data-tarjeta-proyectada]');
-      expect(tarjeta).not.toBeNull();
-      expect(tarjeta.textContent).not.toContain('firma del Decano');
+    it('ya respondida conserva el panel de la notificacion y no la tarjeta de documentos', () => {
+      const fixture = crear(enProyectada('APROBADA', []), [asignatura('as-1', 'Cálculo II', true)], CONSEJO);
       expect(fixture.componentInstance.muestraPanelNotificacion).toBeTrue();
+      expect(fixture.nativeElement.querySelector('[data-tarjeta-firmados]')).toBeNull();
+    });
+  });
+
+  describe('Funcionario Academico del proceso en consulta', () => {
+    it('ve la solicitud en el Consejo sin acciones ni tarjetas de edicion', () => {
+      const datos = { ...solicitud([], 'EN_REVISION_CONSEJO'), etiqueta: 'En Consejo', soloConsulta: true };
+      const fixture = crear(datos, [asignatura('as-1', 'Cálculo II', true)], CONSEJO);
+      const elemento: HTMLElement = fixture.nativeElement;
+      expect(elemento.querySelector('[data-aviso-consulta]')?.textContent).toContain('Solicitud remitida al Consejo de Facultad');
+      expect(elemento.querySelector('[data-acciones]')).toBeNull();
+      expect(elemento.querySelector('[data-tarjeta-formato-decano]')).toBeNull();
+      expect(fixture.componentInstance.muestraResoluciones).toBeFalse();
+      expect(elemento.querySelector('[data-tarjeta-consejo]')).not.toBeNull();
     });
 
-    it('el Decano no ve la tarjeta de la Resolucion proyectada', () => {
-      const fixture = crear(conProyectada([], 'RESOLUCION_PROYECTADA_APROBADA'), [asignatura('as-1', 'Cálculo II', true)], CONSEJO);
-      fixture.componentRef.setInput('rol', 'DECANO');
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('[data-tarjeta-proyectada]')).toBeNull();
+    it('ya respondida la ve sin el panel de la notificacion', () => {
+      const datos = { ...solicitud([], 'APROBADA'), soloConsulta: true };
+      const fixture = crear(datos, [asignatura('as-1', 'Cálculo II', true)], CONSEJO);
+      expect(fixture.componentInstance.muestraPanelNotificacion).toBeFalse();
     });
   });
 

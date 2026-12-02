@@ -42,20 +42,13 @@ describe('CancelacionAsignaturaService solicitud del Consejo', () => {
     req.flush({});
   });
 
-  it('remite a la Secretaria en multipart con el archivo y la observacion solo si hay', () => {
-    const archivo = new File(['%PDF'], 'proyectada.pdf', { type: 'application/pdf' });
+  it('remite a la Secretaria con la observacion y las situaciones de las aprobadas en JSON', () => {
     const ruta = `${environment.apiUrl}/cancelaciones-asignatura/s-1/funcionario/remitir-secretaria`;
-    servicio.remitirASecretaria('s-1', archivo, 'Revisar').subscribe();
-    const conObservacion = http.expectOne(ruta);
-    const cuerpo = conObservacion.request.body as FormData;
-    expect(conObservacion.request.method).toBe('POST');
-    expect((cuerpo.get('archivo') as File).name).toBe('proyectada.pdf');
-    expect(cuerpo.get('observacion')).toBe('Revisar');
-    expect(conObservacion.request.headers.has('Content-Type')).toBeFalse();
-    conObservacion.flush({});
-    servicio.remitirASecretaria('s-1', archivo, null).subscribe();
-    const sinObservacion = http.expectOne(ruta);
-    expect((sinObservacion.request.body as FormData).has('observacion')).toBeFalse();
-    sinObservacion.flush({});
+    const ajustes = [{ asignaturaSolicitudUuid: 'as-1', situacionMatriculaUuid: 'r2', situacionCancelarUuid: 'c1', situacionNuevaMatriculaUuid: 'r1', observacionDecision: null }];
+    servicio.remitirASecretaria('s-1', { observacion: 'Revisar', ajustes }).subscribe();
+    const req = http.expectOne(ruta);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ observacion: 'Revisar', ajustes });
+    req.flush({});
   });
 });

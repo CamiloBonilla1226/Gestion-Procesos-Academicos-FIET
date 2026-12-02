@@ -1,4 +1,5 @@
 export interface FilaResolucionDTO {
+  codigo?: string | null;
   asignatura: string;
   faltas: string;
   nota: string;

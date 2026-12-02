@@ -38,6 +38,7 @@ import {
 } from '../../../../core/constantes/procesos-academicos';
 import {
   CampoObservacion,
+  ETIQUETAS_DECISION_CONSEJO,
   ETIQUETAS_FINALES_ESTUDIANTE,
   NOTA_APROBAR_DECANO,
   RUTAS_ENCABEZADO_ASIGNATURAS,
@@ -80,9 +81,6 @@ import { AMBITOS_SITUACION, OpcionSituacion, opcionesDeSituacion, textoSituacion
 import { ETIQUETA_ENVIAR_DECISION, accionDeDecisiones, decisionCompleta, esAccionDecisionDecano } from '../../../../core/utils/decision-decano';
 import { RUTAS_REMISION, RutaRemision, SITUACION_RUTA_DECANO, rutaDeRemision } from '../../../../core/utils/ruta-remision';
 import { formatearFechaHora } from '../../../../core/utils/formato';
-import { AnexoAcademicoDTORespuesta } from '../../../../core/models/SolicitudAcademica/DTOResponse/AnexoAcademicoDTORespuesta';
-
-const TIPO_RESOLUCION_PROYECTADA = 'resolución proyectada';
 
 interface EvaluacionEnEdicion {
   faltas: string;
@@ -249,8 +247,16 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   @Input({ required: true }) recargar!: () => void;
 
   faltaFormatoDecano(accion: AccionAcademica): boolean {
-    return (accion === ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA || accion === ACCIONES_ACADEMICAS.ENVIAR_RECIBO)
-      && !this.hayFormatoDecano;
+    return (accion === ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA || accion === ACCIONES_ACADEMICAS.ENVIAR_RECIBO
+      || accion === ACCIONES_ACADEMICAS.REMITIR_SECRETARIA) && !this.hayFormatoDecano;
+  }
+
+  faltaResolucionFirmada(accion: AccionAcademica): boolean {
+    return accion === ACCIONES_ACADEMICAS.REMITIR_SECRETARIA && !this.hayResolucion && !this.archivoResolucion;
+  }
+
+  get soloConsulta(): boolean {
+    return !!this.solicitud?.soloConsulta;
   }
 
   get hayFormatoDecano(): boolean {
@@ -261,7 +267,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   readonly maximoObservacion = MAXIMO_CARACTERES_OBSERVACION;
   readonly tipoFormatoDecano = comoTipoAnexo('formato-decano', 'Formato firmado por el Decano (PDF)', FORMATOS_RESOLUCION, true);
   readonly tipoResolucion = comoTipoAnexo('resolucion', 'Resolución sin firmar por el estudiante', FORMATOS_RESOLUCION, true);
-  readonly tipoResolucionProyectada = comoTipoAnexo('resolucion-proyectada', 'Resolución proyectada (PDF)', FORMATOS_RESOLUCION, true);
+  readonly tipoResolucionFirmada = comoTipoAnexo('resolucion-firmada', 'Resolución firmada por el Decano (PDF)', FORMATOS_RESOLUCION, true);
   readonly notaAprobarDecano = NOTA_APROBAR_DECANO;
   readonly notaSimca = NOTA_SIMCA;
   readonly sinDato = SIN_DATO;
@@ -294,13 +300,12 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   enviando = false;
   observacion = '';
   archivoResolucion: File | null = null;
-  archivoProyectada: File | null = null;
   resolucionSubida = false;
   archivoFormatoDecano: File | null = null;
   errorFormatoDecano = '';
   formatoDecanoSubido = false;
   procesandoFormatoParaFirma: 'ver' | 'descargar' | null = null;
-  procesandoProyectada: 'ver' | 'descargar' | null = null;
+  procesandoFirmado: 'resolucion' | 'formato' | null = null;
   evaluaciones: Record<string, EvaluacionEnEdicion> = {};
   decisiones: Record<string, boolean | null> = {};
   ajustes: Record<string, AjusteEnEdicion> = {};
@@ -348,7 +353,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   }
 
   get muestraPanelNotificacion(): boolean {
-    return this.rol === ROLES_ETIQUETA.FUNCIONARIO && this.esFinal;
+    return this.rol === ROLES_ETIQUETA.FUNCIONARIO && this.esFinal && !this.soloConsulta;
   }
 
   get muestraNotaSimca(): boolean {
@@ -449,6 +454,15 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
     return `${quien} devolvió la solicitud${fecha} sin llevarla al Consejo de Facultad.`;
   }
 
+  get resultadoConsejo(): { aprobada: boolean; etiqueta: string } | null {
+    const decididas = this.asignaturas.filter(a => a.aprobadaPorDecano !== null && a.aprobadaPorDecano !== undefined);
+    if (!this.detalle?.consejo || decididas.length === 0) return null;
+    const aprobadas = decididas.filter(a => a.aprobadaPorDecano === true).length;
+    if (aprobadas === 0) return { aprobada: false, etiqueta: ETIQUETAS_DECISION_CONSEJO.RECHAZADA };
+    if (aprobadas === decididas.length) return { aprobada: true, etiqueta: ETIQUETAS_DECISION_CONSEJO.APROBADA };
+    return { aprobada: true, etiqueta: 'Aprobada parcialmente por el Consejo' };
+  }
+
   get nombreEncargadoConsejo(): string | null {
     const encargado = this.detalle?.consejo?.encargado;
     if (!encargado) return null;
@@ -474,7 +488,8 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   }
 
   get ajustable(): boolean {
-    return this.accionesVisibles.includes(ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA) && this.asignaturasConAjuste.length > 0;
+    const responde = this.accionesVisibles.includes(ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA) && !this.enResolucionProyectada;
+    return (responde || this.remiteASecretaria) && this.asignaturasConAjuste.length > 0;
   }
 
   get asignaturasSinSituaciones(): number {
@@ -509,35 +524,47 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
   botonDeshabilitado(accion: AccionAcademica): boolean {
     if (!this.detalle || this.cargandoSituaciones || this.cargandoPlantilla) return true;
     if (!this.rutaPermitida(accion)) return true;
-    if (this.faltaFormatoDecano(accion)) return true;
-    return accion === ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA && this.ajustable && this.asignaturasSinSituaciones > 0;
+    if (this.faltaFormatoDecano(accion) || this.faltaResolucionFirmada(accion)) return true;
+    const conAjustes = accion === ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA || accion === ACCIONES_ACADEMICAS.REMITIR_SECRETARIA;
+    return conAjustes && this.ajustable && this.asignaturasSinSituaciones > 0;
   }
 
   readonly ajustesResolucion = (): AjusteAsignaturaDTOPeticion[] => (this.ajustable ? this.armarAjustes() : []);
 
   get pideFormatoDecano(): boolean {
     const etapa = this.solicitud?.etapaCodigo ?? '';
-    return this.esFuncionario && ETAPAS_CON_DECISION.includes(etapa) && !ETAPAS_CONSEJO.includes(etapa);
+    return this.esFuncionario && !this.soloConsulta && ETAPAS_CON_DECISION.includes(etapa) && !this.enResolucionProyectada;
   }
 
   get remiteASecretaria(): boolean {
     return this.accionesVisibles.includes(ACCIONES_ACADEMICAS.REMITIR_SECRETARIA);
   }
 
-  alSeleccionarProyectada(archivo: File, entrada: InputAnexoUploadComponent): void {
+  alSeleccionarResolucionFirmada(archivo: File, entrada: InputAnexoUploadComponent): void {
     const error = errorDeArchivo(archivo, FORMATOS_RESOLUCION, TAMANIO_MAXIMO_PAZ_Y_SALVOS_BYTES);
     if (error) {
-      this.archivoProyectada = null;
-      this.errores['proyectada'] = error;
+      this.archivoResolucion = null;
+      this.errores['resolucion-firmada'] = error;
       entrada.reset();
       return;
     }
-    this.archivoProyectada = archivo;
-    delete this.errores['proyectada'];
+    this.archivoResolucion = archivo;
+    delete this.errores['resolucion-firmada'];
   }
 
-  alQuitarProyectada(): void {
-    this.archivoProyectada = null;
+  descargarFirmado(documento: 'resolucion' | 'formato'): void {
+    if (this.procesandoFirmado) return;
+    const uuidFormato = this.solicitud?.formatoFirmadoDecanoUuid;
+    if (documento === 'formato' && !uuidFormato) return;
+    const descarga = documento === 'resolucion'
+      ? this.solicitudAcademicaService.descargarResolucion(this.uuidSolicitud)
+      : this.solicitudAcademicaService.descargarAnexo(this.uuidSolicitud, uuidFormato!);
+    const nombre = `${documento === 'resolucion' ? 'Resolucion' : 'Formato'}-${this.solicitud.radicado}.pdf`;
+    this.procesandoFirmado = documento;
+    descarga.pipe(finalize(() => (this.procesandoFirmado = null))).subscribe({
+      next: blob => guardarArchivo(blob, nombre),
+      error: err => this.errorHandlerService.handleError(err, 'Error', 'No fue posible descargar el documento firmado')
+    });
   }
 
   private volverABandeja(): void {
@@ -586,37 +613,15 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
 
   get muestraResoluciones(): boolean {
     const etapa = this.solicitud?.etapaCodigo ?? '';
-    return this.esFuncionario && ETAPAS_CON_DECISION.includes(etapa) && !ETAPAS_RESOLUCION_PROYECTADA.includes(etapa);
-  }
-
-  get resolucionProyectada(): AnexoAcademicoDTORespuesta | null {
-    if (!this.esFuncionario) return null;
-    return (this.solicitud?.anexos ?? []).find(anexo => (anexo.tipoAnexo ?? '').trim().toLowerCase() === TIPO_RESOLUCION_PROYECTADA) ?? null;
+    return this.esFuncionario && !this.soloConsulta && ETAPAS_CON_DECISION.includes(etapa) && !ETAPAS_RESOLUCION_PROYECTADA.includes(etapa);
   }
 
   get enResolucionProyectada(): boolean {
     return ETAPAS_RESOLUCION_PROYECTADA.includes(this.solicitud?.etapaCodigo ?? '');
   }
 
-  get fechaResolucionProyectada(): string {
-    return formatearFechaHora(this.resolucionProyectada?.fechaSubida);
-  }
-
-  resolucionProyectadaEn(accion: 'ver' | 'descargar'): void {
-    const anexo = this.resolucionProyectada;
-    if (!anexo || this.procesandoProyectada) return;
-    const ventana = accion === 'ver' ? abrirVentana() : null;
-    this.procesandoProyectada = accion;
-    this.solicitudAcademicaService
-      .descargarAnexo(this.uuidSolicitud, anexo.uuidAnexoAcademico)
-      .pipe(finalize(() => (this.procesandoProyectada = null)))
-      .subscribe({
-        next: blob => (accion === 'ver' ? mostrarArchivo(ventana, blob, anexo.nombreArchivo) : guardarArchivo(blob, anexo.nombreArchivo)),
-        error: err => {
-          ventana?.close();
-          this.errorHandlerService.handleError(err, 'Error', 'No fue posible obtener la Resolución proyectada');
-        }
-      });
+  get notificaSecretaria(): boolean {
+    return this.esFuncionario && !this.soloConsulta && this.enResolucionProyectada;
   }
 
   cambiarAjuste(uuid: string, campo: keyof AjusteEnEdicion, valor: string): void {
@@ -703,8 +708,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
     if (!this.accionesVisibles.includes(accion) || this.cargandoSituaciones || this.cargandoPlantilla) return;
     this.accionActiva = accion;
     this.observacion = '';
-    this.archivoResolucion = null;
-    this.archivoProyectada = null;
+    if (accion !== ACCIONES_ACADEMICAS.REMITIR_SECRETARIA) this.archivoResolucion = null;
     this.errores = {};
     this.erroresServidor = [];
     this.faltanDatosTabla = false;
@@ -883,9 +887,15 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
       case ACCIONES_ACADEMICAS.RECHAZAR_DECANO:
         return this.cancelacionAsignaturaService.rechazarPorDecano(uuid, { observacion: opcional });
       case ACCIONES_ACADEMICAS.REMITIR_SECRETARIA:
-        return this.cancelacionAsignaturaService.remitirASecretaria(uuid, this.archivoProyectada!, opcional);
+        return this.subirFormatoDecano().pipe(
+          switchMap(() => this.subirResolucion()),
+          switchMap(() => this.cancelacionAsignaturaService.remitirASecretaria(uuid, {
+            observacion: opcional,
+            ajustes: this.ajustable ? this.armarAjustes() : []
+          }))
+        );
       default: {
-        const ajustes = this.armarAjustes();
+        const ajustes = this.ajustable ? this.armarAjustes() : [];
         const comunicacion = this.comunicacion!;
         const cuerpo = {
           observacion: opcional,
@@ -961,11 +971,11 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
       if (errorObservacion) errores['observacion'] = errorObservacion;
     }
 
-    if (accion === ACCIONES_ACADEMICAS.REMITIR_SECRETARIA && !this.archivoProyectada) {
-      errores['proyectada'] = 'Se debe adjuntar la Resolución proyectada en PDF.';
+    if (this.faltaResolucionFirmada(accion)) {
+      errores['resolucion-firmada'] = 'Se debe adjuntar la Resolución firmada por el Decano (PDF).';
     }
 
-    if (accion === ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA && !this.archivoResolucion && !this.hayResolucion) {
+    if (accion === ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA && !this.enResolucionProyectada && !this.archivoResolucion && !this.hayResolucion) {
       errores['resolucion'] = 'Se debe adjuntar la Resolución sin firmar por el estudiante (PDF).';
     }
 
@@ -980,7 +990,7 @@ export class CancelacionAsignaturaProcesoComponent implements OnChanges {
       }
     }
 
-    if (accion === ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA) {
+    if (this.ajustable && (accion === ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA || accion === ACCIONES_ACADEMICAS.REMITIR_SECRETARIA)) {
       for (const a of this.asignaturasConAjuste) {
         const uuid = a.uuidAsignaturaSolicitud;
         const ajuste = this.ajustes[uuid];

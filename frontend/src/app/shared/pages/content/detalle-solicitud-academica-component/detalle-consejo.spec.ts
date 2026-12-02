@@ -59,17 +59,15 @@ describe('DetalleSolicitudAcademicaComponent con el Consejo de Facultad', () => 
     return fixture;
   }
 
-  it('la tarjeta de la decision dice Decision del Consejo y la observacion de la remision es para el Consejo', () => {
+  it('la decision del Consejo no se repite en el detalle: la muestra la tarjeta del proceso; la observacion de la remision es para el Consejo', () => {
     const fixture = crear(solicitud('APROBADA_POR_CONSEJO', 'Pendiente Notificar'), [
       fila('RADICAR', null, '2026-11-20T00:00:00'),
       fila('REMITIR_CONSEJO', 'Caso para el Consejo', '2026-11-21T00:00:00'),
       fila('APROBAR_CONSEJO', null, '2026-11-25T00:00:00')
     ]);
     const elemento: HTMLElement = fixture.nativeElement;
-    const decision = elemento.querySelector('[data-decision-decano]')!;
-    expect(decision.querySelector('h3')?.textContent?.trim()).toBe('Decisión del Consejo');
-    expect(decision.querySelector('[data-decision]')?.textContent?.trim()).toBe('Aprobada por el Consejo');
-    expect(decision.querySelector('[data-sin-observacion-decano]')?.textContent?.trim()).toBe('El Consejo no dejó observación.');
+    expect(elemento.querySelector('[data-decision-decano]')).toBeNull();
+    expect(fixture.componentInstance.decisionDecano?.etiqueta).toBe('Aprobada por el Consejo');
     const remision = elemento.querySelector('[data-observacion-remision]')!;
     expect(remision.querySelector('h3')?.textContent?.trim()).toBe('Observación para el Consejo');
     expect(remision.textContent).toContain('Caso para el Consejo');
@@ -81,8 +79,8 @@ describe('DetalleSolicitudAcademicaComponent con el Consejo de Facultad', () => 
       fila('REMITIR_CONSEJO', null, '2026-11-21T00:00:00'),
       fila('NO_APROBAR_CONSEJO', null, '2026-11-25T00:00:00')
     ]);
-    const decision = fixture.nativeElement.querySelector('[data-decision-decano] [data-decision]');
-    expect(decision.textContent.trim()).toBe('No aprobada por el Consejo');
+    expect(fixture.nativeElement.querySelector('[data-decision-decano]')).toBeNull();
+    expect(fixture.componentInstance.decisionDecano?.etiqueta).toBe('No aprobada por el Consejo');
     expect(fixture.nativeElement.textContent).not.toMatch(/rechazad/i);
   });
 

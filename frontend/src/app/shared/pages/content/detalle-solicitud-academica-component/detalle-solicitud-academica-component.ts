@@ -227,6 +227,11 @@ export class DetalleSolicitudAcademicaComponent implements OnInit {
     return this.ultimaObservacion(...ACCIONES_MENSAJE_ESTUDIANTE);
   }
 
+  get decisionVisible(): DecisionDecano | null {
+    const decision = this.decisionDecano;
+    return decision && !decision.consejo ? decision : null;
+  }
+
   get decisionDecano(): DecisionDecano | null {
     if (this.rol !== ROLES_ETIQUETA.FUNCIONARIO && this.rol !== ROLES_ETIQUETA.DECANO) return null;
     const fila = [...this.historial].reverse().find(entrada => ACCIONES_DECISION_DECANO.includes(entrada.accion));
