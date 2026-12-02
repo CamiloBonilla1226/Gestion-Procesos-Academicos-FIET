@@ -1,0 +1,51 @@
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: 0 1px 3px rgba(27, 38, 96, .06);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+
+.indicador.enlace {
+  width: 100%;
+  cursor: pointer;
+}
+
+.indicador.enlace:hover {
+  border-color: var(--navy-700);
+}
+
+.indicador.enlace:focus-visible {
+  outline: 2px solid var(--navy-700);
+  outline-offset: 2px;
+}
+
+.indicador-titulo {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy-ink);
+}
+
+.indicador-valor {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--navy-900);
+}
+
+.indicador-valor.sin-valor {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.indicador-nota {
+  font-size: 12px;
+  color: var(--muted);
+}

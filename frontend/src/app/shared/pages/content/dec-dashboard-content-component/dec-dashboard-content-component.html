@@ -1,0 +1,130 @@
+<div class="pila">
+  <p class="nota-aviso" data-aviso="borrado">Las solicitudes borradas por el Funcionario Académico con el borrado por rango no se cuentan en estas estadísticas.</p>
+
+  <section class="tarjeta">
+    <div class="tarjeta-body">
+      <div class="row g-3 align-items-end">
+        <div class="col-12 col-sm-6 col-lg-3">
+          <app-input-date-component label="Fecha inicio" [required]="true" [(value)]="filtros.fechaInicio"></app-input-date-component>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <app-input-date-component label="Fecha fin" [required]="true" [(value)]="filtros.fechaFin"></app-input-date-component>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <app-input-select-component label="Programa" [options]="opcionesPrograma" [(value)]="filtros.programa"></app-input-select-component>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <app-input-select-component label="Proceso" [options]="opcionesProceso" [(value)]="filtros.proceso"></app-input-select-component>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap justify-content-end align-items-center gap-3 mt-2">
+        @if (errorFiltros) {
+          <span class="texto-error" data-error="filtros">{{ errorFiltros }}</span>
+        }
+        <app-simple-button-component label="Aplicar" width="120px" height="38px" [disabled]="cargando" (clicked)="aplicar()"></app-simple-button-component>
+      </div>
+    </div>
+  </section>
+
+  @if (cargando && !estadisticas) {
+    <div class="cargando" data-estado="cargando">Cargando estadísticas...</div>
+  } @else if (errorCarga && !estadisticas) {
+    <div class="alert alert-danger d-flex justify-content-between align-items-center mb-0" data-estado="error">
+      <span>No se pudieron cargar las estadísticas.</span>
+      <app-simple-button-component label="Reintentar" width="100px" height="30px" (clicked)="aplicar()"></app-simple-button-component>
+    </div>
+  }
+
+  @if (estadisticas; as datos) {
+    @if (errorCarga) {
+      <p class="nota-error" data-estado="error-actualizar">No se pudieron actualizar las estadísticas; se muestran las de la última consulta.</p>
+    }
+    <div class="row g-3" data-seccion="tarjetas">
+      <div class="col-12 col-md-6 col-xl-3">
+        <button type="button" class="indicador enlace" (click)="ir('/decano/solicitudes')" data-indicador="pendientes">
+          <span class="indicador-titulo">Pendientes de mi decisión</span>
+          <span class="indicador-valor">{{ datos.indicadores.pendientesDecision }}</span>
+          <span class="indicador-nota">Estado actual, sin el rango de fechas</span>
+        </button>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <button type="button" class="indicador enlace" (click)="ir('/decano/solicitudes-consejo')" data-indicador="consejo">
+          <span class="indicador-titulo">En el Consejo</span>
+          <span class="indicador-valor">{{ datos.indicadores.enConsejo }}</span>
+          <span class="indicador-nota">Estado actual, sin el rango de fechas</span>
+        </button>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="indicador" data-indicador="radicadas">
+          <span class="indicador-titulo">Solicitudes radicadas</span>
+          <span class="indicador-valor">{{ datos.indicadores.radicadas }}</span>
+          <span class="indicador-nota">En el rango de fechas</span>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="indicador" data-indicador="tasa">
+          <span class="indicador-titulo">Tasa de aprobación</span>
+          @if (tasaAprobacion; as tasa) {
+            <span class="indicador-valor">{{ tasa }}</span>
+            <span class="indicador-nota">{{ datos.indicadores.aprobadas }} aprobadas de {{ datos.indicadores.cerradas }} cerradas</span>
+          } @else {
+            <span class="indicador-valor sin-valor">Sin solicitudes cerradas</span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-12 col-xl-6">
+        <section class="tarjeta h-100">
+          <div class="tarjeta-head"><h3>Solicitudes por programa y proceso</h3></div>
+          <div class="tarjeta-body">
+            <app-grafica-google-component tipo="ColumnChart" [datos]="porProgramaYProceso.datos" [opciones]="porProgramaYProceso.opciones"></app-grafica-google-component>
+          </div>
+        </section>
+      </div>
+      <div class="col-12 col-xl-6">
+        <section class="tarjeta h-100">
+          <div class="tarjeta-head"><h3>Cancelaciones de matrícula por cada 100 estudiantes</h3></div>
+          <div class="tarjeta-body">
+            <app-grafica-google-component tipo="BarChart" [datos]="matriculaPorCien.datos" [opciones]="matriculaPorCien.opciones"></app-grafica-google-component>
+          </div>
+        </section>
+      </div>
+      <div class="col-12 col-xl-6">
+        <section class="tarjeta h-100">
+          <div class="tarjeta-head"><h3>Aprobadas y no aprobadas por programa</h3></div>
+          <div class="tarjeta-body">
+            <app-grafica-google-component tipo="BarChart" [datos]="resultadoPorPrograma.datos" [opciones]="resultadoPorPrograma.opciones"></app-grafica-google-component>
+          </div>
+        </section>
+      </div>
+      <div class="col-12 col-xl-6">
+        <section class="tarjeta h-100">
+          <div class="tarjeta-head"><h3>Top 10 asignaturas más canceladas</h3></div>
+          <div class="tarjeta-body">
+            <app-grafica-google-component tipo="BarChart" [datos]="topCanceladas.datos" [opciones]="topCanceladas.opciones"></app-grafica-google-component>
+          </div>
+        </section>
+      </div>
+      <div class="col-12 col-xl-6">
+        <section class="tarjeta h-100">
+          <div class="tarjeta-head"><h3>Situación en la matrícula de las asignaturas canceladas</h3></div>
+          <div class="tarjeta-body">
+            <app-grafica-google-component tipo="PieChart" [datos]="situaciones.datos" [opciones]="situaciones.opciones"></app-grafica-google-component>
+          </div>
+        </section>
+      </div>
+      @if (mostrarConsejo) {
+        <div class="col-12 col-xl-6" data-grafica="consejo">
+          <section class="tarjeta h-100">
+            <div class="tarjeta-head"><h3>Asignaturas remitidas al Consejo</h3></div>
+            <div class="tarjeta-body">
+              <app-grafica-google-component tipo="BarChart" [datos]="asignaturasConsejo.datos" [opciones]="asignaturasConsejo.opciones"></app-grafica-google-component>
+            </div>
+          </section>
+        </div>
+      }
+    </div>
+  }
+</div>
