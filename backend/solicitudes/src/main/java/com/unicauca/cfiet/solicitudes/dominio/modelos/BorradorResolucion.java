@@ -30,4 +30,5 @@ public class BorradorResolucion {
     private String diligencia;
     private String proyecto;
     private String reviso;
+    private Boolean consejo;
 }

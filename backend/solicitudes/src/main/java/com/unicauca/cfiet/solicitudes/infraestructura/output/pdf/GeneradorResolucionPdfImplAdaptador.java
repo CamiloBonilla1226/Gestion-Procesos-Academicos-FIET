@@ -48,6 +48,9 @@ public class GeneradorResolucionPdfImplAdaptador implements GeneradorResolucionI
     private static final String[] ENCABEZADOS = {"Asignaturas Solicitadas para Cancelar", "No. Faltas", "Nota",
             "Estado académico de la asignatura al momento de la solicitud", "Estado de la cancelación",
             "Estado académico de la asignatura cuando la matricule de nuevo"};
+    private static final float[] COLUMNAS_CONSEJO = {0.11f, 0.21f, 0.09f, 0.09f, 0.16f, 0.16f, 0.18f};
+    private static final String[] ENCABEZADOS_CONSEJO = {"Código", "Asignatura", "No. de Faltas", "Nota",
+            "Situación académica en la matrícula", "Situación académica al cancelar", "Situación académica al matricularla de nuevo"};
     private static final Pattern NUMERAL = Pattern.compile("^(\\d+\\.)\\s+(.*)$", Pattern.DOTALL);
     private static final Pattern PARRAFOS = Pattern.compile("\\n\\s*\\n");
 
@@ -84,7 +87,9 @@ public class GeneradorResolucionPdfImplAdaptador implements GeneradorResolucionI
     private void escribir(Lienzo lienzo, BorradorResolucion borrador) throws IOException {
         String numero = texto(borrador.getNumero()).isEmpty() ? "____" : texto(borrador.getNumero());
         int anio = borrador.getFecha() == null ? java.time.LocalDate.now().getYear() : borrador.getFecha().getYear();
-        lienzo.parrafo("**RESOLUCIÓN No. " + texto(borrador.getPrefijo()) + numero + " DE " + anio + "**", IZQUIERDA, DERECHA, Alineacion.CENTRO, false, TAMANO, null);
+        boolean consejo = Boolean.TRUE.equals(borrador.getConsejo());
+        lienzo.parrafo("**RESOLUCIÓN " + (consejo ? "NÚMERO " : "No. ") + texto(borrador.getPrefijo()) + numero + " DE " + anio + "**", IZQUIERDA, DERECHA,
+                Alineacion.CENTRO, false, TAMANO, null);
         lienzo.parrafo("(" + RedaccionResolucion.fechaCorta(borrador.getFecha()) + ")", IZQUIERDA, DERECHA, Alineacion.CENTRO, false, TAMANO, null);
         lienzo.blanco();
         lienzo.parrafo(texto(borrador.getAsunto()), IZQUIERDA, DERECHA, Alineacion.CENTRO, false, TAMANO, null);
@@ -98,11 +103,12 @@ public class GeneradorResolucionPdfImplAdaptador implements GeneradorResolucionI
         lienzo.blanco();
         bloques(lienzo, borrador.getArticuloPrimero());
         if (borrador.getFilas() != null && !borrador.getFilas().isEmpty()) {
-            tabla(lienzo, borrador.getFilas());
+            tabla(lienzo, borrador.getFilas(), consejo);
             lienzo.blanco();
         }
         bloques(lienzo, borrador.getArticulosSiguientes());
-        lienzo.parrafo(RedaccionResolucion.expedicion(borrador.getFecha()), IZQUIERDA, DERECHA, Alineacion.JUSTIFICADO, false, TAMANO, null);
+        lienzo.parrafo(consejo ? RedaccionResolucion.constancia(borrador.getFecha()) : RedaccionResolucion.expedicion(borrador.getFecha()),
+                IZQUIERDA, DERECHA, Alineacion.JUSTIFICADO, false, TAMANO, null);
         lienzo.blanco();
         lienzo.espacio(INTERLINEA * 7);
         lienzo.parrafo("**NOTIFÍQUESE Y CÚMPLASE**", IZQUIERDA, DERECHA, Alineacion.CENTRO, false, TAMANO, null);
@@ -118,7 +124,8 @@ public class GeneradorResolucionPdfImplAdaptador implements GeneradorResolucionI
         if (!texto(borrador.getProyecto()).isEmpty())
             lienzo.parrafo("Proyectó: " + texto(borrador.getProyecto()), IZQUIERDA, DERECHA, Alineacion.IZQUIERDA, true, TAMANO_PIE, null);
         if (!texto(borrador.getReviso()).isEmpty())
-            lienzo.parrafo("Revisó: " + texto(borrador.getReviso()), IZQUIERDA, DERECHA, Alineacion.IZQUIERDA, true, TAMANO_PIE, null);
+            lienzo.parrafo((consejo ? "Revisó y Aprobó: " : "Revisó: ") + texto(borrador.getReviso()), IZQUIERDA, DERECHA, Alineacion.IZQUIERDA, true,
+                    TAMANO_PIE, null);
         lienzo.blanco();
         lienzo.parrafo("Tramitado en DARCA por: ____________________________ en la Fecha_______________", IZQUIERDA, DERECHA,
                 Alineacion.IZQUIERDA, false, TAMANO, null);
@@ -143,24 +150,29 @@ public class GeneradorResolucionPdfImplAdaptador implements GeneradorResolucionI
         }
     }
 
-    private void tabla(Lienzo lienzo, List<FilaResolucion> filas) throws IOException {
+    private void tabla(Lienzo lienzo, List<FilaResolucion> filas, boolean consejo) throws IOException {
+        String[] titulos = consejo ? ENCABEZADOS_CONSEJO : ENCABEZADOS;
+        float[] columnas = consejo ? COLUMNAS_CONSEJO : COLUMNAS;
         List<String[]> contenido = new ArrayList<>();
         for (FilaResolucion fila : filas)
-            contenido.add(new String[]{"**" + texto(fila.getAsignatura()) + "**", texto(fila.getFaltas()), texto(fila.getNota()),
+            contenido.add(consejo
+                    ? new String[]{texto(fila.getCodigo()), "**" + texto(fila.getAsignatura()) + "**", texto(fila.getFaltas()), texto(fila.getNota()),
+                    texto(fila.getEstadoAlSolicitar()), texto(fila.getEstadoCancelacion()), texto(fila.getEstadoNuevaMatricula())}
+                    : new String[]{"**" + texto(fila.getAsignatura()) + "**", texto(fila.getFaltas()), texto(fila.getNota()),
                     texto(fila.getEstadoAlSolicitar()), texto(fila.getEstadoCancelacion()), texto(fila.getEstadoNuevaMatricula())});
-        String[] encabezado = new String[ENCABEZADOS.length];
-        for (int i = 0; i < ENCABEZADOS.length; i++)
-            encabezado[i] = "**" + ENCABEZADOS[i] + "**";
-        float altoEncabezado = lienzo.altoFila(encabezado);
-        lienzo.espacio(altoEncabezado + lienzo.altoFila(contenido.isEmpty() ? encabezado : contenido.get(0)));
-        lienzo.fila(encabezado, altoEncabezado);
+        String[] encabezado = new String[titulos.length];
+        for (int i = 0; i < titulos.length; i++)
+            encabezado[i] = "**" + titulos[i] + "**";
+        float altoEncabezado = lienzo.altoFila(encabezado, columnas);
+        lienzo.espacio(altoEncabezado + lienzo.altoFila(contenido.isEmpty() ? encabezado : contenido.get(0), columnas));
+        lienzo.fila(encabezado, altoEncabezado, columnas);
         for (String[] fila : contenido) {
-            float alto = lienzo.altoFila(fila);
+            float alto = lienzo.altoFila(fila, columnas);
             if (lienzo.y - alto < ABAJO) {
                 lienzo.nuevaPagina();
-                lienzo.fila(encabezado, altoEncabezado);
+                lienzo.fila(encabezado, altoEncabezado, columnas);
             }
-            lienzo.fila(fila, alto);
+            lienzo.fila(fila, alto, columnas);
         }
     }
 
@@ -343,21 +355,21 @@ public class GeneradorResolucionPdfImplAdaptador implements GeneradorResolucionI
             return fuente.getStringWidth(parte.texto()) / 1000f * tamano;
         }
 
-        private float altoFila(String[] celdas) throws IOException {
+        private float altoFila(String[] celdas, float[] columnas) throws IOException {
             int maximo = 1;
             for (int i = 0; i < celdas.length; i++) {
-                float ancho = TABLA_ANCHO * COLUMNAS[i] - RELLENO * 2;
+                float ancho = TABLA_ANCHO * columnas[i] - RELLENO * 2;
                 maximo = Math.max(maximo, envolver(palabras(celdas[i]), ancho, false, TAMANO_TABLA).size());
             }
             return maximo * INTERLINEA_TABLA + RELLENO * 2 + 2;
         }
 
-        private void fila(String[] celdas, float alto) throws IOException {
+        private void fila(String[] celdas, float alto, float[] columnas) throws IOException {
             float x = TABLA_X;
             float superior = y;
             trazo.setLineWidth(0.6f);
             for (int i = 0; i < celdas.length; i++) {
-                float ancho = TABLA_ANCHO * COLUMNAS[i];
+                float ancho = TABLA_ANCHO * columnas[i];
                 trazo.addRect(x, superior - alto, ancho, alto);
                 trazo.stroke();
                 List<List<Palabra>> lineas = envolver(palabras(celdas[i]), ancho - RELLENO * 2, false, TAMANO_TABLA);

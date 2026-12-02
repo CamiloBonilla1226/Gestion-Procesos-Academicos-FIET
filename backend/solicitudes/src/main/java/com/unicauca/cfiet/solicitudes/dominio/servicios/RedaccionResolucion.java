@@ -45,6 +45,12 @@ public final class RedaccionResolucion {
             + "modificado por el Acuerdo 029 del 13 de septiembre de 2011** y,";
     public static final String CONSEJO = "el Consejo de la Facultad de Ingeniería Electrónica y Telecomunicaciones";
 
+    public static final String PREAMBULO_CONSEJO_PLANTILLA = "El Consejo de la Facultad de Ingeniería Electrónica y Telecomunicaciones de la Universidad del Cauca, "
+            + "en uso de **su competencia funcional indicado en el Acuerdo N°. 002 de 1988 Modificado por el Acuerdo 029 del 13 de septiembre de 2011 "
+            + "Capítulo VIII, artículo 5** y,";
+    public static final String ASUNTO_ACEPTA_CONSEJO = "Por la cual se acepta la cancelación de una asignatura.";
+    public static final String ASUNTO_NO_ACEPTA_CONSEJO = "Por la cual no se aprueba la cancelación de una asignatura.";
+    public static final String CARGO_FIRMANTE_CONSEJO = "Presidente Consejo de Facultad";
     public static final String ASUNTO_ACEPTA = "Por la cual se acepta la cancelación de una asignatura (s).";
     public static final String ASUNTO_NO_ACEPTA = "Por la cual NO se acepta la cancelación de una asignatura (s).";
     public static final String CARGO_FIRMANTE = "Decano";
@@ -78,6 +84,23 @@ public final class RedaccionResolucion {
                 + "personalmente de la presente resolución. Dado el caso que se proceda a notificar por aviso mediante correo electrónico, "
                 + "se le advierte que esta resolución se considerará notificada al finalizar el día siguiente al de la entrega del correo "
                 + "donde se le enviará la resolución, seguidamente se continuarán con los trámites administrativos procedentes.";
+    }
+
+    public static String constancia(LocalDate fecha) {
+        return expedicion(fecha).replace("Se expide en Popayán", "Para constancia se firma en Popayán");
+    }
+
+    public static String diligenciaConsejo(LocalDate fecha) {
+        int anio = fecha == null ? LocalDate.now().getYear() : fecha.getYear();
+        return "El(la) señor (a) _____________________________________ en la fecha _______________ del " + anio + ", se notificó "
+                + "personalmente de la presente resolución.\n\nDado el caso que se proceda a notificar por aviso mediante correo electrónico, "
+                + "se le advierte que esta resolución se considerará notificada al finalizar el segundo día siguiente al de la entrega del correo "
+                + "donde se le enviará la resolución, seguidamente se continuarán con los trámites administrativos procedentes.";
+    }
+
+    public static String considerandosConsejoAcepta() {
+        int corte = CONSIDERANDOS_COMUNES.indexOf("\n\n4. ");
+        return corte < 0 ? CONSIDERANDOS_COMUNES : CONSIDERANDOS_COMUNES.substring(0, corte);
     }
 
     private static String diaEnLetras(int dia) {

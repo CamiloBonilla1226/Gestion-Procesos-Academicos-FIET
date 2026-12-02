@@ -42,6 +42,7 @@ public class ResolucionCancelacionAsignaturaCUImplAdaptador implements Resolucio
     private final String firmante;
     private final String reviso;
     private final RemisionConsejoCUIntPuerto remisionConsejoCU;
+    private final String prefijoConsejo;
 
     public ResolucionCancelacionAsignaturaCUImplAdaptador(ConsultaCancelacionAsignaturaCUIntPuerto consultaAsignaturaCU,
                                                           ConsultaSolicitudAcademicaCUIntPuerto consultaCU,
@@ -53,6 +54,21 @@ public class ResolucionCancelacionAsignaturaCUImplAdaptador implements Resolucio
                                                           String firmante,
                                                           String reviso,
                                                           RemisionConsejoCUIntPuerto remisionConsejoCU) {
+        this(consultaAsignaturaCU, consultaCU, situacionGateway, generador, formateadorExcepciones, reloj, prefijo, firmante, reviso,
+                remisionConsejoCU, prefijo);
+    }
+
+    public ResolucionCancelacionAsignaturaCUImplAdaptador(ConsultaCancelacionAsignaturaCUIntPuerto consultaAsignaturaCU,
+                                                          ConsultaSolicitudAcademicaCUIntPuerto consultaCU,
+                                                          SituacionAcademicaAsignaturaGatewayIntPuerto situacionGateway,
+                                                          GeneradorResolucionIntPuerto generador,
+                                                          ExcepcionesFormateadorIntPuerto formateadorExcepciones,
+                                                          Clock reloj,
+                                                          String prefijo,
+                                                          String firmante,
+                                                          String reviso,
+                                                          RemisionConsejoCUIntPuerto remisionConsejoCU,
+                                                          String prefijoConsejo) {
         this.consultaAsignaturaCU = consultaAsignaturaCU;
         this.consultaCU = consultaCU;
         this.situacionGateway = situacionGateway;
@@ -63,6 +79,7 @@ public class ResolucionCancelacionAsignaturaCUImplAdaptador implements Resolucio
         this.firmante = firmante == null ? "" : firmante;
         this.reviso = reviso == null ? "" : reviso;
         this.remisionConsejoCU = remisionConsejoCU;
+        this.prefijoConsejo = prefijoConsejo == null || prefijoConsejo.isBlank() ? this.prefijo : prefijoConsejo;
     }
 
     @Override
@@ -86,6 +103,11 @@ public class ResolucionCancelacionAsignaturaCUImplAdaptador implements Resolucio
         for (AsignaturaSolicitudAcademica fila : cancelacion.getAsignaturas()) {
             boolean aceptada = !rechazadaCompleta && Boolean.TRUE.equals(fila.getAprobadaPorDecano());
             Datos datos = datos(solicitud, cancelacion, fila);
+            AjusteAsignatura ajuste = porAsignatura.get(fila.getUuidAsignaturaSolicitud());
+            if (sesion != null) {
+                borradores.add(borradorConsejo(fila, datos, aceptada, ajuste, situaciones, sesion, hoy, proyecto));
+                continue;
+            }
             BorradorResolucion borrador = BorradorResolucion.builder()
                     .uuidAsignaturaSolicitud(fila.getUuidAsignaturaSolicitud())
                     .asignatura(datos.asignatura())
@@ -125,7 +147,10 @@ public class ResolucionCancelacionAsignaturaCUImplAdaptador implements Resolucio
             formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.ASIGNATURA_AJENA,
                     borrador.getUuidAsignaturaSolicitud(), solicitud.getRadicado()));
         validarLargos(borrador);
-        borrador.setPrefijo(prefijo);
+        String etapa = solicitud.getEtapa() == null ? null : solicitud.getEtapa().getCodigo();
+        boolean consejo = etapa != null && EtapaSolicitudAcademicaConstantes.DECIDIDAS_POR_CONSEJO.contains(etapa);
+        borrador.setPrefijo(consejo ? prefijoConsejo : prefijo);
+        borrador.setConsejo(consejo);
         if (borrador.getFecha() == null)
             borrador.setFecha(LocalDate.now(reloj));
         if (borrador.getFilas() == null)
@@ -194,6 +219,7 @@ public class ResolucionCancelacionAsignaturaCUImplAdaptador implements Resolucio
                 estudiante == null || estudiante.getProgramaAcademico() == null ? "" : valor(estudiante.getProgramaAcademico().getNombre()),
                 usuario == null ? "" : valor(usuario.getCorreoElectronico()),
                 asignatura == null ? "" : valor(asignatura.getNombreAsignatura()),
+                asignatura == null ? "" : valor(asignatura.getCodigoAsignatura()),
                 RedaccionResolucion.fechaCorta(fechaSolicitud),
                 RedaccionResolucion.periodo(fechaSolicitud),
                 motivo(cancelacion.getMotivoCancelacion()));
@@ -213,6 +239,91 @@ public class ResolucionCancelacionAsignaturaCUImplAdaptador implements Resolucio
         if (tieneTexto(sesion.getNumeroActa()))
             texto += ", según consta en el Acta N° " + sesion.getNumeroActa();
         return texto.isEmpty() ? "" : texto + ",";
+    }
+
+    private BorradorResolucion borradorConsejo(AsignaturaSolicitudAcademica fila, Datos datos, boolean aceptada, AjusteAsignatura ajuste,
+                                               Map<String, String> situaciones, SesionConsejo sesion, LocalDate hoy, String proyecto) {
+        String calidad = calidadDe(fila.getSituacionMatricula());
+        return BorradorResolucion.builder()
+                .uuidAsignaturaSolicitud(fila.getUuidAsignaturaSolicitud())
+                .asignatura(datos.asignatura())
+                .aceptada(aceptada)
+                .prefijo(prefijoConsejo)
+                .numero(sesion.getConsecutivo() == null ? "" : sesion.getConsecutivo())
+                .fecha(hoy)
+                .asunto(aceptada ? RedaccionResolucion.ASUNTO_ACEPTA_CONSEJO : RedaccionResolucion.ASUNTO_NO_ACEPTA_CONSEJO)
+                .preambulo(RedaccionResolucion.PREAMBULO_CONSEJO_PLANTILLA)
+                .considerandos(aceptada ? considerandosConsejoAcepta(datos, calidad) : considerandosConsejoNoAcepta(datos, calidad, sesion))
+                .articuloPrimero(aceptada
+                        ? "**ARTÍCULO PRIMERO:** Aceptar al estudiante del Programa de " + datos.programa() + ", **" + datos.nombre()
+                        + "**, identificado con cédula de ciudadanía N° " + datos.cedula() + " y código estudiantil N° " + datos.codigo()
+                        + ", la cancelación de la asignatura **" + datos.asignatura() + "** correspondiente al " + datos.periodo()
+                        + ", teniendo en cuenta el estado de la cancelación de la asignatura al momento de la solicitud, como se indica a continuación:"
+                        : "**ARTÍCULO PRIMERO:** NO APROBAR la cancelación de la asignatura **" + datos.asignatura().toUpperCase()
+                        + "** solicitada por el estudiante del Programa " + datos.programa() + ", **" + datos.nombre()
+                        + "**, identificado con cédula de ciudadanía N° " + datos.cedula() + " y código estudiantil N° " + datos.codigo()
+                        + ", correspondiente al " + datos.periodo() + ".")
+                .filas(aceptada ? List.of(filaDe(datos, fila, ajuste, situaciones)) : List.of())
+                .articulosSiguientes(aceptada
+                        ? notificacionConsejo("al estudiante", "SEGUNDO", " de Ingeniería Electrónica y Telecomunicaciones") + "\n\n"
+                        + "**ARTÍCULO TERCERO:** Enviar la presente resolución a la División de Admisiones, Registro y Control Académico – DARCA, para "
+                        + "que sea registrado en la historia académica del estudiante."
+                        : notificacionConsejo("al estudiante **" + datos.nombre() + "**", "SEGUNDO", "") + "\n\n"
+                        + "**ARTÍCULO TERCERO:** Enviar copia de esta resolución a la División de Admisiones, Registro y Control Académico – DARCA, "
+                        + "para que sea registrado en la hoja de vida académica del estudiante.")
+                .firmante(firmante)
+                .cargoFirmante(RedaccionResolucion.CARGO_FIRMANTE_CONSEJO)
+                .diligencia(RedaccionResolucion.diligenciaConsejo(hoy))
+                .proyecto(proyecto)
+                .reviso(reviso)
+                .consejo(true)
+                .build();
+    }
+
+    private String considerandosConsejoAcepta(Datos datos, String calidad) {
+        return RedaccionResolucion.considerandosConsejoAcepta() + "\n\n"
+                + "4. El estudiante del Programa de " + datos.programa() + ", **" + datos.nombre() + "**, identificado con cédula de ciudadanía N° "
+                + datos.cedula() + " y código estudiantil N° " + datos.codigo() + ", con fecha " + datos.fechaSolicitud()
+                + " solicita la cancelación de la asignatura **" + datos.asignatura() + "**, matriculada en calidad de " + calidad + " en el "
+                + datos.periodo() + ", argumentando: \"" + datos.motivo() + "\".\n\n"
+                + "5. De conformidad con los artículos antes mencionados, " + RedaccionResolucion.CONSEJO
+                + ", decide aceptar la cancelación de la asignatura **" + datos.asignatura() + "**, solicitada por el estudiante **" + datos.nombre()
+                + "**, en calidad de " + calidad + " en el " + datos.periodo() + ", en consideración a las razones expuestas por el estudiante.";
+    }
+
+    private String considerandosConsejoNoAcepta(Datos datos, String calidad, SesionConsejo sesion) {
+        String razones = tieneTexto(sesion.getMensaje()) ? sesion.getMensaje().trim()
+                : "[escriba aquí las razones por las que el Consejo no aprueba la cancelación].";
+        String reunion = tieneTexto(sesion.getFecha()) ? ", reunido en sesión ordinaria el día " + sesion.getFecha()
+                + (tieneTexto(sesion.getNumeroActa()) ? ", según consta en el Acta N° " + sesion.getNumeroActa() : "") + "," : "";
+        return RedaccionResolucion.CONSIDERANDOS_COMUNES + "\n\n"
+                + "6. El estudiante del Programa " + datos.programa() + ", **" + datos.nombre() + "**, identificado con cédula de ciudadanía N° "
+                + datos.cedula() + " y código estudiantil N° " + datos.codigo() + ", con fecha " + datos.fechaSolicitud()
+                + ", solicita al Consejo de Facultad la cancelación de la asignatura **" + datos.asignatura().toUpperCase()
+                + "**, matriculada en calidad de " + calidad + " en el " + datos.periodo() + "; sustenta esta solicitud en razón a: \""
+                + datos.motivo() + "\".\n\n"
+                + "7. El Consejo de Facultad" + reunion + " analizó la situación académica del estudiante y concluyó que no es viable acceder a la "
+                + "solicitud de cancelación de la asignatura **" + datos.asignatura() + "** cursada en calidad de " + calidad + ", toda vez que "
+                + razones;
+    }
+
+    private String notificacionConsejo(String destinatario, String ordinal, String complementoConsejo) {
+        return "**ARTÍCULO " + ordinal + ":** Notificar personalmente o por aviso mediante correo electrónico " + destinatario
+                + ", del contenido de la presente resolución, advirtiéndole que contra el presente Acto Administrativo procede el recurso de "
+                + "reposición ante el Consejo de Facultad" + complementoConsejo + ", el cual deberá ser interpuesto en la diligencia de notificación "
+                + "o dentro de los diez (10) días hábiles siguientes a la notificación personal o por aviso.";
+    }
+
+    private String calidadDe(SituacionAcademicaAsignatura situacion) {
+        String codigo = situacion == null || situacion.getCodigo() == null ? "" : situacion.getCodigo().trim();
+        return switch (codigo) {
+            case "R1R" -> "repetición por primera vez (R1)";
+            case "R2" -> "repetición por segunda vez (R2)";
+            case "R3" -> "repetición por tercera vez (R3)";
+            case "R4" -> "repetición por cuarta vez (R4)";
+            case "R1" -> "primera matrícula";
+            default -> "repitente";
+        };
     }
 
     private String considerandosAcepta(Datos datos, AsignaturaSolicitudAcademica fila, AjusteAsignatura ajuste, Map<String, String> situaciones,
@@ -281,6 +392,7 @@ public class ResolucionCancelacionAsignaturaCUImplAdaptador implements Resolucio
 
     private FilaResolucion filaDe(Datos datos, AsignaturaSolicitudAcademica fila, AjusteAsignatura ajuste, Map<String, String> situaciones) {
         return FilaResolucion.builder()
+                .codigo(datos.codigoAsignatura())
                 .asignatura(datos.asignatura())
                 .faltas(tieneTexto(fila.getNumeroFaltas()) ? fila.getNumeroFaltas().trim() : NO_REGISTRA)
                 .nota(tieneTexto(fila.getNota()) ? fila.getNota().trim() : NO_REGISTRA)
@@ -337,6 +449,6 @@ public class ResolucionCancelacionAsignaturaCUImplAdaptador implements Resolucio
     }
 
     private record Datos(String nombre, String cedula, String codigo, String programa, String correo, String asignatura,
-                         String fechaSolicitud, String periodo, String motivo) {
+                         String codigoAsignatura, String fechaSolicitud, String periodo, String motivo) {
     }
 }
