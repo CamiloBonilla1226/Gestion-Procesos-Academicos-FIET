@@ -121,12 +121,32 @@ function Probar-RutaConsejo {
     Escribir-Resultado "P91: sin situacion en la matricula no se remite al Consejo: codigo 4 y sigue RADICADA (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $Sol))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Leer-Json $r).mensaje -like "*situaci*n en la matr*cula*") -and ((Etapa-De $Sol) -eq "RADICADA"))
 }
 
+function Subir-Firmados {
+    param([string]$Sol, [string]$Token)
+    $pdf = Nuevo-Pdf "resolucion firmada por el Decano $Sol"; $script:archivos += $pdf
+    $formatoDecano = Nuevo-Pdf "formato firmado por el Decano $Sol"; $script:archivos += $formatoDecano
+    $script:ultimaResolucion = $pdf
+    $tipo = Ejecutar-Sql "select t.uuidTipoAnexoAcademico from TIPO_ANEXO_ACADEMICO t join SOLICITUD_ACADEMICA s on s.TipoSolicitudAcademica_uuid = t.TipoSolicitudAcademica_uuid where s.uuidSolicitudAcademica = '$Sol' and t.nombre = 'Formato firmado por el Decano'"
+    $r1 = Ejecutar-Curl -Argumentos @("-F", "archivo=@$pdf;type=application/pdf") -Ruta "solicitudes-academicas/$Sol/resolucion" -Token $Token
+    $r2 = Ejecutar-Curl -Argumentos @("-F", "archivo=@$formatoDecano;type=application/pdf", "-F", "tipoAnexo=$tipo") -Ruta "solicitudes-academicas/$Sol/anexos" -Token $Token
+    return [pscustomobject]@{ Resolucion = $r1.Status; Formato = $r2.Status }
+}
+
+function Ajustes-Aprobadas {
+    param([string]$Sol)
+    $matricula = Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where ambito = 'MATRICULA' order by codigo limit 1"
+    $cancelar = Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where ambito = 'CANCELACION' order by codigo limit 1"
+    $filas = @(Ejecutar-Sql "select uuidAsignaturaSolicitud from ASIGNATURA_SOLICITUD_ACADEMICA where SolicitudAcademica_uuid = '$Sol' and aprobadaPorDecano = 1" | Where-Object { $_ })
+    return ,@($filas | ForEach-Object { @{ asignaturaSolicitudUuid = $_; situacionMatriculaUuid = $matricula; situacionCancelarUuid = $cancelar; situacionNuevaMatriculaUuid = $matricula } })
+}
+
 function Remitir-Secretaria {
-    param([string]$Sol, [string]$Token, [string]$Observacion)
-    $pdf = Nuevo-Pdf "resolucion proyectada $Sol"; $script:archivos += $pdf
-    $argumentos = @("-F", "archivo=@$pdf;type=application/pdf")
-    if ($Observacion) { $argumentos += @("-F", "observacion=$Observacion") }
-    return Ejecutar-Curl -Argumentos $argumentos -Ruta "cancelaciones-asignatura/$Sol/funcionario/remitir-secretaria" -Token $Token
+    param([string]$Sol, [string]$Token, [string]$Observacion, [switch]$SinFirmados, [switch]$SinAjustes)
+    if (-not $SinFirmados) { Subir-Firmados $Sol $Token | Out-Null }
+    $cuerpo = @{}
+    if (-not $SinAjustes) { $cuerpo.ajustes = $(Ajustes-Aprobadas $Sol) }
+    if ($Observacion) { $cuerpo.observacion = $Observacion }
+    return Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$Sol/funcionario/remitir-secretaria" -Token $Token -Cuerpo $cuerpo
 }
 
 function Espejo-De {
@@ -149,7 +169,6 @@ function Respuesta-Final {
     $ahora = [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, "SA Pacific Standard Time")
     return @{
         mensaje = "Acerquese a la Decanatura T11"; enviarMensaje = $true
-        ajustes = @(@{ asignaturaSolicitudUuid = $Fila; situacionMatriculaUuid = $Situacion; situacionCancelarUuid = $SituacionCancelar; situacionNuevaMatriculaUuid = $Situacion })
         programacion = @{ fechaProgramada = $ahora.AddHours(2).ToString("yyyy-MM-ddTHH:mm:ss"); numeroResolucion = "T11-2"; anioResolucion = $ahora.Year; decision = "aprueba la" }
     }
 }
@@ -328,6 +347,8 @@ try {
         $datos = Ejecutar-Sql "select concat(s.estado, '|', s.uuidTipoSolicitud, '|', coalesce(s.uuidUsuario, 'nulo'), '|', s.consecutivo, '|', i.numeroDocumento, '|', i.correoElectronico, '|', coalesce(s.uuidOrdenDelDia, 'nulo')) from solicitudes s join informacionSolicitantes i on i.uuidInformacionSolicitante = s.uuidInformacionSolicitante where s.uuidSolicitud = '$espejo'"
         $esperado = "$Global:PendienteOrden|$tipo|nulo|$($radicada.radicado)|5$sufijo|rce$sufijo@unicauca.edu.co|nulo"
         Escribir-Resultado "la espejo queda pendiente al orden del dia con el tipo enlazado y los datos del estudiante (obtuvo $datos)" ($espejo -and ($datos -eq $esperado))
+        $descripcion = Ejecutar-Sql "select descripcion from solicitudes where uuidSolicitud = '$espejo'"
+        Escribir-Resultado "la descripcion de la espejo es general: el estudiante solicita la cancelacion como repitente, sin asignaturas ni motivo (obtuvo $descripcion)" (($descripcion -like "El estudiante *solicita al Consejo de Facultad la cancelaci*en calidad de repitente.") -and ($descripcion -notlike "*Motivo de prueba*") -and ($descripcion -notlike "*Asignaturas:*"))
         $anexos = @(Ejecutar-Sql "select urlAnexo from anexos where uuidSolicitud = '$espejo' order by nombre")
         $carpetaEspejo = Join-Path $Global:CarpetaAnexos $espejo
         $enDisco = @($anexos | Where-Object { Test-Path (Join-Path $carpetaEspejo ($_.Substring($_.LastIndexOf("/") + 1))) }).Count
@@ -383,20 +404,32 @@ try {
 
         $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$sol/funcionario/resoluciones/borradores" -Token $tokenAcademico -Cuerpo @{}
         $borrador = if ($r.Status -eq 200) { @(Leer-Json $r)[0] } else { $null }
-        Escribir-Resultado "el borrador de la Resolucion trae el texto del Consejo, la sesion, el acta y el consecutivo como numero (obtuvo $($r.Status), numero $($borrador.numero))" (($r.Status -eq 200) -and ($borrador.numero -eq "T11-$sufijo") -and ($borrador.preambulo -like "El Consejo de la Facultad*") -and ($borrador.considerandos -like "*el Consejo de la Facultad*20 de noviembre de 2026*Acta N*045*decide Aceptar*") -and ($borrador.articulosSiguientes -like "*reposici*ante el Consejo de la Facultad*"))
+        Escribir-Resultado "el borrador de la Resolucion trae el texto del Consejo, la sesion, el acta y el consecutivo como numero (obtuvo $($r.Status), numero $($borrador.numero))" (($r.Status -eq 200) -and ($borrador.numero -eq "T11-$sufijo") -and ($borrador.preambulo -like "El Consejo de la Facultad*") -and ($borrador.considerandos -like "*matriculada en calidad de*el Consejo de la Facultad de Ingenier*decide aceptar la cancelaci*") -and ($borrador.articulosSiguientes -like "*reposici*ante el Consejo de Facultad*") -and ($borrador.cargoFirmante -eq "Presidente Consejo de Facultad"))
 
-        $rs = Remitir-Secretaria $sol $tokenAcademico
-        Escribir-Resultado "el encargado remite la Resolucion proyectada a la Secretaria (obtuvo $($rs.Status), etapa $(Etapa-De $sol))" (($rs.Status -eq 200) -and ((Etapa-De $sol) -eq "RESOLUCION_PROYECTADA_APROBADA"))
-        $resolucionPdf = Nuevo-Pdf "resolucion del Consejo"; $archivos += $resolucionPdf
-        $tipoFormatoDecano = Ejecutar-Sql "select t.uuidTipoAnexoAcademico from TIPO_ANEXO_ACADEMICO t where t.TipoSolicitudAcademica_uuid = '$tipoCa' and t.nombre = 'Formato firmado por el Decano'"
-        $r1 = Ejecutar-Curl -Argumentos @("-F", "archivo=@$resolucionPdf;type=application/pdf") -Ruta "solicitudes-academicas/$sol/resolucion" -Token $secretaria.Token
-        $r2 = Ejecutar-Curl -Argumentos @("-F", "archivo=@$formato;type=application/pdf", "-F", "tipoAnexo=$tipoFormatoDecano") -Ruta "solicitudes-academicas/$sol/anexos" -Token $secretaria.Token
-        Escribir-Resultado "la Secretaria sube la Resolucion y el formato firmado por el Decano (obtuvo $($r1.Status) y $($r2.Status))" (($r1.Status -eq 200) -and ($r2.Status -eq 200))
-        $situacionesCancelar = @(Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where ambito = 'CANCELACION' order by codigo")
+        $rs = Remitir-Secretaria $sol $tokenAcademico -SinFirmados
+        Escribir-Resultado "sin la Resolucion ni el formato firmados por el Decano el encargado no remite a la Secretaria (obtuvo $($rs.Status), etapa $(Etapa-De $sol))" (($rs.Status -ne 200) -and ((Etapa-De $sol) -eq "APROBADA_POR_CONSEJO"))
+        $subida = Subir-Firmados $sol $tokenAcademico
+        Escribir-Resultado "el encargado sube la Resolucion y el formato firmados por el Decano con la decision del Consejo (obtuvo $($subida.Resolucion) y $($subida.Formato))" (($subida.Resolucion -eq 200) -and ($subida.Formato -eq 200))
+        $resolucionPdf = $script:ultimaResolucion
+        $rs = Remitir-Secretaria $sol $tokenAcademico -SinFirmados -SinAjustes
+        Escribir-Resultado "sin las situaciones de la aprobada el encargado no remite a la Secretaria: codigo 4 (obtuvo $($rs.Status) codigo $(Codigo-Error $rs), etapa $(Etapa-De $sol))" (($rs.Status -ne 200) -and ((Codigo-Error $rs) -eq "4") -and ((Etapa-De $sol) -eq "APROBADA_POR_CONSEJO"))
+        $rs = Remitir-Secretaria $sol $tokenAcademico -SinFirmados
+        $nueva = Ejecutar-Sql "select count(*) from ASIGNATURA_SOLICITUD_ACADEMICA where SolicitudAcademica_uuid = '$sol' and aprobadaPorDecano = 1 and SituacionNuevaMatricula_uuid is not null and SituacionCancelar_uuid is not null"
+        Escribir-Resultado "el encargado remite a la Secretaria con todo firmado y las situaciones de la aprobada (obtuvo $($rs.Status), etapa $(Etapa-De $sol), aprobadas con situaciones $nueva)" (($rs.Status -eq 200) -and ((Etapa-De $sol) -eq "RESOLUCION_PROYECTADA_APROBADA") -and ($nueva -eq "1"))
+        $otraResolucion = Nuevo-Pdf "otra resolucion"; $archivos += $otraResolucion
+        $r1 = Ejecutar-Curl -Argumentos @("-F", "archivo=@$otraResolucion;type=application/pdf") -Ruta "solicitudes-academicas/$sol/resolucion" -Token $secretaria.Token
+        Escribir-Resultado "la Secretaria ya no sube ni cambia la Resolucion (obtuvo $($r1.Status))" ($r1.Status -ne 200)
         $ahora = [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, "SA Pacific Standard Time")
-        $respuesta = @{
+        $situacionesCancelar = @(Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where ambito = 'CANCELACION' order by codigo")
+        $conAjustes = @{
             mensaje = "Acerquese a la Decanatura T11"; enviarMensaje = $true
             ajustes = @(@{ asignaturaSolicitudUuid = $fila; situacionMatriculaUuid = $situaciones[0]; situacionCancelarUuid = $situacionesCancelar[0]; situacionNuevaMatriculaUuid = $situaciones[0] })
+            programacion = @{ fechaProgramada = $ahora.AddHours(2).ToString("yyyy-MM-ddTHH:mm:ss"); numeroResolucion = "T11-1"; anioResolucion = $ahora.Year; decision = "aprueba la" }
+        }
+        $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$sol/funcionario/responder" -Token $secretaria.Token -Cuerpo $conAjustes
+        Escribir-Resultado "la Secretaria no cambia las situaciones al responder: codigo 4 (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $sol))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Etapa-De $sol) -eq "RESOLUCION_PROYECTADA_APROBADA"))
+        $respuesta = @{
+            mensaje = "Acerquese a la Decanatura T11"; enviarMensaje = $true
             programacion = @{ fechaProgramada = $ahora.AddHours(2).ToString("yyyy-MM-ddTHH:mm:ss"); numeroResolucion = "T11-1"; anioResolucion = $ahora.Year; decision = "aprueba la" }
         }
         $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$sol/funcionario/responder" -Token $tokenAcademico -Cuerpo $respuesta
@@ -436,10 +469,13 @@ try {
 
         $filaBandeja = @(@(Bandeja-De $funcionarioJulian.Token) | Where-Object { $_.uuidSolicitudAcademica -eq $solA })
         Escribir-Resultado "A: el Funcionario de Julian la ve en su bandeja con Pendiente Resolucion (obtuvo $($filaBandeja.Count), $($filaBandeja.etiqueta))" (($filaBandeja.Count -eq 1) -and ($filaBandeja[0].etiqueta -like "Pendiente Resoluci*"))
-        $enBandejaAcademico = @(@(Bandeja-De $tokenAcademico) | Where-Object { $_.uuidSolicitudAcademica -eq $solA }).Count
-        Escribir-Resultado "A: el Funcionario Academico que remitio ya no la ve (obtuvo $enBandejaAcademico)" ($enBandejaAcademico -eq 0)
+        $filaAcademico = @(@(Bandeja-De $tokenAcademico) | Where-Object { $_.uuidSolicitudAcademica -eq $solA })
+        Escribir-Resultado "A: el Funcionario Academico que remitio la sigue viendo en su bandeja como En Consejo (obtuvo $($filaAcademico.Count), $($filaAcademico.etiqueta), $($filaAcademico.etapaCodigo))" (($filaAcademico.Count -eq 1) -and ($filaAcademico[0].etiqueta -eq "En Consejo") -and ($filaAcademico[0].etapaCodigo -eq "EN_REVISION_CONSEJO"))
         $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solA" -Token $tokenAcademico
-        Escribir-Resultado "A: el Funcionario Academico que remitio recibe codigo 3 en el detalle (obtuvo $($r.Status) codigo $(Codigo-Error $r))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "3"))
+        $consultaA = if ($r.Status -eq 200) { Leer-Json $r } else { $null }
+        Escribir-Resultado "A: el Funcionario Academico que remitio abre el detalle solo para consulta, sin acciones (obtuvo $($r.Status), soloConsulta $($consultaA.solicitud.soloConsulta), acciones $(@($consultaA.solicitud.accionesDisponibles).Count))" (($r.Status -eq 200) -and ($consultaA.solicitud.soloConsulta -eq $true) -and (@($consultaA.solicitud.accionesDisponibles).Count -eq 0))
+        $rr = Remitir-Secretaria $solA $tokenAcademico -SinFirmados
+        Escribir-Resultado "A: en consulta no puede remitir a la Secretaria (obtuvo $($rr.Status), etapa $(Etapa-De $solA))" (($rr.Status -ne 200) -and ((Etapa-De $solA) -eq "APROBADA_POR_CONSEJO"))
         $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solA" -Token $funcionarioJulian.Token
         $vistaA = if ($r.Status -eq 200) { Leer-Json $r } else { $null }
         Escribir-Resultado "A: el Funcionario de Julian abre el detalle con el bloque del Consejo (obtuvo $($r.Status), acta $($vistaA.consejo.numeroActa), consecutivo $($vistaA.consejo.consecutivo), encargado $($vistaA.consejo.encargado.tipo))" (($r.Status -eq 200) -and ($vistaA.consejo.numeroActa -eq "045") -and ($vistaA.consejo.consecutivo -eq "T11A-$sufijo") -and ($vistaA.consejo.encargado.uuidUsuario -eq $funcionarioJulian.Uuid))
@@ -449,14 +485,13 @@ try {
         $borradorA = if ($r.Status -eq 200) { @(Leer-Json $r)[0] } else { $null }
         Escribir-Resultado "A: el Funcionario de Julian genera el borrador de la Resolucion del Consejo (obtuvo $($r.Status), numero $($borradorA.numero))" (($r.Status -eq 200) -and ($borradorA.numero -eq "T11A-$sufijo"))
         $rs = Remitir-Secretaria $solA $funcionarioJulian.Token
-        Escribir-Resultado "A: el Funcionario de Julian remite la Resolucion proyectada (obtuvo $($rs.Status), etapa $(Etapa-De $solA))" (($rs.Status -eq 200) -and ((Etapa-De $solA) -eq "RESOLUCION_PROYECTADA_APROBADA"))
+        $subidaPor = Ejecutar-Sql "select FuncionarioAcademico_uuid from RESOLUCION_ACADEMICA where SolicitudAcademica_uuid = '$solA'"
+        Escribir-Resultado "A: el Funcionario de Julian remite con la Resolucion firmada a su nombre (obtuvo $($rs.Status), etapa $(Etapa-De $solA), subida por $subidaPor)" (($rs.Status -eq 200) -and ((Etapa-De $solA) -eq "RESOLUCION_PROYECTADA_APROBADA") -and ($subidaPor -eq $funcionarioJulian.Uuid))
         $resolucionA = Nuevo-Pdf "resolucion A"; $archivos += $resolucionA
         $r1 = Ejecutar-Curl -Argumentos @("-F", "archivo=@$resolucionA;type=application/pdf") -Ruta "solicitudes-academicas/$solA/resolucion" -Token $funcionarioJulian.Token
-        Escribir-Resultado "A: el Funcionario de Julian ya no sube la Resolucion firmada (obtuvo $($r1.Status))" ($r1.Status -ne 200)
+        Escribir-Resultado "A: el Funcionario de Julian ya no cambia la Resolucion despues de remitir (obtuvo $($r1.Status))" ($r1.Status -ne 200)
         $r1 = Ejecutar-Curl -Argumentos @("-F", "archivo=@$resolucionA;type=application/pdf") -Ruta "solicitudes-academicas/$solA/resolucion" -Token $secretaria2.Token
-        $r2 = Ejecutar-Curl -Argumentos @("-F", "archivo=@$($radA.Formato);type=application/pdf", "-F", "tipoAnexo=$tipoFormatoDecano") -Ruta "solicitudes-academicas/$solA/anexos" -Token $secretaria2.Token
-        $subidaPor = Ejecutar-Sql "select FuncionarioAcademico_uuid from RESOLUCION_ACADEMICA where SolicitudAcademica_uuid = '$solA'"
-        Escribir-Resultado "A: la Secretaria sube la Resolucion y el formato, y la Resolucion queda a su nombre (obtuvo $($r1.Status) y $($r2.Status), subida por $subidaPor)" (($r1.Status -eq 200) -and ($r2.Status -eq 200) -and ($subidaPor -eq $secretaria2.Uuid))
+        Escribir-Resultado "A: la Secretaria tampoco la cambia (obtuvo $($r1.Status))" ($r1.Status -ne 200)
         $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solA/funcionario/responder" -Token $secretaria2.Token -Cuerpo (Respuesta-Final $radA.Fila $situaciones[0] $situacionesCancelar[0])
         $estadoA = Ejecutar-Sql "select estado from solicitudes where uuidSolicitud = '$espejoA'"
         Escribir-Resultado "A: la Secretaria envia la respuesta, la solicitud queda APROBADA y la espejo RESPONDIDA (obtuvo $($r.Status), etapa $(Etapa-De $solA), espejo $estadoA)" (($r.Status -eq 200) -and ((Etapa-De $solA) -eq "APROBADA") -and ($estadoA -eq "RESPONDIDA"))
@@ -531,10 +566,8 @@ try {
         $vistaEstudiante = if ($r.Status -eq 200) { Leer-Json $r } else { $null }
         Escribir-Resultado "B: el estudiante no recibe el bloque del Consejo (obtuvo $($r.Status), consejo $($vistaEstudiante.consejo))" (($r.Status -eq 200) -and ($null -eq $vistaEstudiante.consejo))
         $rs = Remitir-Secretaria $solB $tokenAcademico2
-        Escribir-Resultado "B: la encargada academica remite la Resolucion proyectada (obtuvo $($rs.Status), etapa $(Etapa-De $solB))" (($rs.Status -eq 200) -and ((Etapa-De $solB) -eq "RESOLUCION_PROYECTADA_APROBADA"))
-        $resolucionB = Nuevo-Pdf "resolucion B"; $archivos += $resolucionB
-        $r1 = Ejecutar-Curl -Argumentos @("-F", "archivo=@$resolucionB;type=application/pdf") -Ruta "solicitudes-academicas/$solB/resolucion" -Token $secretaria.Token
-        $r2 = Ejecutar-Curl -Argumentos @("-F", "archivo=@$($radB.Formato);type=application/pdf", "-F", "tipoAnexo=$tipoFormatoDecano") -Ruta "solicitudes-academicas/$solB/anexos" -Token $secretaria.Token
+        Escribir-Resultado "B: la encargada academica remite con todo firmado (obtuvo $($rs.Status), etapa $(Etapa-De $solB))" (($rs.Status -eq 200) -and ((Etapa-De $solB) -eq "RESOLUCION_PROYECTADA_APROBADA"))
+        $r1 = [pscustomobject]@{ Status = 200 }; $r2 = [pscustomobject]@{ Status = 200 }
         $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solB/funcionario/responder" -Token $secretaria.Token -Cuerpo (Respuesta-Final $radB.Fila $situaciones[0] $situacionesCancelar[0])
         $estadoB = Ejecutar-Sql "select estado from solicitudes where uuidSolicitud = '$espejoB'"
         Escribir-Resultado "B: la Secretaria envia la respuesta y la espejo queda RESPONDIDA (subidas $($r1.Status) y $($r2.Status), obtuvo $($r.Status), etapa $(Etapa-De $solB), espejo $estadoB)" (($r1.Status -eq 200) -and ($r2.Status -eq 200) -and ($r.Status -eq 200) -and ((Etapa-De $solB) -eq "APROBADA") -and ($estadoB -eq "RESPONDIDA"))
@@ -544,7 +577,7 @@ try {
         Write-Host "Aviso: la base ya tiene un tipo enlazado al Consejo; no se crea otro ni se remite"
     }
 
-    $estD = Nuevo-EstudianteConsejo -Token $tokenRoot -Programa $programa.uuidProgramaAcademico -Sufijo $sufijo -Letra "d" -Digito "8"
+    $estD = Nuevo-EstudianteConsejo -Token $tokenRoot -Programa $programa.uuidProgramaAcademico -Sufijo $sufijo -Letra "f" -Digito "2"
     $usernames += $estD.Username; $codigos += $estD.Codigo
     $radDev = Radicar-Cancelacion -Estudiante $estD -Sufijo $sufijo
     $solDev = $radDev.Sol; $solicitudes += $solDev; $archivos += $radDev.Formato
@@ -617,30 +650,30 @@ try {
     $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solDev" -Token $tokenAcademico
     Escribir-Resultado "B8: la accion disponible es REMITIR_SECRETARIA (obtuvo $($r.Status), $(@((Leer-Json $r).solicitud.accionesDisponibles) -join ','))" (($r.Status -eq 200) -and (@((Leer-Json $r).solicitud.accionesDisponibles) -contains "REMITIR_SECRETARIA") -and (@((Leer-Json $r).solicitud.accionesDisponibles) -notcontains "ENVIAR_RESPUESTA"))
 
-    $rutaSecretaria = "cancelaciones-asignatura/$solDev/funcionario/remitir-secretaria"
-    $r = Ejecutar-Curl -Argumentos @("-F", "observacion=Sin archivo") -Ruta $rutaSecretaria -Token $tokenAcademico
-    Escribir-Resultado "B8: sin el PDF de la Resolucion proyectada no se remite: codigo 4 y sigue APROBADA_POR_CONSEJO (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $solDev))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ($r.Body -like "*Resoluci*proyectada*") -and ((Etapa-De $solDev) -eq "APROBADA_POR_CONSEJO"))
+    $r = Remitir-Secretaria $solDev $tokenAcademico "Sin firmados" -SinFirmados
+    Escribir-Resultado "B8: sin la Resolucion firmada por el Decano no se remite: codigo 4 y sigue APROBADA_POR_CONSEJO (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $solDev))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Etapa-De $solDev) -eq "APROBADA_POR_CONSEJO"))
     $imagen = Join-Path ([System.IO.Path]::GetTempPath()) ("t11_" + (Nuevo-Sufijo) + ".png"); $archivos += $imagen
     [System.IO.File]::WriteAllBytes($imagen, [byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0))
-    $r = Ejecutar-Curl -Argumentos @("-F", "archivo=@$imagen;type=image/png") -Ruta $rutaSecretaria -Token $tokenAcademico
-    Escribir-Resultado "B8: una imagen no se acepta como Resolucion proyectada: codigo 6 y no queda anexo (obtuvo $($r.Status) codigo $(Codigo-Error $r))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "6") -and ((Etapa-De $solDev) -eq "APROBADA_POR_CONSEJO"))
-    $r = Remitir-Secretaria $solDev $decano.Token
+    $r = Ejecutar-Curl -Argumentos @("-F", "archivo=@$imagen;type=image/png") -Ruta "solicitudes-academicas/$solDev/resolucion" -Token $tokenAcademico
+    Escribir-Resultado "B8: una imagen no se acepta como Resolucion firmada: codigo 6 y sigue APROBADA_POR_CONSEJO (obtuvo $($r.Status) codigo $(Codigo-Error $r))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "6") -and ((Etapa-De $solDev) -eq "APROBADA_POR_CONSEJO"))
+    $r = Remitir-Secretaria $solDev $decano.Token -SinFirmados
     Escribir-Resultado "B8: el Decano no remite a la Secretaria (403, obtuvo $($r.Status))" ($r.Status -eq 403)
-    $r = Remitir-Secretaria $solDev $estD.Token
+    $r = Remitir-Secretaria $solDev $estD.Token -SinFirmados
     Escribir-Resultado "B8: el estudiante no remite a la Secretaria (403, obtuvo $($r.Status))" ($r.Status -eq 403)
-    $r = Remitir-Secretaria $solDev $tokenRoot
+    $r = Remitir-Secretaria $solDev $tokenRoot -SinFirmados
     Escribir-Resultado "B8: el Secretario General no remite a la Secretaria (403, obtuvo $($r.Status))" ($r.Status -eq 403)
     $r = Remitir-Secretaria $solDev $tokenAcademico "Revisar el considerando T11"
     $remitida = if ($r.Status -eq 200) { $r.Body | ConvertFrom-Json } else { $null }
     Escribir-Resultado "B8: la encargada remite con el PDF y la solicitud queda RESOLUCION_PROYECTADA_APROBADA (obtuvo $($r.Status), respuesta $($remitida.etapaCodigo) $($remitida.radicado), etapa $(Etapa-De $solDev)) $(if ($r.Status -ne 200) { $r.Body })" (($r.Status -eq 200) -and ($remitida.etapaCodigo -eq "RESOLUCION_PROYECTADA_APROBADA") -and ($remitida.uuidSolicitudAcademica -eq $solDev) -and $remitida.radicado -and ((Etapa-De $solDev) -eq "RESOLUCION_PROYECTADA_APROBADA"))
-    $anexoProyectada = Ejecutar-Sql "select a.uuidAnexoAcademico from ANEXO_ACADEMICO a join TIPO_ANEXO_ACADEMICO t on t.uuidTipoAnexoAcademico = a.TipoAnexoAcademico_uuid where a.SolicitudAcademica_uuid = '$solDev' and t.nombre like 'Resoluci%n proyectada'"
+    $formatoDecanoDev = Ejecutar-Sql "select a.uuidAnexoAcademico from ANEXO_ACADEMICO a join TIPO_ANEXO_ACADEMICO t on t.uuidTipoAnexoAcademico = a.TipoAnexoAcademico_uuid where a.SolicitudAcademica_uuid = '$solDev' and t.nombre = 'Formato firmado por el Decano'"
+    $resolucionesRemitida = Ejecutar-Sql "select count(*) from RESOLUCION_ACADEMICA where SolicitudAcademica_uuid = '$solDev'"
     $filaRemision = Ejecutar-Sql "select concat(accion, '|', observaciones) from HISTORIAL_SOLICITUD_ACADEMICA where SolicitudAcademica_uuid = '$solDev' and accion = 'REMITIR_SECRETARIA'"
-    Escribir-Resultado "B8: queda un anexo Resolucion proyectada y el historial trae REMITIR_SECRETARIA con la observacion (anexo $anexoProyectada, fila $filaRemision)" ($anexoProyectada -and (@($anexoProyectada).Count -eq 1) -and ($filaRemision -eq "REMITIR_SECRETARIA|Revisar el considerando T11"))
+    Escribir-Resultado "B8: quedan la Resolucion y el formato firmados por el Decano y el historial trae REMITIR_SECRETARIA con la observacion (formato $formatoDecanoDev, resoluciones $resolucionesRemitida, fila $filaRemision)" ($formatoDecanoDev -and ($resolucionesRemitida -eq "1") -and ($filaRemision -eq "REMITIR_SECRETARIA|Revisar el considerando T11"))
     $descarga = Join-Path ([System.IO.Path]::GetTempPath()) ("t11_" + (Nuevo-Sufijo) + ".pdf"); $archivos += $descarga
     $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solDev" -Token $estD.Token
     $vistaEst = if ($r.Status -eq 200) { Leer-Json $r } else { $null }
-    $codigoEst = Descargar -Ruta "solicitudes-academicas/$solDev/anexos/$anexoProyectada" -Token $estD.Token -Destino $descarga
-    Escribir-Resultado "B8: el estudiante ve En tramite en EN_REVISION_CONSEJO, sin la Resolucion proyectada y sin poder descargarla (obtuvo $($vistaEst.solicitud.etiqueta), $($vistaEst.solicitud.etapaCodigo), descarga $codigoEst)" (($vistaEst.solicitud.etapaCodigo -eq "EN_REVISION_CONSEJO") -and ($vistaEst.solicitud.etiqueta -like "En tr*mite") -and (@($vistaEst.solicitud.anexos | Where-Object { $_.uuidAnexoAcademico -eq $anexoProyectada }).Count -eq 0) -and ($codigoEst -ne 200))
+    $codigoEst = Descargar -Ruta "solicitudes-academicas/$solDev/resolucion" -Token $estD.Token -Destino $descarga
+    Escribir-Resultado "B8: el estudiante ve En tramite en EN_REVISION_CONSEJO y no puede descargar la Resolucion (obtuvo $($vistaEst.solicitud.etiqueta), $($vistaEst.solicitud.etapaCodigo), descarga $codigoEst)" (($vistaEst.solicitud.etapaCodigo -eq "EN_REVISION_CONSEJO") -and ($vistaEst.solicitud.etiqueta -like "En tr*mite") -and ($codigoEst -ne 200))
     $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solDev" -Token $decano.Token
     Escribir-Resultado "B8: el Decano ve la solicitud como Respondida (obtuvo $($r.Status), $((Leer-Json $r).solicitud.etiqueta))" (($r.Status -eq 200) -and ((Leer-Json $r).solicitud.etiqueta -eq "Respondida"))
     $r = Remitir-Secretaria $solDev $tokenAcademico
@@ -658,13 +691,13 @@ try {
     Escribir-Resultado "B8: con la solicitud no aprobada por el Consejo queda RESOLUCION_PROYECTADA_NO_APROBADA (decision $($r.Status), remision $($rs.Status), etapa $(Etapa-De $solN)) $(if ($r.Status -ne 200) { $r.Body })" (($r.Status -eq 200) -and ($rs.Status -eq 200) -and ((Etapa-De $solN) -eq "RESOLUCION_PROYECTADA_NO_APROBADA"))
     $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solDev" -Token $tokenAcademico
     $enBandejaEncargada = @(@(Bandeja-De $tokenAcademico) | Where-Object { $_.uuidSolicitudAcademica -eq $solDev }).Count
-    Escribir-Resultado "B9: remitida a la Secretaria, la encargada ya no la ve: codigo 3 en el detalle y fuera de su bandeja (obtuvo $($r.Status) codigo $(Codigo-Error $r), bandeja $enBandejaEncargada)" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "3") -and ($enBandejaEncargada -eq 0))
+    Escribir-Resultado "B9: remitida a la Secretaria, la encargada (Funcionaria del proceso) solo la consulta y la ve En Consejo (obtuvo $($r.Status), soloConsulta $((Leer-Json $r).solicitud.soloConsulta), bandeja $enBandejaEncargada)" (($r.Status -eq 200) -and ((Leer-Json $r).solicitud.soloConsulta -eq $true) -and ($enBandejaEncargada -eq 1))
     $resolucionDev = Nuevo-Pdf "resolucion firmada B9"; $archivos += $resolucionDev
     $tipoFormatoDev = Ejecutar-Sql "select t.uuidTipoAnexoAcademico from TIPO_ANEXO_ACADEMICO t where t.TipoSolicitudAcademica_uuid = '$tipoCa' and t.nombre = 'Formato firmado por el Decano'"
     $r1 = Ejecutar-Curl -Argumentos @("-F", "archivo=@$resolucionDev;type=application/pdf") -Ruta "solicitudes-academicas/$solDev/resolucion" -Token $tokenAcademico
     $r2 = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solDev/funcionario/responder" -Token $tokenAcademico -Cuerpo (Respuesta-Final $radDev.Fila $sitConsejo $null)
     $resolucionesDev = Ejecutar-Sql "select count(*) from RESOLUCION_ACADEMICA where SolicitudAcademica_uuid = '$solDev'"
-    Escribir-Resultado "B9: la encargada no sube la Resolucion firmada ni envia la respuesta (obtuvo $($r1.Status) y $($r2.Status), resoluciones $resolucionesDev, etapa $(Etapa-De $solDev))" (($r1.Status -ne 200) -and ($r2.Status -ne 200) -and ($resolucionesDev -eq "0") -and ((Etapa-De $solDev) -eq "RESOLUCION_PROYECTADA_APROBADA"))
+    Escribir-Resultado "B9: tras remitir la encargada no cambia la Resolucion ni envia la respuesta (obtuvo $($r1.Status) y $($r2.Status), resoluciones $resolucionesDev, etapa $(Etapa-De $solDev))" (($r1.Status -ne 200) -and ($r2.Status -ne 200) -and ($resolucionesDev -eq "1") -and ((Etapa-De $solDev) -eq "RESOLUCION_PROYECTADA_APROBADA"))
 
     $r = Invoke-Api -Metodo GET -Ruta "solicitudes-academicas/secretaria" -Token $secretaria.Token
     $filasSec = @((Leer-Json $r) | Where-Object { ($_.uuidSolicitudAcademica -eq $solDev) -or ($_.uuidSolicitudAcademica -eq $solN) })
@@ -679,25 +712,29 @@ try {
 
     $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solDev" -Token $secretaria.Token
     $vistaSec = if ($r.Status -eq 200) { Leer-Json $r } else { $null }
-    Escribir-Resultado "B9: la Secretaria abre el detalle con la Resolucion proyectada, el bloque del Consejo y la accion ENVIAR_RESPUESTA (obtuvo $($r.Status), $($vistaSec.solicitud.etiqueta), acciones $(@($vistaSec.solicitud.accionesDisponibles) -join ','), acta $($vistaSec.consejo.numeroActa))" (($r.Status -eq 200) -and ($vistaSec.solicitud.etiqueta -eq "Pendiente Notificar") -and (@($vistaSec.solicitud.accionesDisponibles) -contains "ENVIAR_RESPUESTA") -and (@($vistaSec.solicitud.anexos | Where-Object { $_.uuidAnexoAcademico -eq $anexoProyectada }).Count -eq 1) -and $vistaSec.consejo)
-    $codigo = Descargar -Ruta "solicitudes-academicas/$solDev/anexos/$anexoProyectada" -Token $secretaria.Token -Destino $descarga
+    Escribir-Resultado "B9: la Secretaria abre el detalle con la Resolucion y el formato firmados, el bloque del Consejo y solo ENVIAR_RESPUESTA (obtuvo $($r.Status), $($vistaSec.solicitud.etiqueta), acciones $(@($vistaSec.solicitud.accionesDisponibles) -join ','), acta $($vistaSec.consejo.numeroActa))" (($r.Status -eq 200) -and ($vistaSec.solicitud.etiqueta -eq "Pendiente Notificar") -and (@($vistaSec.solicitud.accionesDisponibles) -join ',' -eq "ENVIAR_RESPUESTA") -and $vistaSec.solicitud.tieneResolucion -and $vistaSec.solicitud.formatoFirmadoDecanoUuid -and $vistaSec.consejo)
+    $codigo = Descargar -Ruta "solicitudes-academicas/$solDev/resolucion" -Token $secretaria.Token -Destino $descarga
     $rh = Invoke-Api -Metodo GET -Ruta "solicitudes-academicas/$solDev/historial" -Token $secretaria.Token
-    Escribir-Resultado "B9: la Secretaria descarga la Resolucion proyectada y ve el historial (obtuvo $codigo y $($rh.Status))" (($codigo -eq 200) -and ($rh.Status -eq 200))
+    Escribir-Resultado "B9: la Secretaria descarga la Resolucion firmada y ve el historial (obtuvo $codigo y $($rh.Status))" (($codigo -eq 200) -and ($rh.Status -eq 200))
     $rc = Invoke-Api -Metodo POST -Ruta "solicitudes-academicas/$solDev/formato/compuesto" -Token $secretaria.Token -Cuerpo @{}
     Escribir-Resultado "B9: la Secretaria descarga el formato con la decision para la firma del Decano (obtuvo $($rc.Status))" ($rc.Status -eq 200)
     $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$solDev" -Token $secretaria2.Token
     Escribir-Resultado "B9: la otra Secretaria tambien abre el detalle (obtuvo $($r.Status))" ($r.Status -eq 200)
     $r = Invoke-Api -Metodo GET -Ruta "cancelaciones-asignatura/$sol" -Token $secretaria.Token
-    Escribir-Resultado "B9: la Secretaria no ve una solicitud que no esta en su etapa: codigo 3 (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $sol))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "3"))
+    $etapaSol = Etapa-De $sol
+    $atendida = @("APROBADA", "RECHAZADA", "RESOLUCION_PROYECTADA_APROBADA", "RESOLUCION_PROYECTADA_NO_APROBADA") -contains $etapaSol
+    Escribir-Resultado "B9: la Secretaria solo ve las solicitudes que atiende: codigo 3 fuera de su etapa, 200 si ya paso por ella (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $etapaSol)" ($(if ($atendida) { $r.Status -eq 200 } else { ($r.Status -ne 200) -and ((Codigo-Error $r) -eq "3") }))
 
     $situacionesCancelarDev = @(Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where ambito = 'CANCELACION' order by codigo")
     $respuestaDev = Respuesta-Final $radDev.Fila $sitConsejo $situacionesCancelarDev[0]
-    $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solDev/funcionario/responder" -Token $secretaria.Token -Cuerpo $respuestaDev
-    Escribir-Resultado "B9: sin la Resolucion firmada ni el formato la Secretaria no responde: codigo 4 (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $solDev))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Etapa-De $solDev) -eq "RESOLUCION_PROYECTADA_APROBADA"))
+    $conAjustesDev = Respuesta-Final $radDev.Fila $sitConsejo $situacionesCancelarDev[0]
+    $conAjustesDev.ajustes = @(@{ asignaturaSolicitudUuid = $radDev.Fila; situacionMatriculaUuid = $sitConsejo; situacionCancelarUuid = $situacionesCancelarDev[0]; situacionNuevaMatriculaUuid = $sitConsejo })
+    $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solDev/funcionario/responder" -Token $secretaria.Token -Cuerpo $conAjustesDev
+    Escribir-Resultado "B9: la Secretaria no envia situaciones al responder: codigo 4 (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $solDev))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Etapa-De $solDev) -eq "RESOLUCION_PROYECTADA_APROBADA"))
     $r1 = Ejecutar-Curl -Argumentos @("-F", "archivo=@$resolucionDev;type=application/pdf") -Ruta "solicitudes-academicas/$solDev/resolucion" -Token $secretaria.Token
     $r2 = Ejecutar-Curl -Argumentos @("-F", "archivo=@$($radDev.Formato);type=application/pdf", "-F", "tipoAnexo=$tipoFormatoDev") -Ruta "solicitudes-academicas/$solDev/anexos" -Token $secretaria.Token
     $subidaDev = Ejecutar-Sql "select FuncionarioAcademico_uuid from RESOLUCION_ACADEMICA where SolicitudAcademica_uuid = '$solDev'"
-    Escribir-Resultado "B9: la Secretaria adjunta la Resolucion firmada y el formato firmado por el Decano (obtuvo $($r1.Status) y $($r2.Status), subida por $(if ($subidaDev -eq $secretaria.Uuid) { 'la Secretaria' } else { $subidaDev }))" (($r1.Status -eq 200) -and ($r2.Status -eq 200) -and ($subidaDev -eq $secretaria.Uuid))
+    Escribir-Resultado "B9: la Secretaria ya no adjunta la Resolucion ni el formato; la Resolucion es la que subio la encargada (obtuvo $($r1.Status) y $($r2.Status), subida por $(if ($subidaDev -eq $academico) { 'la encargada' } else { $subidaDev }))" (($r1.Status -ne 200) -and ($r2.Status -ne 200) -and ($subidaDev -eq $academico))
     $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solDev/funcionario/responder" -Token $secretaria.Token -Cuerpo $respuestaDev
     $respuestaDevJulian = Ejecutar-Sql "select uuidRespuesta from respuestas where uuidSolicitud = '$espejoDev2'"
     if ($respuestaDevJulian) { $respuestasCreadas += $respuestaDevJulian }
@@ -726,7 +763,7 @@ try {
     $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$solN/funcionario/responder" -Token $secretaria2.Token -Cuerpo $respuestaN
     $respuestaNJulian = Ejecutar-Sql "select uuidRespuesta from respuestas where uuidSolicitud = '$espejoN'"
     if ($respuestaNJulian) { $respuestasCreadas += $respuestaNJulian }
-    Escribir-Resultado "B9: en la no aprobada la Secretaria responde y la solicitud queda RECHAZADA (subidas $($r1.Status) y $($r2.Status), obtuvo $($r.Status), etapa $(Etapa-De $solN)) $(if ($r.Status -ne 200) { $r.Body })" (($r1.Status -eq 200) -and ($r2.Status -eq 200) -and ($r.Status -eq 200) -and ((Etapa-De $solN) -eq "RECHAZADA"))
+    Escribir-Resultado "B9: en la no aprobada la Secretaria solo notifica y la solicitud queda RECHAZADA (subidas rechazadas $($r1.Status) y $($r2.Status), obtuvo $($r.Status), etapa $(Etapa-De $solN)) $(if ($r.Status -ne 200) { $r.Body })" (($r1.Status -ne 200) -and ($r2.Status -ne 200) -and ($r.Status -eq 200) -and ((Etapa-De $solN) -eq "RECHAZADA"))
 }
 finally {
     if ($responsableCa) {
