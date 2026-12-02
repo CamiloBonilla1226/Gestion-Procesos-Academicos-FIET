@@ -120,6 +120,7 @@ GET    notificaciones-docente                                                   
 GET    notificaciones-docente/{uuidNotificacion}                                ninguno   denegado  denegado   denegado  denegado       denegado
 PATCH  notificaciones-docente/{uuidNotificacion}/leida                          ninguno   denegado  denegado   denegado  denegado       denegado
 GET    notificaciones-docente/{uuidNotificacion}/anexos/{uuidAnexo}             ninguno   denegado  denegado   denegado  denegado       denegado
+GET    dashboard-decano/estadisticas                                            ninguno   denegado  denegado   permitido denegado       denegado
 '@
 
 $Global:Columnas = @("SIN_TOKEN", "SECRETARIO", "DECANO", "FUNC_ACADEMICO", "ESTUDIANTE")

@@ -440,6 +440,16 @@ class ConfiguracionSeguridadRolesTest {
     }
 
     @Test
+    void lasEstadisticasDelDashboardSonSoloDelDecano() throws Exception {
+        mockMvc.perform(llamar("GET", "dashboard-decano/estadisticas", DECANO)).andExpect(status().isOk());
+        for (String rol : List.of(SG, FUNCIONARIO, SECRETARIA, ESTUDIANTE, FUNCIONARIO_ACADEMICO, DOCENTE))
+            mockMvc.perform(llamar("GET", "dashboard-decano/estadisticas", rol)).andExpect(status().isForbidden());
+        mockMvc.perform(llamar("GET", "dashboard-decano/estadisticas", null)).andExpect(status().isUnauthorized());
+        mockMvc.perform(llamar("POST", "dashboard-decano/estadisticas", DECANO)).andExpect(status().isForbidden());
+        mockMvc.perform(llamar("GET", "dashboard-decano/otra", DECANO)).andExpect(status().isForbidden());
+    }
+
+    @Test
     void unUsuarioDeshabilitadoNoPuedeUsarUnTokenYaEmitido() throws Exception {
         mockMvc.perform(llamar("GET", "usuarios/{uuid}", DESHABILITADO)).andExpect(status().isUnauthorized());
         mockMvc.perform(llamar("GET", "solicitudes-academicas/estudiante", DESHABILITADO)).andExpect(status().isUnauthorized());

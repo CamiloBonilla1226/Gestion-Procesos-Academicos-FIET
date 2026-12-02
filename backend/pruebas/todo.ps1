@@ -16,6 +16,7 @@ $Global:Scripts = @(
     "t8_examen_supletorio",
     "t10_eliminar_respuestas",
     "t11_remision_consejo",
+    "t12_dashboard_decano",
     "matriz-permisos"
 )
 if ($env:PRUEBAS_CORREOS) { $Global:Scripts += "t9_correo_respuesta" }
