@@ -30,6 +30,7 @@ import com.unicauca.cfiet.solicitudes.dominio.modelos.EtapaSolicitudAcademica;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.EvaluacionAsignatura;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Funcionario;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.FuncionarioAcademico;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.ProgramaAcademico;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.OrdenDelDia;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.RemisionConsejo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ResolucionAcademica;
@@ -157,7 +158,8 @@ class RemisionConsejoCUImplAdaptadorTest {
         SolicitudAcademica solicitud = SolicitudAcademica.builder()
                 .uuidSolicitudAcademica(SOLICITUD)
                 .radicado("2026-CA-0007")
-                .estudiante(Estudiante.builder().uuidUsuario("estudiante").usuario(usuario).build())
+                .estudiante(Estudiante.builder().uuidUsuario("estudiante").usuario(usuario).codigoEstudiantil("104600")
+                        .programaAcademico(ProgramaAcademico.builder().nombre("Ingeniería de Sistemas").build()).build())
                 .build();
         AsignaturaSolicitudAcademica fila = AsignaturaSolicitudAcademica.builder()
                 .uuidAsignaturaSolicitud("fila")
@@ -225,7 +227,10 @@ class RemisionConsejoCUImplAdaptadorTest {
         assertEquals("funcionario", guardada.getObjFuncionario().getUuidUsuario());
         assertEquals("2026-CA-0007", guardada.getConsecutivo());
         assertEquals("Cancelación de asignatura - Radicado 2026-CA-0007 - Laura Gómez", guardada.getNombre());
-        assertEquals("Asignaturas: PIS-014 Cálculo I. Motivo: Calamidad doméstica", guardada.getDescripcion());
+        assertEquals("El estudiante Laura Gómez, código 104600, del programa Ingeniería de Sistemas, solicita al Consejo de Facultad la "
+                + "cancelación de una asignatura que cursa en calidad de repitente.", guardada.getDescripcion());
+        assertFalse(guardada.getDescripcion().contains("Calamidad"));
+        assertFalse(guardada.getDescripcion().contains("Cálculo"));
         assertEquals("1061", guardada.getInformacionSolicitante().getNumeroDocumento());
         assertEquals("laura@unicauca.edu.co", guardada.getInformacionSolicitante().getCorreoElectronico());
         assertSame(guardada, guardada.getInformacionSolicitante().getSolicitud());

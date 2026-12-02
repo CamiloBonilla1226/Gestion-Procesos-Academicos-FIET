@@ -91,6 +91,9 @@ public class MapperRemisionConsejoInfraestructuraDominio {
                 .numeroFaltas(fila.getNumeroFaltas())
                 .nota(fila.getNota())
                 .aprobada(fila.getAprobadaPorDecano())
+                .situacionMatricula(fila.getSituacionMatricula() == null ? null : fila.getSituacionMatricula().getNombre())
+                .situacionCancelar(fila.getSituacionCancelar() == null ? null : fila.getSituacionCancelar().getNombre())
+                .situacionNuevaMatricula(fila.getSituacionNuevaMatricula() == null ? null : fila.getSituacionNuevaMatricula().getNombre())
                 .build();
     }
 

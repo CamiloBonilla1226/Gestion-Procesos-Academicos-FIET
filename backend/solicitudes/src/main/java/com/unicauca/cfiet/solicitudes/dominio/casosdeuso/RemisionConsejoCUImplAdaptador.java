@@ -28,6 +28,7 @@ import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaSolicitudAcademi
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DecisionAsignatura;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DetalleRemisionConsejo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.EncargadoTipoSolicitud;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.Estudiante;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.EvaluacionAsignatura;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Funcionario;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.FuncionarioAcademico;
@@ -56,7 +57,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuerto {
     private static final String RUTA_ANEXOS = "solicitudes/anexos/";
@@ -140,8 +140,7 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
                 .consecutivo(solicitud.getRadicado())
                 .nombre(acotar(String.format(RemisionConsejoConstantes.NOMBRE_ESPEJO, solicitud.getRadicado(), nombreEstudiante(solicitud)),
                         RemisionConsejoConstantes.MAXIMO_NOMBRE))
-                .descripcion(acotar(String.format(RemisionConsejoConstantes.DESCRIPCION_ESPEJO, asignaturas(cancelacion),
-                        cancelacion.getMotivoCancelacion()), RemisionConsejoConstantes.MAXIMO_DESCRIPCION))
+                .descripcion(acotar(descripcion(solicitud, cancelacion), RemisionConsejoConstantes.MAXIMO_DESCRIPCION))
                 .estado(RemisionConsejoConstantes.ESTADO_PENDIENTE_ORDEN_DEL_DIA)
                 .objTipoSolicitud(tipo)
                 .uuidTipoSolicitud(tipo.getUuidTipoSolicitud())
@@ -503,12 +502,31 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
                 + (usuario.getApellidos() == null ? "" : usuario.getApellidos())).trim();
     }
 
-    private String asignaturas(SolicitudCancelacionAsignatura cancelacion) {
-        if (cancelacion.getAsignaturas() == null)
-            return "";
-        return cancelacion.getAsignaturas().stream()
-                .map(this::nombreAsignatura)
-                .collect(Collectors.joining(", "));
+    private String descripcion(SolicitudAcademica solicitud, SolicitudCancelacionAsignatura cancelacion) {
+        Estudiante estudiante = solicitud.getEstudiante();
+        String codigo = estudiante == null ? null : estudiante.getCodigoEstudiantil();
+        String programa = estudiante == null || estudiante.getProgramaAcademico() == null ? null : estudiante.getProgramaAcademico().getNombre();
+        List<AsignaturaSolicitudAcademica> filas = cancelacion.getAsignaturas() == null ? List.of() : cancelacion.getAsignaturas();
+        long repitentes = filas.stream()
+                .filter(fila -> fila.getSituacionMatricula() != null
+                        && RemisionConsejoConstantes.SITUACIONES_RUTA_CONSEJO.contains(fila.getSituacionMatricula().getCodigo()))
+                .count();
+        String asignaturas;
+        if (filas.size() <= 1)
+            asignaturas = RemisionConsejoConstantes.UNA_REPITENTE;
+        else if (repitentes >= filas.size() || repitentes == 0)
+            asignaturas = String.format(RemisionConsejoConstantes.TODAS_REPITENTES, cantidad(filas.size()));
+        else
+            asignaturas = String.format(RemisionConsejoConstantes.ALGUNAS_REPITENTES, cantidad(filas.size()), repitentes == 1
+                    ? RemisionConsejoConstantes.UNA_DE_ELLAS : String.format(RemisionConsejoConstantes.VARIAS_DE_ELLAS, cantidad(repitentes)));
+        String datos = (codigo == null || codigo.isBlank() ? "" : String.format(RemisionConsejoConstantes.DESCRIPCION_CODIGO, codigo.trim()))
+                + (programa == null || programa.isBlank() ? "" : String.format(RemisionConsejoConstantes.DESCRIPCION_PROGRAMA, programa.trim()));
+        String quien = nombreEstudiante(solicitud) + (datos.isEmpty() ? "" : datos + ",");
+        return String.format(RemisionConsejoConstantes.DESCRIPCION_ESPEJO, quien, asignaturas);
+    }
+
+    private String cantidad(long numero) {
+        return numero < RemisionConsejoConstantes.CANTIDADES.size() ? RemisionConsejoConstantes.CANTIDADES.get((int) numero) : String.valueOf(numero);
     }
 
     private String nombreAsignatura(AsignaturaSolicitudAcademica asignatura) {

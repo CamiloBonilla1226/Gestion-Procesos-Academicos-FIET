@@ -51,6 +51,9 @@ public class RemisionConsejoDTORespuesta {
         private String numeroFaltas;
         private String nota;
         private Boolean aprobada;
+        private String situacionMatricula;
+        private String situacionCancelar;
+        private String situacionNuevaMatricula;
     }
 
     @Getter

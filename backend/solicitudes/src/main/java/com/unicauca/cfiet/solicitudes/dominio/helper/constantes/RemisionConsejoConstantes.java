@@ -1,5 +1,6 @@
 package com.unicauca.cfiet.solicitudes.dominio.helper.constantes;
 
+import java.util.List;
 import java.util.Set;
 
 public final class RemisionConsejoConstantes {
@@ -11,7 +12,16 @@ public final class RemisionConsejoConstantes {
     public static final String ANEXO_FORMATO = "Formato de la solicitud firmado por el estudiante";
     public static final String ANEXO_SOPORTE = "Soporte del motivo %d";
     public static final String NOMBRE_ESPEJO = "Cancelación de asignatura - Radicado %s - %s";
-    public static final String DESCRIPCION_ESPEJO = "Asignaturas: %s. Motivo: %s";
+    public static final String DESCRIPCION_ESPEJO = "El estudiante %s solicita al Consejo de Facultad la cancelación de %s.";
+    public static final String DESCRIPCION_CODIGO = ", código %s";
+    public static final String DESCRIPCION_PROGRAMA = ", del programa %s";
+    public static final String UNA_REPITENTE = "una asignatura que cursa en calidad de repitente";
+    public static final String TODAS_REPITENTES = "%s asignaturas que cursa en calidad de repitente";
+    public static final String ALGUNAS_REPITENTES = "%s asignaturas, %s en calidad de repitente";
+    public static final String UNA_DE_ELLAS = "una de ellas cursada";
+    public static final String VARIAS_DE_ELLAS = "%s de ellas cursadas";
+    public static final List<String> CANTIDADES = List.of("cero", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete",
+            "ocho", "nueve", "diez");
     public static final String ESTADO_RESPONDIDA = "RESPONDIDA";
     public static final String CONSEJO = "El Consejo de Facultad";
     public static final String SESION = " en la sesión del %s";
