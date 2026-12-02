@@ -174,4 +174,5 @@ public class MensajesError {
     public static final String AJUSTES_SECRETARIA = "La Secretaria del Decano solo notifica la solicitud %s: las situaciones de las asignaturas las registra el encargado del trámite antes de remitirla...";
     public static final String RESOLUCION_PROYECTADA_REQUERIDA = "Para remitir a la Secretaria del Decano se debe adjuntar el PDF de la Resolución proyectada...";
     public static final String RUTA_SOLO_DECANO = "Todas las asignaturas están en \"Cursada por primera vez\", así que la solicitud solo se puede remitir al Decano, no al Consejo de Facultad...";
+    public static final String PROCESO_ESTADISTICAS_NO_PERMITIDO = "El proceso %s no es válido para las estadísticas: las opciones son %s...";
 }

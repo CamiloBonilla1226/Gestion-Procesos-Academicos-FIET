@@ -524,4 +524,11 @@ public class BeanConfiguracion {
         return new ResolucionCancelacionAsignaturaCUImplAdaptador(consultaAsignaturaCU, consultaCU, situacionGateway, generador,
                 formateadorExcepciones, Clock.system(ZoneId.of("America/Bogota")), prefijo, firmante, reviso, remisionConsejoCU, prefijoConsejo);
     }
+
+    @Bean
+    public EstadisticasDecanoCUImplAdaptador crearEstadisticasDecanoCU(EstadisticasDecanoGatewayIntPuerto gateway,
+                                                                       ProgramaAcademicoGatewayIntPuerto programaGateway,
+                                                                       ExcepcionesFormateadorIntPuerto formateadorExcepciones){
+        return new EstadisticasDecanoCUImplAdaptador(gateway, programaGateway, formateadorExcepciones);
+    }
 }

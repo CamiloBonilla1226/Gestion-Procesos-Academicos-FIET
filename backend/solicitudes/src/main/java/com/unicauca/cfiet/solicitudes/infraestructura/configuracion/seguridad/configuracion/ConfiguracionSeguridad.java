@@ -202,6 +202,9 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.PATCH, baseUrl + "notificaciones-docente/{uuidNotificacion}/leida").hasAnyAuthority(ApplicationConstantes.DOCENTE_ROL)
                         .requestMatchers(HttpMethod.GET, baseUrl + "notificaciones-docente/{uuidNotificacion}/anexos/{uuidAnexo}").hasAnyAuthority(ApplicationConstantes.DOCENTE_ROL)
                         .requestMatchers(baseUrl + "notificaciones-docente/**").denyAll()
+                        .requestMatchers(HttpMethod.GET, baseUrl + "dashboard-decano/estadisticas").hasAnyAuthority(ApplicationConstantes.DECANO)
+                        .requestMatchers(HttpMethod.GET, baseUrl + "dashboard-decano/estudiantes/{uuidEstudiante}/solicitudes").hasAnyAuthority(ApplicationConstantes.DECANO)
+                        .requestMatchers(baseUrl + "dashboard-decano/**").denyAll()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
