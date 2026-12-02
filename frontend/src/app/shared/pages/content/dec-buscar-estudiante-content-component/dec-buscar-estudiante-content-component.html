@@ -1,0 +1,78 @@
+<section class="tarjeta" data-seccion="buscar-estudiante">
+  <div class="tarjeta-head"><h3>Buscar estudiante</h3></div>
+  <div class="tarjeta-body d-flex flex-column gap-3">
+    <div class="row g-2 align-items-center" data-filtros-estudiante>
+      <div class="col-12 col-md-3">
+        <app-input-text-component label="Código estudiantil" [(value)]="filtro.codigo"></app-input-text-component>
+      </div>
+      <div class="col-12 col-md-3">
+        <app-input-text-component label="Nombre" [(value)]="filtro.nombre"></app-input-text-component>
+      </div>
+      <div class="col-12 col-md-3">
+        <app-input-text-component label="Apellido" [(value)]="filtro.apellido"></app-input-text-component>
+      </div>
+      <div class="col-12 col-md-3">
+        <app-simple-button-component data-boton-buscar-estudiante label="Buscar" width="100px" height="36px" [disabled]="buscando" (clicked)="buscar()">
+        </app-simple-button-component>
+      </div>
+    </div>
+
+    @if (buscando) {
+      <div class="cargando" data-estado="buscando">Buscando estudiantes...</div>
+    } @else if (errorBusqueda) {
+      <div class="alert alert-danger d-flex justify-content-between align-items-center mb-0" data-estado="error-busqueda">
+        <span>No se pudieron cargar los estudiantes.</span>
+        <app-simple-button-component label="Reintentar" width="100px" height="30px" (clicked)="cargarEstudiantes()"></app-simple-button-component>
+      </div>
+    } @else if (buscado && filas.length === 0) {
+      <p class="text-secondary mb-0" data-estado="sin-estudiantes">No hay estudiantes que coincidan con la búsqueda.</p>
+    } @else if (filas.length > 0) {
+      <app-table-generic-component [headers]="encabezados" [data]="filas" [actionTemplate]="acciones"></app-table-generic-component>
+      <div class="d-flex justify-content-between align-items-center">
+        <small class="text-secondary">{{ totalElementos }} estudiantes</small>
+        <app-paginator [totalPages]="totalPaginas" [currentPage]="paginaActual" (pageChange)="cambiarPagina($event)"></app-paginator>
+      </div>
+    }
+
+    @if (estudiante; as e) {
+      <div class="ficha" data-ficha-estudiante>
+        <div class="row g-2">
+          <div class="col-12 col-md-6 col-xl-3"><span class="ficha-titulo">Nombre</span><span>{{ e.nombres }} {{ e.apellidos }}</span></div>
+          <div class="col-12 col-md-6 col-xl-3"><span class="ficha-titulo">Código estudiantil</span><span>{{ e.codigoEstudiantil }}</span></div>
+          <div class="col-12 col-md-6 col-xl-3"><span class="ficha-titulo">Programa</span><span>{{ e.programaAcademico }}</span></div>
+          <div class="col-12 col-md-6 col-xl-3"><span class="ficha-titulo">Semestre</span><span>{{ e.semestre }}</span></div>
+        </div>
+      </div>
+
+      @if (cargandoSolicitudes) {
+        <div class="cargando" data-estado="cargando-solicitudes">Cargando solicitudes...</div>
+      } @else if (errorSolicitudes) {
+        <div class="alert alert-danger d-flex justify-content-between align-items-center mb-0" data-estado="error-solicitudes">
+          <span>No se pudieron cargar las solicitudes del estudiante.</span>
+          <app-simple-button-component label="Reintentar" width="100px" height="30px" (clicked)="cargarSolicitudes()"></app-simple-button-component>
+        </div>
+      } @else if (solicitudes.length === 0) {
+        <p class="text-secondary mb-0" data-estado="sin-solicitudes">{{ sinSolicitudes }}</p>
+      } @else {
+        <p class="ayuda mb-0">Al seleccionar una solicitud se abre su detalle, si ya pasó por el Decano.</p>
+        @if (avisoSeleccion) {
+          <p class="nota-aviso mb-0" data-aviso="seleccion">{{ avisoSeleccion }}</p>
+        }
+        <div data-grafica="solicitudes-estudiante">
+          <app-grafica-google-component tipo="Table" [datos]="tabla.datos" [opciones]="tabla.opciones" [alto]="tabla.alto"
+            (seleccion)="abrirSolicitud($event)"></app-grafica-google-component>
+        </div>
+        <div data-grafica="tramites-estudiante">
+          <h4 class="subtitulo">Trámites en el tiempo</h4>
+          <app-grafica-google-component tipo="Timeline" [datos]="linea.datos" [opciones]="linea.opciones" [alto]="linea.alto"
+            (seleccion)="abrirSolicitud($event)"></app-grafica-google-component>
+        </div>
+      }
+    }
+  </div>
+</section>
+
+<ng-template #acciones let-fila>
+  <app-simple-button-component [attr.data-elegir]="fila.uuid" label="Ver solicitudes" width="130px" height="28px" (clicked)="elegir(fila)">
+  </app-simple-button-component>
+</ng-template>

@@ -1,0 +1,25 @@
+.ficha {
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.ficha-titulo {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ayuda {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.subtitulo {
+  margin: 8px 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--navy-ink);
+}

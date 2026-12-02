@@ -11,6 +11,7 @@ import { EstadisticasDecanoDTORespuesta } from '../../../../core/models/Dashboar
 import { TIPOS_SOLICITUD_ACADEMICA } from '../../../../core/constantes/procesos-academicos';
 import { OpcionSelect, opcionesDePrograma } from '../../../../core/utils/programas-academicos';
 import { COLORES_PROCESO, COLORES_RESULTADO, COLORES_SITUACION } from './colores-dashboard';
+import { DecBuscarEstudianteContentComponent } from '../dec-buscar-estudiante-content-component/dec-buscar-estudiante-content-component';
 
 export const TODOS = 'TODOS';
 
@@ -68,7 +69,7 @@ function conEncabezado(encabezado: any[], filas: any[][]): any[][] {
 
 @Component({
   selector: 'app-dec-dashboard-content-component',
-  imports: [InputDateComponent, InputSelectComponent, SimpleButtonComponent, GraficaGoogleComponent],
+  imports: [InputDateComponent, InputSelectComponent, SimpleButtonComponent, GraficaGoogleComponent, DecBuscarEstudianteContentComponent],
   templateUrl: './dec-dashboard-content-component.html',
   styleUrls: ['../estilos-academicos.css', './dec-dashboard-content-component.css']
 })
