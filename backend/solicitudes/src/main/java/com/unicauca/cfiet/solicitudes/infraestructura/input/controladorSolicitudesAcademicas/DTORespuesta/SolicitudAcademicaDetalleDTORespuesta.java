@@ -33,6 +33,7 @@ public class SolicitudAcademicaDetalleDTORespuesta {
     private String formatoFirmadoDecanoUuid;
     private BigDecimal ajusteFormatoXmm;
     private BigDecimal ajusteFormatoYmm;
+    private boolean soloConsulta;
     @Builder.Default
     private List<String> accionesDisponibles = new ArrayList<>();
 }

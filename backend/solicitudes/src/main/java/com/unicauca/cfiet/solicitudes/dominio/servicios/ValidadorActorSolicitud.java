@@ -65,6 +65,14 @@ public class ValidadorActorSolicitud {
         }
     }
 
+    public void validarLectura(SolicitudAcademica solicitud, ActorSolicitud actor) {
+        validarActorCompleto(actor);
+        validarRol(actor);
+        if (actor.isSoloLectura() && actor.getRol() == RolEtiquetaEtapa.FUNCIONARIO && solicitud.consultadaPor(actor.getUuidUsuario()))
+            return;
+        validarAlcance(solicitud, actor);
+    }
+
     public void validar(SolicitudAcademica solicitud, ActorSolicitud actor) {
         validarActorCompleto(actor);
         validarRol(actor);

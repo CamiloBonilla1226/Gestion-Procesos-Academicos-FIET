@@ -10,4 +10,5 @@ import lombok.*;
 public class ActorSolicitud {
     private String uuidUsuario;
     private RolEtiquetaEtapa rol;
+    private boolean soloLectura;
 }

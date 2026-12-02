@@ -24,6 +24,7 @@ public class DetalleSolicitudAcademica {
     private String formatoFirmadoDecanoUuid;
     private BigDecimal ajusteFormatoXmm;
     private BigDecimal ajusteFormatoYmm;
+    private boolean soloConsulta;
     @Builder.Default
     private List<AccionEtapa> accionesDisponibles = new ArrayList<>();
 }

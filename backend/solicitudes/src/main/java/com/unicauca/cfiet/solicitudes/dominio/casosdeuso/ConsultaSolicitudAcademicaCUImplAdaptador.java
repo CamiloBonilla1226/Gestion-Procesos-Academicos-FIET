@@ -51,6 +51,7 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
     private static final Set<String> NO_APROBACIONES = Set.of(AccionEtapa.RECHAZAR_DECANO.name(), AccionEtapa.NO_APROBAR_CONSEJO.name());
     private static final Set<AccionEtapa> FILAS_RETENIDAS_ESTUDIANTE = EnumSet.of(AccionEtapa.ENVIAR_RESPUESTA);
     private static final String ETIQUETA_EN_TRAMITE = "En trámite";
+    private static final String ETIQUETA_EN_CONSEJO = "En Consejo";
 
     private final SolicitudAcademicaGatewayIntPuerto gateway;
     private final EtapaEtiquetaRolGatewayIntPuerto etiquetaGateway;
@@ -97,7 +98,17 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
     @Override
     public List<ResumenSolicitudAcademica> getBandejaFuncionario(String token) {
         Usuario usuario = usuarioConRol(token, RolEtiquetaEtapa.FUNCIONARIO);
-        return resumir(gateway.getPorFuncionarioAcademico(usuario.getUuidUsuario()), RolEtiquetaEtapa.FUNCIONARIO);
+        List<ResumenSolicitudAcademica> bandeja = resumir(gateway.getPorFuncionarioAcademico(usuario.getUuidUsuario()), RolEtiquetaEtapa.FUNCIONARIO);
+        String enConsejo = null;
+        for (ResumenSolicitudAcademica resumen : bandeja) {
+            SolicitudAcademica solicitud = resumen.getSolicitudAcademica();
+            if (!esConsulta(solicitud, usuario) || maquinaEtapas.esFinal(solicitud.getEtapa().getCodigo()))
+                continue;
+            enConsejo = enConsejo == null ? etiquetaEnConsejo() : enConsejo;
+            resumen.setEtiqueta(enConsejo);
+            resumen.setEtapaCodigo(EtapaSolicitudAcademicaConstantes.EN_REVISION_CONSEJO);
+        }
+        return bandeja;
     }
 
     @Override
@@ -133,11 +144,13 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
                 .filter(anexo -> acceso.rol() != RolEtiquetaEtapa.ESTUDIANTE || !esDelTipo(anexo, RESOLUCION_PROYECTADA))
                 .toList();
         List<AnexoAcademico> anexos = proceso == TipoProcesoAcademico.CANCELACION_ASIGNATURA ? soloFormatoVigente(todos, etapa, acceso.rol()) : todos;
+        boolean consultaEnCurso = acceso.consulta() && !maquinaEtapas.esFinal(etapa);
         return DetalleSolicitudAcademica.builder()
                 .solicitudAcademica(solicitud)
-                .etiqueta(acceso.etiqueta())
+                .etiqueta(consultaEnCurso ? etiquetaEnConsejo() : acceso.etiqueta())
                 .etapaCodigo(acceso.retenida() ? etapaRetenida(gateway.getUltimaAccion(List.of(uuid), REMISIONES).get(uuid))
-                        : etapaVisible(etapa, acceso.rol()))
+                        : consultaEnCurso ? EtapaSolicitudAcademicaConstantes.EN_REVISION_CONSEJO : etapaVisible(etapa, acceso.rol()))
+                .soloConsulta(acceso.consulta())
                 .numeroDocumento(acceso.rol() == RolEtiquetaEtapa.ESTUDIANTE ? null : numeroDocumento(solicitud))
                 .anexos(anexos)
                 .tieneResolucion(tieneResolucion)
@@ -146,7 +159,7 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
                 .formatoFirmadoDecanoUuid(uuidDelTipo(todos, FORMATO_FIRMADO_DECANO))
                 .ajusteFormatoXmm(acceso.rol() == RolEtiquetaEtapa.ESTUDIANTE ? null : solicitud.getAjusteFormatoXmm())
                 .ajusteFormatoYmm(acceso.rol() == RolEtiquetaEtapa.ESTUDIANTE ? null : solicitud.getAjusteFormatoYmm())
-                .accionesDisponibles(proceso == null ? List.of() : maquinaEtapas.accionesDisponibles(proceso, etapa, acceso.rol()))
+                .accionesDisponibles(proceso == null || acceso.consulta() ? List.of() : maquinaEtapas.accionesDisponibles(proceso, etapa, acceso.rol()))
                 .build();
     }
 
@@ -237,8 +250,21 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
             formateadorExcepciones.lanzarEntidadNoExiste(String.format(
                     MensajesError.ENTIDAD_NO_ENCONTRADA, SOLICITUD_ACADEMICA, uuidSolicitudAcademica));
         boolean retenida = rol == RolEtiquetaEtapa.ESTUDIANTE && notificacionGateway.estaRetenida(solicitud.getUuidSolicitudAcademica());
-        ActorSolicitud actor = ActorSolicitud.builder().uuidUsuario(usuario.getUuidUsuario()).rol(rol).build();
-        return new Acceso(solicitud, actor, rol, retenida ? etiquetaEnTramite() : etiqueta, retenida);
+        boolean consulta = rol == RolEtiquetaEtapa.FUNCIONARIO && esConsulta(solicitud, usuario);
+        ActorSolicitud actor = ActorSolicitud.builder().uuidUsuario(usuario.getUuidUsuario()).rol(rol).soloLectura(consulta).build();
+        return new Acceso(solicitud, actor, rol, retenida ? etiquetaEnTramite() : etiqueta, retenida, consulta);
+    }
+
+    private boolean esConsulta(SolicitudAcademica solicitud, Usuario usuario) {
+        return !solicitud.laAtiende(usuario) && solicitud.consultadaPor(usuario.getUuidUsuario());
+    }
+
+    private String etiquetaEnConsejo() {
+        return etiquetaGateway.getPorRol(RolEtiquetaEtapa.FUNCIONARIO).stream()
+                .filter(fila -> fila.getEtapa() != null && EtapaSolicitudAcademicaConstantes.EN_REVISION_CONSEJO.equals(fila.getEtapa().getCodigo()))
+                .map(EtapaEtiquetaRol::getEtiqueta)
+                .findFirst()
+                .orElse(ETIQUETA_EN_CONSEJO);
     }
 
     private String etiquetaEnTramite() {
@@ -281,6 +307,8 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
         if (uuidUsuario.equals(duenio) && tieneRol(usuario, RolEtiquetaEtapa.ESTUDIANTE))
             return RolEtiquetaEtapa.ESTUDIANTE;
         if (solicitud.laAtiende(usuario))
+            return RolEtiquetaEtapa.FUNCIONARIO;
+        if (solicitud.consultadaPor(uuidUsuario) && tieneRol(usuario, RolEtiquetaEtapa.FUNCIONARIO))
             return RolEtiquetaEtapa.FUNCIONARIO;
         if (tieneRol(usuario, RolEtiquetaEtapa.DECANO))
             return RolEtiquetaEtapa.DECANO;
@@ -404,6 +432,7 @@ public class ConsultaSolicitudAcademicaCUImplAdaptador implements ConsultaSolici
         return valor != null && !valor.isBlank();
     }
 
-    private record Acceso(SolicitudAcademica solicitud, ActorSolicitud actor, RolEtiquetaEtapa rol, String etiqueta, boolean retenida) {
+    private record Acceso(SolicitudAcademica solicitud, ActorSolicitud actor, RolEtiquetaEtapa rol, String etiqueta, boolean retenida,
+                          boolean consulta) {
     }
 }

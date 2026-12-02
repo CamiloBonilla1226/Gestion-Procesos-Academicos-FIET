@@ -151,7 +151,8 @@ public class FormatoOficialCUImplAdaptador implements FormatoOficialCUIntPuerto 
 
     @Override
     public void guardarAjuste(String uuidSolicitudAcademica, BigDecimal ajusteXmm, BigDecimal ajusteYmm, String token) {
-        actorConRol(uuidSolicitudAcademica, token, Set.of(RolEtiquetaEtapa.FUNCIONARIO));
+        if (actorConRol(uuidSolicitudAcademica, token, Set.of(RolEtiquetaEtapa.FUNCIONARIO)).isSoloLectura())
+            formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, SOLICITUD_ACADEMICA, uuidSolicitudAcademica));
         SolicitudAcademica solicitud = consultaCU.getDetalle(uuidSolicitudAcademica, token).getSolicitudAcademica();
         if (maquinaEtapas.esFinal(solicitud.getEtapa().getCodigo()))
             formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.AJUSTE_FORMATO_ETAPA_FINAL, solicitud.getRadicado()));

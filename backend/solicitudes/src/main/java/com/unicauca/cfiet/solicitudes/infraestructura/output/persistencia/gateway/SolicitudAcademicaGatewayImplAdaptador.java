@@ -93,8 +93,8 @@ public class SolicitudAcademicaGatewayImplAdaptador implements SolicitudAcademic
                 .sorted(Comparator.comparing(SolicitudAcademicaEntidad::getFechaCreacion, Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(SolicitudAcademicaEntidad::getRadicado, Comparator.nullsLast(Comparator.reverseOrder())))
                 .map(mapper::toDominio)
-                .filter(solicitud -> uuidFuncionarioAcademico != null && uuidFuncionarioAcademico.equals(solicitud.uuidResponsable()))
-                .filter(solicitud -> !solicitud.atendidaPorSecretaria())
+                .filter(solicitud -> (uuidFuncionarioAcademico != null && uuidFuncionarioAcademico.equals(solicitud.uuidResponsable())
+                        && !solicitud.atendidaPorSecretaria()) || solicitud.consultadaPor(uuidFuncionarioAcademico))
                 .toList();
     }
 

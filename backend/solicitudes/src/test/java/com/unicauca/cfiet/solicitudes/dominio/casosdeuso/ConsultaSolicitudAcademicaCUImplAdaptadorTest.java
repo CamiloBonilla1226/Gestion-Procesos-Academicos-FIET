@@ -521,12 +521,21 @@ class ConsultaSolicitudAcademicaCUImplAdaptadorTest {
     }
 
     @Test
-    void conLaDecisionDelConsejoElEncargadoVeElDetalleYElFuncionarioDelProcesoNo() {
+    void conLaDecisionDelConsejoElEncargadoVeElDetalleYElFuncionarioDelProcesoSoloLoConsulta() {
         when(gateway.getPorUuid(SOLICITUD)).thenReturn(remitida(APROBADA_POR_CONSEJO, SIN_ROL));
 
         assertEquals(RolEtiquetaEtapa.FUNCIONARIO, casoDeUso.resolverActor(SOLICITUD, token(SIN_ROL)).getRol());
-        assertEquals("FUNCIONARIO:APROBADA_POR_CONSEJO", casoDeUso.getDetalle(SOLICITUD, token(SIN_ROL)).getEtiqueta());
-        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getDetalle(SOLICITUD, token(FUNCIONARIO)));
+        DetalleSolicitudAcademica delEncargado = casoDeUso.getDetalle(SOLICITUD, token(SIN_ROL));
+        assertEquals("FUNCIONARIO:APROBADA_POR_CONSEJO", delEncargado.getEtiqueta());
+        assertFalse(delEncargado.isSoloConsulta());
+        assertFalse(casoDeUso.resolverActor(SOLICITUD, token(SIN_ROL)).isSoloLectura());
+
+        DetalleSolicitudAcademica consulta = casoDeUso.getDetalle(SOLICITUD, token(FUNCIONARIO));
+        assertTrue(consulta.isSoloConsulta());
+        assertTrue(consulta.getAccionesDisponibles().isEmpty());
+        assertEquals(EN_REVISION_CONSEJO, consulta.getEtapaCodigo());
+        assertEquals("FUNCIONARIO:EN_REVISION_CONSEJO", consulta.getEtiqueta());
+        assertTrue(casoDeUso.resolverActor(SOLICITUD, token(FUNCIONARIO)).isSoloLectura());
     }
 
     @Test
@@ -534,7 +543,8 @@ class ConsultaSolicitudAcademicaCUImplAdaptadorTest {
         when(gateway.getPorUuid(SOLICITUD)).thenReturn(remitida(NO_APROBADA_POR_CONSEJO, OTRO_FUNCIONARIO));
 
         assertEquals(RolEtiquetaEtapa.FUNCIONARIO, casoDeUso.resolverActor(SOLICITUD, token(OTRO_FUNCIONARIO)).getRol());
-        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getDetalle(SOLICITUD, token(FUNCIONARIO)));
+        assertTrue(casoDeUso.getDetalle(SOLICITUD, token(FUNCIONARIO)).isSoloConsulta());
+        assertFalse(casoDeUso.getDetalle(SOLICITUD, token(OTRO_FUNCIONARIO)).isSoloConsulta());
     }
 
     @Test
@@ -555,7 +565,21 @@ class ConsultaSolicitudAcademicaCUImplAdaptadorTest {
         DetalleSolicitudAcademica detalle = casoDeUso.getDetalle(SOLICITUD, token("secdec-2"));
         assertEquals("FUNCIONARIO:RESOLUCION_PROYECTADA_APROBADA", detalle.getEtiqueta());
         assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getDetalle(SOLICITUD, token(SIN_ROL)));
-        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.getDetalle(SOLICITUD, token(FUNCIONARIO)));
+        assertTrue(casoDeUso.getDetalle(SOLICITUD, token(FUNCIONARIO)).isSoloConsulta());
+    }
+
+    @Test
+    void elFuncionarioDelProcesoSigueViendoEnSuBandejaLaRemitidaComoEnConsejoYLuegoRespondida() {
+        when(gateway.getPorFuncionarioAcademico(FUNCIONARIO)).thenReturn(List.of(remitida(RESOLUCION_PROYECTADA_APROBADA, SIN_ROL)));
+
+        ResumenSolicitudAcademica enCurso = casoDeUso.getBandejaFuncionario(token(FUNCIONARIO)).get(0);
+        assertEquals("FUNCIONARIO:EN_REVISION_CONSEJO", enCurso.getEtiqueta());
+        assertEquals(EN_REVISION_CONSEJO, enCurso.getEtapaCodigo());
+
+        when(gateway.getPorFuncionarioAcademico(FUNCIONARIO)).thenReturn(List.of(remitida(APROBADA, SIN_ROL)));
+        ResumenSolicitudAcademica respondida = casoDeUso.getBandejaFuncionario(token(FUNCIONARIO)).get(0);
+        assertEquals("FUNCIONARIO:APROBADA", respondida.getEtiqueta());
+        assertEquals(APROBADA, respondida.getEtapaCodigo());
     }
 
     @Test

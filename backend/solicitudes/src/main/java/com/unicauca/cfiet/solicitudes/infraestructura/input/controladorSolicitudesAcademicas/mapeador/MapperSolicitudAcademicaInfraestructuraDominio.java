@@ -76,6 +76,7 @@ public class MapperSolicitudAcademicaInfraestructuraDominio {
                 .formatoFirmadoDecanoUuid(detalle.getFormatoFirmadoDecanoUuid())
                 .ajusteFormatoXmm(detalle.getAjusteFormatoXmm())
                 .ajusteFormatoYmm(detalle.getAjusteFormatoYmm())
+                .soloConsulta(detalle.isSoloConsulta())
                 .accionesDisponibles(detalle.getAccionesDisponibles() == null ? new ArrayList<>()
                         : detalle.getAccionesDisponibles().stream().map(AccionEtapa::name).toList())
                 .build();
