@@ -68,6 +68,12 @@ describe('DecisionConsejoComponent', () => {
         { uuidUsuario: 'jf-1', nombres: 'Juan', apellidos: 'Pérez', tipo: 'FUNCIONARIO' },
         { uuidUsuario: 'fa-1', nombres: 'Laura', apellidos: 'Díaz', tipo: 'FUNCIONARIO_ACADEMICO' }
       ]);
+      http.expectOne(`${CATALOGO}/situaciones`).flush([
+        { uuidSituacionAcademica: 'r1', codigo: 'R1', nombre: 'Cursada por primera vez', ambito: 'MATRICULA' },
+        { uuidSituacionAcademica: 'r2', codigo: 'R2', nombre: '(R2) Cursada por segunda vez', ambito: 'MATRICULA' },
+        { uuidSituacionAcademica: 'c1', codigo: 'C1', nombre: 'No cursada', ambito: 'CANCELACION' },
+        { uuidSituacionAcademica: 'c2', codigo: 'C2', nombre: 'Como perdida', ambito: 'CANCELACION' }
+      ]);
       fixture.detectChanges();
     }
     return fixture;
@@ -187,6 +193,50 @@ describe('DecisionConsejoComponent', () => {
     expect(leidas).toEqual(['Aprobada', 'No aprobada']);
     expect(document.querySelector('[data-texto-decision]')?.textContent).toContain('El Consejo de Facultad aprueba');
     expect(document.querySelector('[data-boton-cancelar]')?.textContent?.trim()).toBe('Cerrar');
+  });
+
+  it('en las aprobadas ofrece las situaciones al cancelar y al matricular de nuevo, opcionales, y las envia si se eligen', () => {
+    const fixture = crear(remision());
+    expect(document.querySelector('[data-situaciones]')).toBeNull();
+    elegir('as-1', 'aprobada', fixture);
+    elegir('as-2', 'no-aprobada', fixture);
+    expect(document.querySelector('[data-situaciones="as-1"]')).not.toBeNull();
+    expect(document.querySelector('[data-situaciones="as-2"]')).toBeNull();
+    expect(document.querySelector('[data-progreso]')?.textContent?.trim()).toBe('2 de 2 decididas');
+    const cancelar = document.querySelector('[data-situaciones="as-1"] [data-situacion="cancelar"]') as HTMLSelectElement;
+    const nueva = document.querySelector('[data-situaciones="as-1"] [data-situacion="nueva"]') as HTMLSelectElement;
+    expect(Array.from(cancelar.options).map(o => o.textContent?.trim())).toEqual(['Sin definir', 'No cursada', 'Como perdida']);
+    cancelar.value = 'c2';
+    cancelar.dispatchEvent(new Event('change'));
+    nueva.value = 'r2';
+    nueva.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    fixture.componentInstance.consecutivoFiet = '11';
+    boton()!.click();
+    const req = http.expectOne(`${CONSEJO}/esp-1/decision`);
+    expect(req.request.body.decisiones).toEqual([
+      { asignaturaSolicitudUuid: 'as-1', aprobada: true, situacionCancelarUuid: 'c2', situacionNuevaMatriculaUuid: 'r2' },
+      { asignaturaSolicitudUuid: 'as-2', aprobada: false }
+    ]);
+    req.flush(remision());
+  });
+
+  it('si la aprobada vuelve a no aprobada no envia sus situaciones', () => {
+    const fixture = crear(remision());
+    elegir('as-1', 'aprobada', fixture);
+    const cancelar = document.querySelector('[data-situaciones="as-1"] [data-situacion="cancelar"]') as HTMLSelectElement;
+    cancelar.value = 'c1';
+    cancelar.dispatchEvent(new Event('change'));
+    elegir('as-1', 'no-aprobada', fixture);
+    elegir('as-2', 'aprobada', fixture);
+    fixture.componentInstance.consecutivoFiet = '12';
+    boton()!.click();
+    const req = http.expectOne(`${CONSEJO}/esp-1/decision`);
+    expect(req.request.body.decisiones).toEqual([
+      { asignaturaSolicitudUuid: 'as-1', aprobada: false },
+      { asignaturaSolicitudUuid: 'as-2', aprobada: true }
+    ]);
+    req.flush(remision());
   });
 
   it('nombra la decision sin decir rechazada', () => {

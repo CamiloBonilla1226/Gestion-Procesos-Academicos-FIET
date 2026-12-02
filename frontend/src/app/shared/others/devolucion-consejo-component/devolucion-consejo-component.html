@@ -3,16 +3,24 @@
   [botonDeshabilitado]="enviando" (save)="devolver()">
   <div class="decision-consejo" data-devolucion-consejo>
     <dl class="resumen-consejo" data-resumen-devolucion>
-      <dt>Número de radicado</dt>
-      <dd>{{ remision.radicado }}</dd>
-      <dt>Estudiante</dt>
-      <dd>{{ nombreEstudiante }}</dd>
+      <div>
+        <dt>Número de radicado</dt>
+        <dd>{{ remision.radicado }}</dd>
+      </div>
+      <div>
+        <dt>Estudiante</dt>
+        <dd>{{ nombreEstudiante }}</dd>
+      </div>
       @if (remision.codigoEstudiantil) {
-      <dt>Código estudiantil</dt>
-      <dd>{{ remision.codigoEstudiantil }}</dd>
+      <div>
+        <dt>Código estudiantil</dt>
+        <dd>{{ remision.codigoEstudiantil }}</dd>
+      </div>
       }
-      <dt>Asignaturas</dt>
-      <dd data-devolucion-asignaturas>{{ asignaturas }}</dd>
+      <div class="ancho">
+        <dt>Asignaturas</dt>
+        <dd data-devolucion-asignaturas>{{ asignaturas }}</dd>
+      </div>
     </dl>
     <p class="nota-gris mb-0">
       La solicitud deja de estar pendiente al orden del día y vuelve al Funcionario Académico, que verá el motivo, la

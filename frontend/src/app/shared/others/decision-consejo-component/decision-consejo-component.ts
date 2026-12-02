@@ -13,13 +13,20 @@ import {
   RemisionConsejoDTORespuesta
 } from '../../../core/models/CancelacionAsignatura/DTOResponse/RemisionConsejoDTORespuesta';
 import { DecisionConsejoDTOPeticion } from '../../../core/models/CancelacionAsignatura/DTORequest/DecisionConsejoDTOPeticion';
+import { DecisionAsignaturaDTOPeticion } from '../../../core/models/CancelacionAsignatura/DTORequest/DecisionAsignaturaDTOPeticion';
 import { TIPOS_RESPUESTAS } from '../../../core/constantes/constantes';
 import { PROCESOS_ACADEMICOS, procesoDeTipoSolicitud } from '../../../core/constantes/procesos-academicos';
 import { conEncargadoActual, etiquetaDeEncargado, opcionesDeEncargado } from '../../../core/utils/encargados-consejo';
+import { AMBITOS_SITUACION, OpcionSituacion, opcionesDeSituacion } from '../../../core/utils/situaciones-academicas';
 
 const TIPO_POR_DEFECTO = 'Resolución';
 const MAXIMO_CONSECUTIVO = 1000;
 const MAXIMO_MENSAJE = 5000;
+
+interface SituacionesConsejo {
+  cancelar: string | null;
+  nuevaMatricula: string | null;
+}
 
 export type ErroresDecisionConsejo = Partial<Record<'tipoRespuesta' | 'consecutivoFiet' | 'indicaciones' | 'encargado', string>>;
 
@@ -45,6 +52,9 @@ export class DecisionConsejoComponent implements OnChanges {
   readonly textoDecision = textoDecisionConsejo;
 
   decisiones: Record<string, boolean | null> = {};
+  situaciones: Record<string, SituacionesConsejo> = {};
+  opcionesCancelar: OpcionSituacion[] = [];
+  opcionesNuevaMatricula: OpcionSituacion[] = [];
   tipoRespuesta = TIPO_POR_DEFECTO;
   consecutivoFiet = '';
   indicaciones = '';
@@ -78,6 +88,20 @@ export class DecisionConsejoComponent implements OnChanges {
 
   get asignaturas(): AsignaturaConsejoDTORespuesta[] {
     return this.remision?.asignaturas ?? [];
+  }
+
+  get decididas(): number {
+    return this.asignaturas.length - this.pendientes;
+  }
+
+  get hayOpcionesSituacion(): boolean {
+    return this.opcionesCancelar.length > 0 || this.opcionesNuevaMatricula.length > 0;
+  }
+
+  cambiarSituacion(asignatura: AsignaturaConsejoDTORespuesta, campo: keyof SituacionesConsejo, evento: Event): void {
+    const valor = (evento.target as HTMLSelectElement).value;
+    const actual = this.situaciones[asignatura.asignaturaSolicitudUuid] ?? { cancelar: null, nuevaMatricula: null };
+    this.situaciones = { ...this.situaciones, [asignatura.asignaturaSolicitudUuid]: { ...actual, [campo]: valor || null } };
   }
 
   get pendientes(): number {
@@ -119,13 +143,31 @@ export class DecisionConsejoComponent implements OnChanges {
   private preparar(): void {
     const remision = this.remision;
     this.decisiones = Object.fromEntries(this.asignaturas.map(asignatura => [asignatura.asignaturaSolicitudUuid, null]));
+    this.situaciones = Object.fromEntries(this.asignaturas.map(asignatura => [asignatura.asignaturaSolicitudUuid, { cancelar: null, nuevaMatricula: null }]));
     this.tipoRespuesta = TIPO_POR_DEFECTO;
     this.consecutivoFiet = '';
     this.indicaciones = '';
     this.errores = {};
     this.encargadoUuid = remision.encargado?.uuidUsuario ?? null;
     this.opcionesEncargado = conEncargadoActual([], remision.encargado);
-    if (!this.decidida) this.cargarEncargados(remision);
+    if (!this.decidida) {
+      this.cargarEncargados(remision);
+      this.cargarSituaciones(remision);
+    }
+  }
+
+  private cargarSituaciones(remision: RemisionConsejoDTORespuesta): void {
+    this.catalogoAcademicoService.getSituaciones().subscribe({
+      next: situaciones => {
+        if (this.remision !== remision) return;
+        this.opcionesCancelar = opcionesDeSituacion(situaciones, AMBITOS_SITUACION.CANCELACION);
+        this.opcionesNuevaMatricula = opcionesDeSituacion(situaciones, AMBITOS_SITUACION.MATRICULA);
+      },
+      error: () => {
+        this.opcionesCancelar = [];
+        this.opcionesNuevaMatricula = [];
+      }
+    });
   }
 
   private cargarEncargados(remision: RemisionConsejoDTORespuesta): void {
@@ -155,15 +197,22 @@ export class DecisionConsejoComponent implements OnChanges {
     return errores;
   }
 
+  private decisionDe(asignatura: AsignaturaConsejoDTORespuesta): DecisionAsignaturaDTOPeticion {
+    const uuid = asignatura.asignaturaSolicitudUuid;
+    const aprobada = this.decisiones[uuid] === true;
+    const decision: DecisionAsignaturaDTOPeticion = { asignaturaSolicitudUuid: uuid, aprobada };
+    const situaciones = this.situaciones[uuid];
+    if (aprobada && situaciones?.cancelar) decision.situacionCancelarUuid = situaciones.cancelar;
+    if (aprobada && situaciones?.nuevaMatricula) decision.situacionNuevaMatriculaUuid = situaciones.nuevaMatricula;
+    return decision;
+  }
+
   private peticion(): DecisionConsejoDTOPeticion {
     const consecutivo = this.consecutivoFiet.trim();
     const mensaje = this.indicaciones.trim();
     const cambiaEncargado = this.encargadoUuid !== (this.remision.encargado?.uuidUsuario ?? null);
     return {
-      decisiones: this.asignaturas.map(asignatura => ({
-        asignaturaSolicitudUuid: asignatura.asignaturaSolicitudUuid,
-        aprobada: this.decisiones[asignatura.asignaturaSolicitudUuid] === true
-      })),
+      decisiones: this.asignaturas.map(asignatura => this.decisionDe(asignatura)),
       tipoRespuesta: this.tipoRespuesta,
       consecutivoFiet: consecutivo === '' ? null : consecutivo,
       indicaciones: mensaje === '' ? null : mensaje,

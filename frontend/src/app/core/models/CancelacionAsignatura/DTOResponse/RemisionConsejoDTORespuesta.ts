@@ -14,6 +14,9 @@ export interface AsignaturaConsejoDTORespuesta {
   numeroFaltas: string | null;
   nota: string | null;
   aprobada: boolean | null;
+  situacionMatricula?: string | null;
+  situacionCancelar?: string | null;
+  situacionNuevaMatricula?: string | null;
 }
 
 export interface RespuestaConsejoDTORespuesta {
