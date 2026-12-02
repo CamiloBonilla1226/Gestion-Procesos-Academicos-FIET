@@ -1,0 +1,14 @@
+<div class="grafica" [style.min-height.px]="alto">
+  <div #lienzo class="lienzo"></div>
+  @switch (estado) {
+    @case ('cargando') {
+      <p class="aviso">Cargando gráfica...</p>
+    }
+    @case ('sin-datos') {
+      <p class="aviso">{{ textoSinDatos }}</p>
+    }
+    @case ('error') {
+      <p class="aviso error">No se pudieron cargar las gráficas</p>
+    }
+  }
+</div>

@@ -1,0 +1,22 @@
+.grafica {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.lienzo {
+  width: 100%;
+}
+
+.aviso {
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.aviso.error {
+  color: var(--accent);
+}
