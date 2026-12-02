@@ -35,6 +35,17 @@ final class AlineacionEscaneo {
     private static final double LADO_MINIMO = 0.4;
     private static final double LADO_MAXIMO = 1.8;
     private static final double DISTANCIA_CANDIDATOS = 12;
+    private static final float RADIO_TINTA = 8f;
+    private static final double CONTRASTE_TINTA = 8;
+    private static final double ESCALA_PERFIL_MINIMA = 0.35;
+    private static final double ESCALA_PERFIL_MAXIMA = 1.25;
+    private static final double PASO_ESCALA_PERFIL = 1.02;
+    private static final double SOBRANTE_PERFIL = 0.08;
+    private static final double SEPARACION_ESCALA = 0.06;
+    private static final double SEPARACION_DESPLAZAMIENTO = 12;
+    private static final int PICOS_PERFIL = 2;
+    private static final int CANDIDATAS_PERFIL = 6;
+    private static final double CORRELACION_PERFIL = 0.3;
 
     private AlineacionEscaneo() {
     }
@@ -49,7 +60,7 @@ final class AlineacionEscaneo {
         if (anclas.size() < INLIERS_MINIMOS) return null;
 
         Resultado mejor = null;
-        for (Homografia candidata : candidatas(escaneoGrueso, ancho, alto)) {
+        for (Homografia candidata : candidatas(escaneoGrueso, referenciaGruesa, ancho, alto)) {
             Resultado resultado = ajustar(anclas, referenciaGruesa, escaneoGrueso, candidata, MARGEN_GRUESO, TOLERANCIA_GRUESA, alto);
             if (resultado != null && (mejor == null || resultado.inliers() > mejor.inliers()
                     || (resultado.inliers() == mejor.inliers() && resultado.correlacion() > mejor.correlacion())))
@@ -66,7 +77,7 @@ final class AlineacionEscaneo {
         return mejor.homografia();
     }
 
-    private static List<Homografia> candidatas(Gris escaneo, float ancho, float alto) {
+    private static List<Homografia> candidatas(Gris escaneo, Gris referencia, float ancho, float alto) {
         double[][] pagina = {{0, alto}, {ancho, alto}, {ancho, 0}, {0, 0}};
         List<double[][]> cuadros = new ArrayList<>();
         cuadros.add(pagina);
@@ -80,7 +91,169 @@ final class AlineacionEscaneo {
                 Homografia homografia = Homografia.entre(pagina, destino);
                 if (homografia != null) candidatas.add(homografia);
             }
+        candidatas.addAll(porPerfiles(escaneo, referencia, ancho, alto));
         return candidatas;
+    }
+
+    private static List<Homografia> porPerfiles(Gris escaneo, Gris referencia, float ancho, float alto) {
+        float[] tintaEscaneo = tinta(escaneo);
+        float[] tintaReferencia = tinta(referencia);
+        double[] columnasEscaneo = perfil(tintaEscaneo, escaneo.ancho(), escaneo.alto(), true);
+        double[] filasEscaneo = perfil(tintaEscaneo, escaneo.ancho(), escaneo.alto(), false);
+        List<double[]> opciones = new ArrayList<>();
+        for (int giro = 0; giro < 4; giro++) {
+            Gris girada = girar(new Gris(referencia.ancho(), referencia.alto(), referencia.escala(), tintaReferencia), giro);
+            List<double[]> enX = ajustarPerfil(perfil(girada.valores(), girada.ancho(), girada.alto(), true), columnasEscaneo);
+            List<double[]> enY = ajustarPerfil(perfil(girada.valores(), girada.ancho(), girada.alto(), false), filasEscaneo);
+            for (double[] x : enX)
+                for (double[] y : enY)
+                    opciones.add(new double[]{giro, x[0], x[1], y[0], y[1], x[2] * y[2]});
+        }
+        opciones.sort((a, b) -> Double.compare(b[5], a[5]));
+        double[][] pagina = {{0, alto}, {ancho, alto}, {ancho, 0}, {0, 0}};
+        List<Homografia> candidatas = new ArrayList<>();
+        for (int i = 0; i < Math.min(CANDIDATAS_PERFIL, opciones.size()); i++) {
+            double[] opcion = opciones.get(i);
+            if (opcion[5] < CORRELACION_PERFIL * CORRELACION_PERFIL) break;
+            double[][] destino = new double[4][];
+            for (int j = 0; j < 4; j++) {
+                double[] girado = girarPunto(pagina[j][0] * referencia.escala(), (alto - pagina[j][1]) * referencia.escala(),
+                        referencia.ancho(), referencia.alto(), (int) opcion[0]);
+                double u = opcion[2] + opcion[1] * girado[0];
+                double v = opcion[4] + opcion[3] * girado[1];
+                destino[j] = new double[]{u / escaneo.escala(), alto - v / escaneo.escala()};
+            }
+            Homografia homografia = Homografia.entre(pagina, destino);
+            if (homografia != null) candidatas.add(homografia);
+        }
+        return candidatas;
+    }
+
+    private static float[] tinta(Gris imagen) {
+        int w = imagen.ancho(), h = imagen.alto();
+        int radio = Math.max(2, Math.round(RADIO_TINTA * imagen.escala()));
+        float[] cerrada = filtrar(filtrar(imagen.valores(), w, h, radio, true), w, h, radio, false);
+        float[] salida = new float[cerrada.length];
+        for (int i = 0; i < salida.length; i++)
+            salida[i] = (float) Math.max(0, cerrada[i] - imagen.valores()[i] - CONTRASTE_TINTA);
+        return salida;
+    }
+
+    private static float[] filtrar(float[] valores, int w, int h, int radio, boolean maximo) {
+        float[] horizontal = new float[valores.length];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                float extremo = valores[y * w + x];
+                for (int d = Math.max(0, x - radio); d <= Math.min(w - 1, x + radio); d++)
+                    extremo = maximo ? Math.max(extremo, valores[y * w + d]) : Math.min(extremo, valores[y * w + d]);
+                horizontal[y * w + x] = extremo;
+            }
+        float[] salida = new float[valores.length];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                float extremo = horizontal[y * w + x];
+                for (int d = Math.max(0, y - radio); d <= Math.min(h - 1, y + radio); d++)
+                    extremo = maximo ? Math.max(extremo, horizontal[d * w + x]) : Math.min(extremo, horizontal[d * w + x]);
+                salida[y * w + x] = extremo;
+            }
+        return salida;
+    }
+
+    private static double[] perfil(float[] valores, int ancho, int alto, boolean columnas) {
+        double[] perfil = new double[columnas ? ancho : alto];
+        for (int y = 0; y < alto; y++)
+            for (int x = 0; x < ancho; x++) perfil[columnas ? x : y] += valores[y * ancho + x];
+        return perfil;
+    }
+
+    private static List<double[]> ajustarPerfil(double[] referencia, double[] escaneo) {
+        int n = referencia.length;
+        double media = 0;
+        for (double valor : referencia) media += valor;
+        media /= n;
+        double[] centrada = new double[n];
+        double norma = 0;
+        for (int i = 0; i < n; i++) {
+            centrada[i] = referencia[i] - media;
+            norma += centrada[i] * centrada[i];
+        }
+        List<double[]> picos = new ArrayList<>();
+        if (norma < 1e-9) return picos;
+        norma = Math.sqrt(norma);
+        for (double escala = ESCALA_PERFIL_MINIMA; escala <= ESCALA_PERFIL_MAXIMA; escala *= PASO_ESCALA_PERFIL) {
+            double largo = escala * n;
+            for (double desplazamiento = -SOBRANTE_PERFIL * largo; desplazamiento + (1 - SOBRANTE_PERFIL) * largo <= escaneo.length;
+                 desplazamiento += 1) {
+                double suma = 0, sumaCuadrada = 0, cruzada = 0;
+                for (int i = 0; i < n; i++) {
+                    double valor = interpolar(escaneo, desplazamiento + escala * (i + 0.5) - 0.5);
+                    suma += valor;
+                    sumaCuadrada += valor * valor;
+                    cruzada += centrada[i] * valor;
+                }
+                double varianza = sumaCuadrada - suma * suma / n;
+                if (varianza < 1e-9) continue;
+                agregarPico(picos, new double[]{escala, desplazamiento, cruzada / (norma * Math.sqrt(varianza))});
+            }
+        }
+        return picos;
+    }
+
+    private static void agregarPico(List<double[]> picos, double[] nuevo) {
+        for (int i = 0; i < picos.size(); i++) {
+            double[] pico = picos.get(i);
+            if (Math.abs(pico[0] - nuevo[0]) / pico[0] < SEPARACION_ESCALA && Math.abs(pico[1] - nuevo[1]) < SEPARACION_DESPLAZAMIENTO) {
+                if (nuevo[2] > pico[2]) {
+                    picos.set(i, nuevo);
+                    picos.sort((a, b) -> Double.compare(b[2], a[2]));
+                }
+                return;
+            }
+        }
+        picos.add(nuevo);
+        picos.sort((a, b) -> Double.compare(b[2], a[2]));
+        if (picos.size() > PICOS_PERFIL) picos.remove(picos.size() - 1);
+    }
+
+    private static double interpolar(double[] perfil, double posicion) {
+        if (posicion < 0 || posicion > perfil.length - 1) return 0;
+        int i = (int) posicion;
+        if (i >= perfil.length - 1) return perfil[perfil.length - 1];
+        double f = posicion - i;
+        return perfil[i] * (1 - f) + perfil[i + 1] * f;
+    }
+
+    private static Gris girar(Gris imagen, int giro) {
+        int w = imagen.ancho(), h = imagen.alto();
+        int nuevoAncho = giro % 2 == 1 ? h : w;
+        int nuevoAlto = giro % 2 == 1 ? w : h;
+        float[] salida = new float[w * h];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                int nx = switch (giro) {
+                    case 1 -> h - 1 - y;
+                    case 2 -> w - 1 - x;
+                    case 3 -> y;
+                    default -> x;
+                };
+                int ny = switch (giro) {
+                    case 1 -> x;
+                    case 2 -> h - 1 - y;
+                    case 3 -> w - 1 - x;
+                    default -> y;
+                };
+                salida[ny * nuevoAncho + nx] = imagen.valores()[y * w + x];
+            }
+        return new Gris(nuevoAncho, nuevoAlto, imagen.escala(), salida);
+    }
+
+    private static double[] girarPunto(double x, double y, int ancho, int alto, int giro) {
+        return switch (giro) {
+            case 1 -> new double[]{alto - y, x};
+            case 2 -> new double[]{ancho - x, alto - y};
+            case 3 -> new double[]{y, ancho - x};
+            default -> new double[]{x, y};
+        };
     }
 
     private static double distanciaMaxima(double[][] a, double[][] b) {
