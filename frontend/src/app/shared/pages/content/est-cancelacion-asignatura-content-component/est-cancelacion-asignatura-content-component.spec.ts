@@ -10,7 +10,6 @@ import { CancelacionAsignaturaService } from '../../../../core/services/cancelac
 import { ErrorHandlerService } from '../../../../core/services/error-handler-service';
 import { ToastService } from '../../../../core/services/toast-service';
 import { FormularioCancelacionAsignaturaDTORespuesta } from '../../../../core/models/CancelacionAsignatura/DTOResponse/FormularioCancelacionAsignaturaDTORespuesta';
-import { InputAnexoUploadComponent } from '../../../inputs/input-anexo-upload-component/input-anexo-upload-component';
 import { environment } from '../../../../../enviroments/environment';
 import { NOTIFICACION_CORREO_INSTITUCIONAL } from '../../../../core/constantes/textos-cancelacion-asignatura';
 
@@ -29,10 +28,6 @@ function formulario(asignaturas = 3): FormularioCancelacionAsignaturaDTORespuest
   };
 }
 
-function archivo(nombre: string, bytes = 10): File {
-  return new File([new Uint8Array(bytes)], nombre);
-}
-
 function marcar(marcada = true): Event {
   return { target: { checked: marcada } } as unknown as Event;
 }
@@ -42,7 +37,6 @@ describe('EstCancelacionAsignaturaContentComponent', () => {
   let errores: jasmine.SpyObj<ErrorHandlerService>;
   let toast: jasmine.SpyObj<ToastService>;
   let router: jasmine.SpyObj<Router>;
-  const entrada = { reset: jasmine.createSpy('reset') } as unknown as InputAnexoUploadComponent;
 
   beforeEach(() => {
     servicio = jasmine.createSpyObj<CancelacionAsignaturaService>('CancelacionAsignaturaService', ['getFormulario', 'radicar']);
@@ -107,7 +101,7 @@ describe('EstCancelacionAsignaturaContentComponent', () => {
 
   it('con un error de asignaturas la notificacion queda despues del mensaje de la lista', () => {
     const fixture = crear();
-    fixture.componentInstance.radicar();
+    fixture.componentInstance.generarSolicitud();
     fixture.detectChanges();
     const error = fixture.nativeElement.querySelector('[data-error="asignaturas"]') as HTMLElement;
     expect(error.nextElementSibling).toBe(fixture.nativeElement.querySelector('[data-nota="notificacion"]'));
@@ -134,7 +128,7 @@ describe('EstCancelacionAsignaturaContentComponent', () => {
 
   it('exige motivo y al menos una asignatura', () => {
     const fixture = crear();
-    fixture.componentInstance.radicar();
+    fixture.componentInstance.generarSolicitud();
     fixture.detectChanges();
     expect(Object.keys(fixture.componentInstance.errores).sort()).toEqual(['asignaturas', 'motivo']);
     expect(fixture.nativeElement.querySelector('[data-error="asignaturas"]').textContent).toContain('al menos una');
@@ -145,34 +139,12 @@ describe('EstCancelacionAsignaturaContentComponent', () => {
     const componente = crear().componentInstance;
     componente.alCambiarSeleccion('am-1', marcar());
     componente.alCambiarMotivo('a'.repeat(256));
-    componente.radicar();
+    componente.generarSolicitud();
     expect(componente.errores['motivo']).toContain('255');
     expect(servicio.radicar).not.toHaveBeenCalled();
   });
 
-  it('valida tamano y formato de los soportes, con jpg y jpeg equivalentes', () => {
-    const componente = crear().componentInstance;
-    componente.alAgregarSoporte(archivo('grande.pdf', 5242881), entrada);
-    expect(componente.errores['soporte']).toContain('5 MB');
-    componente.alAgregarSoporte(archivo('carta.docx'), entrada);
-    expect(componente.errores['soporte']).toContain('Formato no permitido');
-    componente.alAgregarSoporte(archivo('foto.jpeg'), entrada);
-    componente.alAgregarSoporte(archivo('foto.jpg'), entrada);
-    expect(componente.soportes.map(s => s.name)).toEqual(['foto.jpeg', 'foto.jpg']);
-    expect(componente.errores['soporte']).toBeUndefined();
-  });
-
-  it('no deja pasar de 20 MB entre todos los archivos', () => {
-    const componente = crear().componentInstance;
-    componente.alCambiarSeleccion('am-1', marcar());
-    componente.alCambiarMotivo('Cruce de horario laboral');
-    for (let i = 0; i < 5; i++) componente.alAgregarSoporte(archivo(`s${i}.pdf`, 5000000), entrada);
-    componente.radicar();
-    expect(componente.errores['total']).toContain('20 MB');
-    expect(servicio.radicar).not.toHaveBeenCalled();
-  });
-
-  it('radica con el motivo, las asignaturas elegidas en orden y los soportes, y muestra los pasos para firmar sin salir del formulario', () => {
+  it('radica con el motivo y las asignaturas elegidas en orden, y muestra los pasos para firmar sin salir del formulario', () => {
     servicio.radicar.and.returnValue(of({ uuidSolicitudAcademica: 's-3', radicado: '2026-CA-0003' }));
     const componente = crear().componentInstance;
     componente.alCambiarSeleccion('am-3', marcar());
@@ -180,14 +152,13 @@ describe('EstCancelacionAsignaturaContentComponent', () => {
     componente.alCambiarSeleccion('am-2', marcar());
     componente.alCambiarSeleccion('am-2', marcar(false));
     componente.alCambiarMotivo('  Cruce de horario laboral  ');
-    componente.alAgregarSoporte(archivo('certificado.pdf'), entrada);
-    componente.radicar();
+    componente.generarSolicitud();
     expect(servicio.radicar).toHaveBeenCalledWith({
       motivo: 'Cruce de horario laboral',
       asignaturas: ['am-1', 'am-3'],
-      soportes: [jasmine.any(File)]
+      soportes: []
     });
-    expect(toast.showSuccess).toHaveBeenCalledWith('Formato generado', 'Radicado 2026-CA-0003: descargue, firme y suba el formato');
+    expect(toast.showSuccess).toHaveBeenCalledWith('Solicitud generada', 'Radicado 2026-CA-0003: se descarga el formato para firmarlo');
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
@@ -198,8 +169,8 @@ describe('EstCancelacionAsignaturaContentComponent', () => {
     const componente = fixture.componentInstance;
     componente.alCambiarSeleccion('am-1', marcar());
     componente.alCambiarMotivo('Motivo');
-    componente.radicar();
-    componente.radicar();
+    componente.generarSolicitud();
+    componente.generarSolicitud();
     fixture.detectChanges();
     expect(servicio.radicar).toHaveBeenCalledTimes(1);
     expect(botonRadicar(fixture).disabled).toBeTrue();
@@ -216,7 +187,7 @@ describe('EstCancelacionAsignaturaContentComponent', () => {
     const componente = fixture.componentInstance;
     componente.alCambiarSeleccion('am-1', marcar());
     componente.alCambiarMotivo('Motivo');
-    componente.radicar();
+    componente.generarSolicitud();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-error="motivo"]').textContent).toContain('no debe estar vacío');
     expect(fixture.nativeElement.querySelector('[data-error="asignaturas"]').textContent).toContain('lista inválida');
@@ -230,8 +201,8 @@ describe('EstCancelacionAsignaturaContentComponent', () => {
     const componente = crear().componentInstance;
     componente.alCambiarSeleccion('am-1', marcar());
     componente.alCambiarMotivo('Motivo');
-    componente.radicar();
-    expect(errores.handleError).toHaveBeenCalledWith(error, 'Error', 'No se pudo radicar la solicitud');
+    componente.generarSolicitud();
+    expect(errores.handleError).toHaveBeenCalledWith(error, 'Error', 'No se pudo generar la solicitud');
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
@@ -241,7 +212,7 @@ describe('EstCancelacionAsignaturaContentComponent', () => {
     const componente = fixture.componentInstance;
     componente.alCambiarSeleccion('am-1', marcar());
     componente.alCambiarMotivo('Motivo');
-    componente.radicar();
+    componente.generarSolicitud();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-estado="pendiente-firma"]').textContent).toContain('2026-CA-0003');
     expect(fixture.nativeElement.querySelectorAll('[data-asignatura]').length).toBe(0);
@@ -277,7 +248,7 @@ describe('EstCancelacionAsignaturaContentComponent con el Router real', () => {
     const componente = await harness.navigateByUrl('/estudiante/cancelacion-asignatura', EstCancelacionAsignaturaContentComponent);
     componente.alCambiarSeleccion('am-1', marcar());
     componente.alCambiarMotivo('Cruce de horario laboral');
-    componente.radicar();
+    componente.generarSolicitud();
     await harness.fixture.whenStable();
     harness.detectChanges();
     return harness;
@@ -303,7 +274,7 @@ describe('EstCancelacionAsignaturaContentComponent con el Router real', () => {
 });
 
 describe('EstCancelacionAsignaturaContentComponent con el servicio real', () => {
-  it('envia solo motivo, asignaturas y soporte en el multipart', () => {
+  it('envia solo motivo y asignaturas en el multipart', () => {
     TestBed.configureTestingModule({
       imports: [EstCancelacionAsignaturaContentComponent],
       providers: [
@@ -319,16 +290,13 @@ describe('EstCancelacionAsignaturaContentComponent con el servicio real', () => 
     fixture.detectChanges();
     http.expectOne(`${environment.apiUrl}/cancelaciones-asignatura/formulario`).flush(formulario());
     const componente = fixture.componentInstance;
-    const entrada = { reset: () => undefined } as unknown as InputAnexoUploadComponent;
     componente.alCambiarSeleccion('am-1', marcar());
     componente.alCambiarSeleccion('am-2', marcar());
     componente.alCambiarMotivo('Motivo');
-    componente.alAgregarSoporte(archivo('a.pdf'), entrada);
-    componente.alAgregarSoporte(archivo('b.png'), entrada);
-    componente.radicar();
+    componente.generarSolicitud();
     const req = http.expectOne(`${environment.apiUrl}/cancelaciones-asignatura`);
     const cuerpo = req.request.body as FormData;
-    expect(Array.from(cuerpo.keys())).toEqual(['motivo', 'asignaturas', 'asignaturas', 'soporte', 'soporte']);
+    expect(Array.from(cuerpo.keys())).toEqual(['motivo', 'asignaturas', 'asignaturas']);
     expect(cuerpo.getAll('asignaturas')).toEqual(['am-1', 'am-2']);
     expect(req.request.headers.has('Content-Type')).toBeFalse();
     req.flush({ uuidSolicitudAcademica: 's', radicado: '2026-CA-0001' });
