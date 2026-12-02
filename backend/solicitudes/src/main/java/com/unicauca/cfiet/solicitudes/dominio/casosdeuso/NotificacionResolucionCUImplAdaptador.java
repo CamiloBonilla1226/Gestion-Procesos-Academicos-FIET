@@ -111,7 +111,7 @@ public class NotificacionResolucionCUImplAdaptador implements NotificacionResolu
                 .anioResolucion(programacion.getAnioResolucion())
                 .decision(programacion.getDecision().trim())
                 .mensajeInicial(mensaje)
-                .textoComunicacion(textoComunicacion == null ? comunicacion.plantillaComunicacion() : textoComunicacion)
+                .textoComunicacion(textoComunicacion == null ? comunicacion.plantillaComunicacion(solicitud.pasoPorConsejo()) : textoComunicacion)
                 .textoDarca(textoDarca == null ? notificador.plantillaDarcaResolucion(solicitud, aprobada, false) : textoDarca)
                 .intentos(0)
                 .fechaCreacion(ahora)
@@ -130,12 +130,12 @@ public class NotificacionResolucionCUImplAdaptador implements NotificacionResolu
         SolicitudAcademica solicitud = solicitudDelFuncionario(uuidSolicitudAcademica, token);
         SolicitudCancelacionAsignatura cancelacion = cancelacionGateway.getPorSolicitud(solicitud.getUuidSolicitudAcademica());
         return PlantillaNotificacionResolucion.builder()
-                .mensajeInicial(comunicacion.plantillaMensajeInicial())
+                .mensajeInicial(comunicacion.plantillaMensajeInicial(solicitud.pasoPorConsejo()))
                 .decisionPropuesta(comunicacion.decisionPropuesta(solicitud.getEtapa() == null ? null : solicitud.getEtapa().getCodigo(),
                         cancelacion == null ? List.of() : cancelacion.getAsignaturas()))
                 .anioResolucion(LocalDateTime.now(reloj).getYear())
-                .prefijoResolucion(comunicacion.getPrefijo())
-                .textoComunicacion(comunicacion.plantillaComunicacion())
+                .prefijoResolucion(comunicacion.getPrefijo(solicitud.pasoPorConsejo()))
+                .textoComunicacion(comunicacion.plantillaComunicacion(solicitud.pasoPorConsejo()))
                 .textoDarca(notificador.plantillaDarcaResolucion(solicitud,
                         solicitud.getEtapa() != null && APROBADAS_CON_DECISION.contains(solicitud.getEtapa().getCodigo()), false))
                 .nombreEstudiante(nombreDe(solicitud))
@@ -263,7 +263,7 @@ public class NotificacionResolucionCUImplAdaptador implements NotificacionResolu
         if (notificacion == null) return null;
         notificacion.setEditable(notificacion.getEstado() == EstadoNotificacionResolucion.PROGRAMADA && !notificacion.isFirmada()
                 && notificacion.getFechaProgramada() != null && notificacion.getFechaProgramada().isAfter(LocalDateTime.now(reloj)));
-        notificacion.setPrefijoResolucion(comunicacion.getPrefijo());
+        notificacion.setPrefijoResolucion(comunicacion.getPrefijo(solicitud != null && solicitud.pasoPorConsejo()));
         String firmada = notificador.plantillaDarcaFirmada(notificacion.getTextoDarca());
         boolean aprobada = solicitud != null && solicitud.getEtapa() != null && APROBADA.equals(solicitud.getEtapa().getCodigo());
         notificacion.setTextoDarcaFirma(firmada != null || solicitud == null ? firmada

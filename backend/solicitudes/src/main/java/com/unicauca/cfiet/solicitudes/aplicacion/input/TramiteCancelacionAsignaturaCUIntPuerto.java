@@ -23,7 +23,7 @@ public interface TramiteCancelacionAsignaturaCUIntPuerto {
 
     SolicitudCancelacionAsignatura devolverPorConsejo(String uuidSolicitudAcademica, String motivo, String token);
 
-    SolicitudCancelacionAsignatura remitirASecretaria(String uuidSolicitudAcademica, ArchivoAdjunto resolucionProyectada, String observacion,
+    SolicitudCancelacionAsignatura remitirASecretaria(String uuidSolicitudAcademica, String observacion, List<AjusteAsignatura> ajustes,
                                                       String token);
 
     SolicitudCancelacionAsignatura aprobarPorDecano(String uuidSolicitudAcademica, Boolean aceptarEvaluacion, List<DecisionAsignatura> decisiones,

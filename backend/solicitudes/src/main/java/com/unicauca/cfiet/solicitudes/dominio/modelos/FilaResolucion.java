@@ -8,6 +8,7 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class FilaResolucion {
+    private String codigo;
     private String asignatura;
     private String faltas;
     private String nota;

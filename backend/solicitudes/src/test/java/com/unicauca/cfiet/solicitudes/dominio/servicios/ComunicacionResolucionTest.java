@@ -172,4 +172,18 @@ class ComunicacionResolucionTest {
         assertTrue(otra.comunicacionEstudiante("a@b.co", "Ana", notificacion("5", "aprueba la")).getTexto().contains("No. 1.2-3/5 de 2026"));
         assertTrue(otra.plantillaMensajeInicial().endsWith("Cordialmente,\n\nX"));
     }
+    @Test
+    void conElConsejoElMensajeInicialPideAcercarseANotificarseYElPrefijoEsElDelConsejo() {
+        ComunicacionResolucion conConsejo = new ComunicacionResolucion(FirmaCorreo.builder().nombre("CRISTIAN").build(), "8.4.2-4.10/", "8.4.3-4.4/");
+
+        String mensaje = conConsejo.plantillaMensajeInicial(true);
+        assertTrue(mensaje.contains("el Consejo de la Facultad de Ingeniería Electrónica y Telecomunicaciones ya emitió respuesta"));
+        assertTrue(mensaje.contains("notificarse personalmente de la Resolución"));
+        assertTrue(mensaje.contains("le será notificada por aviso"));
+        assertFalse(conConsejo.plantillaMensajeInicial(false).contains("Consejo"));
+        assertEquals("8.4.3-4.4/", conConsejo.getPrefijo(true));
+        assertEquals("8.4.2-4.10/", conConsejo.getPrefijo(false));
+        assertTrue(conConsejo.plantillaComunicacion(true).contains("RESOLUCIÓN No. 8.4.3-4.4/{numero}"));
+        assertEquals("8.4.2-4.10/", new ComunicacionResolucion(FirmaCorreo.builder().build(), "8.4.2-4.10/").getPrefijo(true));
+    }
 }

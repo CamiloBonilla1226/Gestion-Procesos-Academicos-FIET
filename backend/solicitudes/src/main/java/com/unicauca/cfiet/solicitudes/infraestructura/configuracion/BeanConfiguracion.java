@@ -249,10 +249,11 @@ public class BeanConfiguracion {
                                                                              @Value("${correo.firma.cargo:}") String firmaCargo,
                                                                              @Value("${correo.firma.dependencia:}") String firmaDependencia,
                                                                              @Value("${correo.firma.facultad:}") String firmaFacultad,
-                                                                             @Value("${correo.resolucion.prefijo:}") String prefijo){
+                                                                             @Value("${correo.resolucion.prefijo:}") String prefijo,
+                                                                             @Value("${resolucion.consejo.prefijo:}") String prefijoConsejo){
         FirmaCorreo firma = FirmaCorreo.builder().nombre(firmaNombre).cargo(firmaCargo).dependencia(firmaDependencia).facultad(firmaFacultad).build();
         return new NotificacionResolucionCUImplAdaptador(gateway, solicitudGateway, cancelacionGateway, sesionGateway, jwtServicio, resolucionCU,
-                notificador, generadorPdf, correo, new ComunicacionResolucion(firma, prefijo), formateadorExcepciones, log,
+                notificador, generadorPdf, correo, new ComunicacionResolucion(firma, prefijo, prefijoConsejo), formateadorExcepciones, log,
                 Clock.system(ZoneId.of("America/Bogota")), ejecucionDiferida);
     }
 
@@ -518,8 +519,9 @@ public class BeanConfiguracion {
                                                                                                @Value("${correo.resolucion.prefijo:}") String prefijo,
                                                                                                @Value("${resolucion.firmante:}") String firmante,
                                                                                                @Value("${resolucion.reviso:}") String reviso,
-                                                                                               RemisionConsejoCUIntPuerto remisionConsejoCU){
+                                                                                               RemisionConsejoCUIntPuerto remisionConsejoCU,
+                                                                                               @Value("${resolucion.consejo.prefijo:}") String prefijoConsejo){
         return new ResolucionCancelacionAsignaturaCUImplAdaptador(consultaAsignaturaCU, consultaCU, situacionGateway, generador,
-                formateadorExcepciones, Clock.system(ZoneId.of("America/Bogota")), prefijo, firmante, reviso, remisionConsejoCU);
+                formateadorExcepciones, Clock.system(ZoneId.of("America/Bogota")), prefijo, firmante, reviso, remisionConsejoCU, prefijoConsejo);
     }
 }

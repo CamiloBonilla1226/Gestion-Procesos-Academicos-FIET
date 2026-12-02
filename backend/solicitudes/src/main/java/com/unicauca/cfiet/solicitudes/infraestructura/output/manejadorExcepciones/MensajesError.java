@@ -170,6 +170,8 @@ public class MensajesError {
     public static final String MOTIVO_DEVOLUCION_REQUERIDO = "Para devolver la solicitud al Funcionario Académico se debe escribir el motivo...";
     public static final String ESPEJO_NO_PENDIENTE = "La solicitud %s ya no está pendiente al orden del día; solo se puede devolver al Funcionario Académico antes de agregarla a una orden del día...";
     public static final String CONSECUTIVO_CONSEJO_REQUERIDO = "Para registrar la decisión del Consejo se debe indicar el consecutivo FIET de la respuesta...";
+    public static final String AJUSTES_SOLICITUD_NO_APROBADA_CONSEJO = "La solicitud %s no fue aprobada por el Consejo de Facultad y no admite situaciones por asignatura...";
+    public static final String AJUSTES_SECRETARIA = "La Secretaria del Decano solo notifica la solicitud %s: las situaciones de las asignaturas las registra el encargado del trámite antes de remitirla...";
     public static final String RESOLUCION_PROYECTADA_REQUERIDA = "Para remitir a la Secretaria del Decano se debe adjuntar el PDF de la Resolución proyectada...";
     public static final String RUTA_SOLO_DECANO = "Todas las asignaturas están en \"Cursada por primera vez\", así que la solicitud solo se puede remitir al Decano, no al Consejo de Facultad...";
 }

@@ -65,6 +65,8 @@ public class MapperCancelacionAsignaturaInfraestructuraDominio {
                 .map(decision -> decision == null ? null : DecisionAsignatura.builder()
                         .uuidAsignaturaSolicitud(decision.getAsignaturaSolicitudUuid())
                         .aprobada(decision.getAprobada())
+                        .uuidSituacionCancelar(decision.getSituacionCancelarUuid())
+                        .uuidSituacionNuevaMatricula(decision.getSituacionNuevaMatriculaUuid())
                         .build())
                 .toList();
     }
@@ -266,6 +268,7 @@ public class MapperCancelacionAsignaturaInfraestructuraDominio {
                 .considerandos(peticion.getConsiderandos())
                 .articuloPrimero(peticion.getArticuloPrimero())
                 .filas(filas.stream().filter(fila -> fila != null).map(fila -> FilaResolucion.builder()
+                        .codigo(fila.getCodigo())
                         .asignatura(fila.getAsignatura())
                         .faltas(fila.getFaltas())
                         .nota(fila.getNota())
@@ -295,6 +298,7 @@ public class MapperCancelacionAsignaturaInfraestructuraDominio {
                 .considerandos(borrador.getConsiderandos())
                 .articuloPrimero(borrador.getArticuloPrimero())
                 .filas(borrador.getFilas().stream().map(fila -> FilaResolucionDTORespuesta.builder()
+                        .codigo(fila.getCodigo())
                         .asignatura(fila.getAsignatura())
                         .faltas(fila.getFaltas())
                         .nota(fila.getNota())

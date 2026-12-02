@@ -27,8 +27,8 @@ public class ResolucionAcademicaCUImplAdaptador implements ResolucionAcademicaCU
     private static final String DOCUMENTO = "el escaneo de la Resolución";
     private static final String FORMATO = "pdf";
     private static final String TIPO_CONTENIDO = "application/pdf";
-    private static final List<String> ETAPAS_PERMITIDAS = List.of(RADICADA, APROBADA_POR_DECANO, RECHAZADA_POR_DECANO, RESOLUCION_PROYECTADA_APROBADA,
-            RESOLUCION_PROYECTADA_NO_APROBADA);
+    private static final List<String> ETAPAS_PERMITIDAS = List.of(RADICADA, APROBADA_POR_DECANO, RECHAZADA_POR_DECANO, APROBADA_POR_CONSEJO,
+            NO_APROBADA_POR_CONSEJO);
     private static final List<String> ETAPAS_FINALES = List.of(APROBADA, RECHAZADA);
 
     private final ResolucionAcademicaGatewayIntPuerto gateway;
@@ -125,7 +125,7 @@ public class ResolucionAcademicaCUImplAdaptador implements ResolucionAcademicaCU
     @Override
     public ArchivoAdjunto obtenerResolucion(String uuidSolicitudAcademica, ActorSolicitud actor) {
         SolicitudAcademica solicitud = obtenerSolicitud(uuidSolicitudAcademica);
-        validadorActor.validar(solicitud, actor);
+        validadorActor.validarLectura(solicitud, actor);
         boolean retenida = actor.getRol() == RolEtiquetaEtapa.ESTUDIANTE && notificacionGateway.estaRetenida(solicitud.getUuidSolicitudAcademica());
         if (actor.getRol() == RolEtiquetaEtapa.ESTUDIANTE && (!esFinal(solicitud) || retenida))
             formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.RESOLUCION_NO_DISPONIBLE, solicitud.getRadicado()));

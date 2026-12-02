@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class FilaResolucionDTORespuesta {
+    private String codigo;
     private String asignatura;
     private String faltas;
     private String nota;

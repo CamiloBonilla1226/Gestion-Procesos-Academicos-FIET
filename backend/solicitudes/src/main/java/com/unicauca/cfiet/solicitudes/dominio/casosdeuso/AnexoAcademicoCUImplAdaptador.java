@@ -27,8 +27,8 @@ public class AnexoAcademicoCUImplAdaptador implements AnexoAcademicoCUIntPuerto 
     private static final String SOPORTE_LIBRE = "Soporte libre";
     private static final List<String> ETAPAS_ADICIONAL_CANCELACION = List.of(RADICADA, APROBADA_POR_DECANO, RECHAZADA_POR_DECANO);
     private static final List<String> ETAPAS_ADICIONAL_SUPLETORIO = List.of(RADICADA, RECHAZADA_POR_DECANO, EN_VERIFICACION_PAGO);
-    private static final List<String> ETAPAS_FORMATO_DECANO = List.of(APROBADA_POR_DECANO, RECHAZADA_POR_DECANO, RESOLUCION_PROYECTADA_APROBADA,
-            RESOLUCION_PROYECTADA_NO_APROBADA);
+    private static final List<String> ETAPAS_FORMATO_DECANO = List.of(APROBADA_POR_DECANO, RECHAZADA_POR_DECANO, APROBADA_POR_CONSEJO,
+            NO_APROBADA_POR_CONSEJO);
     private static final List<String> ETAPAS_RESOLUCION_PROYECTADA = List.of(APROBADA_POR_CONSEJO, NO_APROBADA_POR_CONSEJO);
 
     private final AnexoAcademicoGatewayIntPuerto anexoGateway;
@@ -123,7 +123,7 @@ public class AnexoAcademicoCUImplAdaptador implements AnexoAcademicoCUIntPuerto 
         if (anexo == null)
             formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, ANEXO_ACADEMICO, uuidAnexoAcademico));
         SolicitudAcademica solicitud = obtenerSolicitud(anexo.getSolicitudAcademica().getUuidSolicitudAcademica());
-        validadorActor.validar(solicitud, actor);
+        validadorActor.validarLectura(solicitud, actor);
 
         byte[] contenido = almacenamiento.leer(anexo.getUrlArchivo());
         if (contenido == null)

@@ -473,63 +473,120 @@ class TramiteCancelacionAsignaturaCUImplAdaptadorTest {
         verificarQueNoSeEscribioNada();
     }
 
-    private final ArchivoAdjunto proyectada = ArchivoAdjunto.builder().nombreOriginal("resolucion.pdf").tipoContenido("application/pdf")
-            .contenido(new byte[]{1, 2, 3}).build();
+    @Test
+    void elEncargadoRemiteALaSecretariaConLosDocumentosFirmadosYLasSituacionesDeLasAprobadas() {
+        decididas(true, false, true);
+        enEtapa(APROBADA_POR_CONSEJO);
+        conEscaneo();
 
-    private void conTipoResolucionProyectada() {
-        when(tipoAnexoGateway.getPorTipo(TIPO_CA)).thenReturn(List.of(
-                TipoAnexoAcademico.builder().uuidTipoAnexoAcademico("tipo-formato").nombre("Formato firmado por el Decano").build(),
-                TipoAnexoAcademico.builder().uuidTipoAnexoAcademico("tipo-rp").nombre("Resolución proyectada").build()));
-    }
+        SolicitudCancelacionAsignatura resultado = casoDeUso.remitirASecretaria(SOLICITUD, "Revisar el considerando",
+                List.of(ajusteCompleto("as-1", "sit-b", "sit-d", "sit-a"), ajusteCompleto("as-3", "sit-e", "sit-c", "sit-b")), TOKEN_FUNCIONARIO);
 
-    @ParameterizedTest
-    @ValueSource(strings = {APROBADA_POR_CONSEJO, NO_APROBADA_POR_CONSEJO})
-    void elEncargadoRemiteALaSecretariaConLaResolucionProyectada(String etapa) {
-        enEtapa(etapa);
-        conTipoResolucionProyectada();
-
-        SolicitudCancelacionAsignatura resultado = casoDeUso.remitirASecretaria(SOLICITUD, proyectada, "Revisar el considerando", TOKEN_FUNCIONARIO);
-
-        String esperada = APROBADA_POR_CONSEJO.equals(etapa) ? RESOLUCION_PROYECTADA_APROBADA : RESOLUCION_PROYECTADA_NO_APROBADA;
-        assertEquals(esperada, etapaGuardada());
-        assertEquals(esperada, resultado.getSolicitudAcademica().getEtapa().getCodigo());
+        assertEquals(RESOLUCION_PROYECTADA_APROBADA, etapaGuardada());
+        assertEquals(RESOLUCION_PROYECTADA_APROBADA, resultado.getSolicitudAcademica().getEtapa().getCodigo());
         assertEquals("REMITIR_SECRETARIA", historialGuardado().getAccion());
         assertEquals("Revisar el considerando", historialGuardado().getObservaciones());
-        verify(anexoCU).adjuntarAnexo(eq(SOLICITUD), eq("tipo-rp"), same(proyectada), argThat(actor -> FUNCIONARIO.equals(actor.getUuidUsuario())),
-                eq(TOKEN_FUNCIONARIO));
+        List<AsignaturaSolicitudAcademica> guardadas = asignaturasGuardadas();
+        assertEquals("sit-d", guardadas.get(0).getSituacionCancelar().getUuidSituacionAcademica());
+        assertEquals("sit-a", guardadas.get(0).getSituacionNuevaMatricula().getUuidSituacionAcademica());
+        assertEquals("sit-e", guardadas.get(2).getSituacionMatricula().getUuidSituacionAcademica());
+        verifyNoInteractions(anexoCU);
+    }
+
+    @Test
+    void sinElConsejoAprobandoNoSePidenSituacionesYNoSeAdmiten() {
+        decididas(false, false, false);
+        enEtapa(NO_APROBADA_POR_CONSEJO);
+        conEscaneo();
+
+        assertEquals(String.format(MensajesError.AJUSTES_SOLICITUD_NO_APROBADA_CONSEJO, "2026-CA-0001"), falla(() -> casoDeUso.remitirASecretaria(
+                SOLICITUD, null, List.of(ajusteCompleto("as-1", "sit-b", "sit-d", "sit-a")), TOKEN_FUNCIONARIO)).getMessage());
+        verificarQueNoSeEscribioNada();
+
+        casoDeUso.remitirASecretaria(SOLICITUD, null, null, TOKEN_FUNCIONARIO);
+
+        assertEquals(RESOLUCION_PROYECTADA_NO_APROBADA, etapaGuardada());
         verify(asignaturaSolicitudGateway, never()).actualizarAsignaturas(any());
     }
 
     @Test
-    void sinLaResolucionProyectadaNoSeRemiteALaSecretaria() {
-        enEtapa(APROBADA_POR_CONSEJO);
+    void sinLaResolucionFirmadaPorElDecanoNoSeRemiteALaSecretaria() {
+        decididas(false, false, false);
+        enEtapa(NO_APROBADA_POR_CONSEJO);
 
-        assertEquals(MensajesError.RESOLUCION_PROYECTADA_REQUERIDA,
-                falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, null, null, TOKEN_FUNCIONARIO)).getMessage());
-        assertEquals(MensajesError.RESOLUCION_PROYECTADA_REQUERIDA, falla(() -> casoDeUso.remitirASecretaria(SOLICITUD,
-                ArchivoAdjunto.builder().nombreOriginal("vacia.pdf").contenido(new byte[0]).build(), null, TOKEN_FUNCIONARIO)).getMessage());
-        verifyNoInteractions(anexoCU);
+        assertTrue(falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, null, null, TOKEN_FUNCIONARIO)).getMessage().contains("REMITIR_SECRETARIA"));
+        verificarQueNoSeEscribioNada();
+    }
+
+    @Test
+    void sinElFormatoFirmadoPorElDecanoNoSeRemiteALaSecretaria() {
+        decididas(false, false, false);
+        enEtapa(NO_APROBADA_POR_CONSEJO);
+        conEscaneo();
+        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of());
+
+        assertEquals(MensajesError.FORMATO_DECANO_FALTANTE, falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, null, null, TOKEN_FUNCIONARIO)).getMessage());
+        verificarQueNoSeEscribioNada();
+    }
+
+    @Test
+    void unaAprobadaSinLasTresSituacionesNoSeRemiteALaSecretaria() {
+        decididas(true, false, false);
+        enEtapa(APROBADA_POR_CONSEJO);
+        conEscaneo();
+
+        assertTrue(falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, null, List.of(ajusteNueva("as-1", "sit-a")), TOKEN_FUNCIONARIO))
+                .getMessage().contains("Cálculo I"));
         verificarQueNoSeEscribioNada();
     }
 
     @Test
     void soloSeRemiteALaSecretariaConLaDecisionDelConsejoYPorElResponsable() {
-        falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, proyectada, null, TOKEN_DECANO));
+        conEscaneo();
+        falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, null, null, TOKEN_DECANO));
         enEtapa(EN_REVISION_CONSEJO);
-        assertTrue(falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, proyectada, null, TOKEN_FUNCIONARIO)).getMessage().contains("REMITIR_SECRETARIA"));
+        assertTrue(falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, null, null, TOKEN_FUNCIONARIO)).getMessage().contains("REMITIR_SECRETARIA"));
         enEtapa(APROBADA_POR_DECANO);
-        falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, proyectada, null, TOKEN_FUNCIONARIO));
-        verifyNoInteractions(anexoCU);
+        falla(() -> casoDeUso.remitirASecretaria(SOLICITUD, null, null, TOKEN_FUNCIONARIO));
         verificarQueNoSeEscribioNada();
     }
 
     @Test
-    void sinElTipoDeAnexoSembradoNoSeRemite() {
-        enEtapa(APROBADA_POR_CONSEJO);
-        when(tipoAnexoGateway.getPorTipo(TIPO_CA)).thenReturn(List.of());
+    void laSecretariaSoloNotificaYNoCambiaLasSituaciones() {
+        decididas(true, false, false);
+        conSituacionesDeRespuesta();
+        enEtapa(RESOLUCION_PROYECTADA_APROBADA);
+        conEscaneo();
 
-        assertThrows(ErrorEntidadNoExisteExcepcion.class, () -> casoDeUso.remitirASecretaria(SOLICITUD, proyectada, null, TOKEN_FUNCIONARIO));
-        verifyNoInteractions(anexoCU);
+        assertEquals(String.format(MensajesError.AJUSTES_SECRETARIA, "2026-CA-0001"), falla(() -> casoDeUso.enviarRespuesta(SOLICITUD, "Respuesta",
+                List.of(ajusteCompleto("as-1", "sit-b", "sit-d", "sit-a")), COMUNICACION, TOKEN_FUNCIONARIO)).getMessage());
+        verificarQueNoSeEscribioNada();
+    }
+
+    @Test
+    void elConsejoPuedeDejarLasSituacionesAlCancelarYAlMatricularDeNuevoDeLasAprobadas() {
+        enEtapa(EN_REVISION_CONSEJO);
+        List<DecisionAsignatura> decisiones = List.of(
+                DecisionAsignatura.builder().uuidAsignaturaSolicitud("as-1").aprobada(true).uuidSituacionCancelar("sit-d").uuidSituacionNuevaMatricula("sit-b").build(),
+                DecisionAsignatura.builder().uuidAsignaturaSolicitud("as-2").aprobada(false).uuidSituacionCancelar("sit-c").build(),
+                decision("as-3", true));
+
+        casoDeUso.decidirPorConsejo(SOLICITUD, decisiones, TOKEN_DECANO);
+
+        List<AsignaturaSolicitudAcademica> guardadas = asignaturasGuardadas();
+        assertEquals("sit-d", guardadas.get(0).getSituacionCancelar().getUuidSituacionAcademica());
+        assertEquals("sit-b", guardadas.get(0).getSituacionNuevaMatricula().getUuidSituacionAcademica());
+        assertNull(guardadas.get(1).getSituacionCancelar());
+        assertNull(guardadas.get(2).getSituacionNuevaMatricula());
+    }
+
+    @Test
+    void unaSituacionDelAmbitoEquivocadoEnLaDecisionDelConsejoNoGuardaNada() {
+        List<DecisionAsignatura> decisiones = List.of(
+                DecisionAsignatura.builder().uuidAsignaturaSolicitud("as-1").aprobada(true).uuidSituacionCancelar("sit-a").build(),
+                decision("as-2", false), decision("as-3", false));
+
+        assertThrows(RuntimeException.class, () -> casoDeUso.decidirPorConsejo(SOLICITUD, decisiones, TOKEN_DECANO));
         verificarQueNoSeEscribioNada();
     }
 

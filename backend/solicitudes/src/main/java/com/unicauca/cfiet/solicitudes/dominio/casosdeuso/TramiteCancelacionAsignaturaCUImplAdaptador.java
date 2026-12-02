@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EtapaSolicitudAcademicaConstantes.APROBADA;
+import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EtapaSolicitudAcademicaConstantes.ETAPAS_RESOLUCION_PROYECTADA;
 import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EtapaSolicitudAcademicaConstantes.NO_APROBADAS_CON_DECISION;
 
 public class TramiteCancelacionAsignaturaCUImplAdaptador implements TramiteCancelacionAsignaturaCUIntPuerto {
@@ -187,15 +188,24 @@ public class TramiteCancelacionAsignaturaCUImplAdaptador implements TramiteCance
         SolicitudAcademica solicitud = cancelacion.getSolicitudAcademica();
         Map<String, DecisionAsignatura> porAsignatura = tramite.cobertura(cancelacion.getAsignaturas(),
                 solicitud == null ? uuidSolicitudAcademica : solicitud.getRadicado(), decisiones, DecisionAsignatura::getUuidAsignaturaSolicitud);
+        boolean conSituaciones = decisiones.stream().anyMatch(decision -> decision != null
+                && (tramite.tieneTexto(decision.getUuidSituacionCancelar()) || tramite.tieneTexto(decision.getUuidSituacionNuevaMatricula())));
+        Map<String, SituacionAcademicaAsignatura> catalogo = conSituaciones ? tramite.catalogoSituaciones() : Map.of();
         int aprobadas = 0;
         for (AsignaturaSolicitudAcademica asignatura : cancelacion.getAsignaturas()) {
-            Boolean aprobada = porAsignatura.get(asignatura.getUuidAsignaturaSolicitud()).getAprobada();
+            DecisionAsignatura decision = porAsignatura.get(asignatura.getUuidAsignaturaSolicitud());
+            Boolean aprobada = decision.getAprobada();
             if (aprobada == null)
                 formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.DATO_ASIGNATURA_FALTANTE, DECISION_CONSEJO,
                         tramite.nombreDe(asignatura)));
-            if (aprobada)
+            if (aprobada) {
                 aprobadas++;
-            else {
+                if (tramite.tieneTexto(decision.getUuidSituacionCancelar()))
+                    asignatura.setSituacionCancelar(tramite.situacionDe(catalogo, decision.getUuidSituacionCancelar(), AmbitoSituacionAcademica.CANCELACION));
+                if (tramite.tieneTexto(decision.getUuidSituacionNuevaMatricula()))
+                    asignatura.setSituacionNuevaMatricula(tramite.situacionDe(catalogo, decision.getUuidSituacionNuevaMatricula(),
+                            AmbitoSituacionAcademica.MATRICULA));
+            } else {
                 asignatura.setSituacionCancelar(null);
                 asignatura.setSituacionNuevaMatricula(null);
             }
@@ -226,24 +236,25 @@ public class TramiteCancelacionAsignaturaCUImplAdaptador implements TramiteCance
     }
 
     @Override
-    public SolicitudCancelacionAsignatura remitirASecretaria(String uuidSolicitudAcademica, ArchivoAdjunto resolucionProyectada, String observacion,
+    public SolicitudCancelacionAsignatura remitirASecretaria(String uuidSolicitudAcademica, String observacion, List<AjusteAsignatura> ajustes,
                                                              String token) {
         ActorSolicitud actor = tramite.actorDe(token, RolEtiquetaEtapa.FUNCIONARIO);
         SolicitudCancelacionAsignatura cancelacion = cancelacionDe(uuidSolicitudAcademica);
         SolicitudAcademica solicitud = tramite.solicitudValidada(TipoProcesoAcademico.CANCELACION_ASIGNATURA, uuidSolicitudAcademica,
                 AccionEtapa.REMITIR_SECRETARIA, actor);
-        if (resolucionProyectada == null || resolucionProyectada.getContenido() == null || resolucionProyectada.getContenido().length == 0)
-            formateadorExcepciones.lanzarReglaNegocioViolada(MensajesError.RESOLUCION_PROYECTADA_REQUERIDA);
-        String uuidTipo = tipoAnexoGateway.getPorTipo(solicitud.getTipoSolicitudAcademica().getUuidTipoSolicitudAcademica()).stream()
-                .filter(tipo -> AnexoAcademicoConstantes.RESOLUCION_PROYECTADA.equals(tipo.getNombre()))
-                .map(TipoAnexoAcademico::getUuidTipoAnexoAcademico)
-                .findFirst()
-                .orElse(null);
-        if (uuidTipo == null)
-            formateadorExcepciones.lanzarEntidadNoExiste(String.format(MensajesError.ENTIDAD_NO_ENCONTRADA, TIPO_ANEXO,
-                    AnexoAcademicoConstantes.RESOLUCION_PROYECTADA));
-        anexoCU.adjuntarAnexo(uuidSolicitudAcademica, uuidTipo, resolucionProyectada, actor, token);
+        List<AjusteAsignatura> recibidos = ajustes == null ? List.of() : ajustes;
+        boolean noAprobada = NO_APROBADAS_CON_DECISION.contains(solicitud.getEtapa().getCodigo());
+        if (noAprobada && !recibidos.isEmpty())
+            formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.AJUSTES_SOLICITUD_NO_APROBADA_CONSEJO, solicitud.getRadicado()));
+        if (!noAprobada)
+            aplicarAjustes(cancelacion.getAsignaturas(), solicitud.getRadicado(), recibidos);
         SolicitudAcademica actualizada = solicitudCU.cambiarEtapa(uuidSolicitudAcademica, AccionEtapa.REMITIR_SECRETARIA, actor, observacion, token);
+        if (!recibidos.isEmpty())
+            cancelacion.setAsignaturas(tramite.guardarAsignaturas(cancelacion.getAsignaturas()));
+        log.crearLog("Remitir a la Secretaria del Decano",
+                String.format("Solicitud académica %s remitida con la Resolución y el formato firmados por el Decano; %d asignaturas ajustadas",
+                        actualizada.getRadicado(), recibidos.size()),
+                token);
         return conSolicitud(cancelacion, actualizada);
     }
 
@@ -266,6 +277,8 @@ public class TramiteCancelacionAsignaturaCUImplAdaptador implements TramiteCance
                 AccionEtapa.ENVIAR_RESPUESTA, actor);
 
         List<AjusteAsignatura> recibidos = ajustes == null ? List.of() : ajustes;
+        if (ETAPAS_RESOLUCION_PROYECTADA.contains(solicitud.getEtapa().getCodigo()) && !recibidos.isEmpty())
+            formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.AJUSTES_SECRETARIA, solicitud.getRadicado()));
         boolean rechazadaPorDecano = NO_APROBADAS_CON_DECISION.contains(solicitud.getEtapa().getCodigo());
         if (rechazadaPorDecano && !recibidos.isEmpty())
             formateadorExcepciones.lanzarReglaNegocioViolada(String.format(MensajesError.AJUSTES_SOLICITUD_RECHAZADA, solicitud.getRadicado()));

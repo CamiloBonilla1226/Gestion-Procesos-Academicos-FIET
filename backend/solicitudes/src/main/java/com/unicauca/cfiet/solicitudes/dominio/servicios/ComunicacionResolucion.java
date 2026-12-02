@@ -38,6 +38,20 @@ public class ComunicacionResolucion {
             Atentamente,
 
             [FIRMA]""";
+    private static final String MENSAJE_INICIAL_CONSEJO = """
+            Respetado(a) estudiante:
+
+            Reciba un cordial saludo.
+
+            En atención a la solicitud de cancelación de asignatura radicada por usted, me permito informarle que el Consejo de la Facultad de Ingeniería Electrónica y Telecomunicaciones ya emitió respuesta mediante Resolución. Por tal motivo, le solicito comedidamente acercarse a la Decanatura de la Facultad para notificarse personalmente de la Resolución y adelantar el trámite correspondiente.
+
+            Si no se acerca a la Decanatura, la Resolución le será notificada por aviso mediante este correo electrónico.
+
+            Quedo atento a cualquier inquietud.
+
+            Atentamente,
+
+            [FIRMA]""";
     private static final String COMUNICACION_ESTUDIANTE = """
             Estimado (a) estudiante reciba un cordial saludo, de conformidad con la solicitud, me permito adjuntar la Resolución correspondiente.
 
@@ -65,22 +79,40 @@ public class ComunicacionResolucion {
 
     private final FirmaCorreo firma;
     private final String prefijo;
+    private final String prefijoConsejo;
 
     public ComunicacionResolucion(FirmaCorreo firma, String prefijo) {
+        this(firma, prefijo, prefijo);
+    }
+
+    public ComunicacionResolucion(FirmaCorreo firma, String prefijo, String prefijoConsejo) {
         this.firma = firma;
         this.prefijo = prefijo == null ? "" : prefijo;
+        this.prefijoConsejo = prefijoConsejo == null || prefijoConsejo.isBlank() ? this.prefijo : prefijoConsejo;
     }
 
     public String getPrefijo() {
         return prefijo;
     }
 
+    public String getPrefijo(boolean consejo) {
+        return consejo ? prefijoConsejo : prefijo;
+    }
+
     public String plantillaMensajeInicial() {
-        return MENSAJE_INICIAL.replace(FIRMA, firma());
+        return plantillaMensajeInicial(false);
+    }
+
+    public String plantillaMensajeInicial(boolean consejo) {
+        return (consejo ? MENSAJE_INICIAL_CONSEJO : MENSAJE_INICIAL).replace(FIRMA, firma());
     }
 
     public String plantillaComunicacion() {
-        return COMUNICACION_ESTUDIANTE.replace("{prefijo}", prefijo).replace("{firma}", firma());
+        return plantillaComunicacion(false);
+    }
+
+    public String plantillaComunicacion(boolean consejo) {
+        return COMUNICACION_ESTUDIANTE.replace("{prefijo}", getPrefijo(consejo)).replace("{firma}", firma());
     }
 
     public String asuntoMensajeInicial(String radicado) {

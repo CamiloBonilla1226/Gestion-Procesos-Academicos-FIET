@@ -16,6 +16,7 @@ import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelaci
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTOPeticion.BorradoresResolucionDTOPeticion;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTOPeticion.ProgramacionResolucionDTOPeticion;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTOPeticion.RemisionCancelacionAsignaturaDTOPeticion;
+import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTOPeticion.RemisionSecretariaDTOPeticion;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTOPeticion.RespuestaCancelacionAsignaturaDTOPeticion;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTORespuesta.BorradorResolucionDTORespuesta;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorCancelacionesAsignatura.DTORespuesta.CancelacionAsignaturaDetalleDTORespuesta;
@@ -152,15 +153,14 @@ public class CancelacionAsignaturaRestController {
 
     @PreAuthorize(ApplicationConstantes.FUNCIONARIO_ACADEMICO_O_ENCARGADO_ACCESO)
     @Transactional
-    @PostMapping(value = UUID_SOLICITUD + "/funcionario/remitir-secretaria", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(UUID_SOLICITUD + "/funcionario/remitir-secretaria")
     public ResponseEntity<?> remitirASecretaria(@PathVariable String uuidSolicitud,
-                                                @RequestParam(value = "archivo", required = false) MultipartFile archivo,
-                                                @RequestParam(value = "observacion", required = false) String observacion,
+                                                @RequestBody(required = false) RemisionSecretariaDTOPeticion peticion,
                                                 @RequestHeader("Authorization") String token) {
         SolicitudCancelacionAsignatura cancelacion;
         try {
-            cancelacion = tramiteCU.remitirASecretaria(uuidSolicitud,
-                    archivo == null || archivo.isEmpty() ? null : mapper.mapearArchivo(archivo), observacion, token.substring(7));
+            cancelacion = tramiteCU.remitirASecretaria(uuidSolicitud, peticion == null ? null : peticion.getObservacion(),
+                    peticion == null ? null : mapper.mapearAjustes(peticion.getAjustes()), token.substring(7));
         } catch (DataAccessException ex) {
             return errorBaseDeDatos(ex);
         }

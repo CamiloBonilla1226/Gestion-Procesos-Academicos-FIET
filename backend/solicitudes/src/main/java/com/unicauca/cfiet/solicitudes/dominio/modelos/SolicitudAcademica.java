@@ -39,6 +39,15 @@ public class SolicitudAcademica {
         return usuario == null ? null : usuario.getUuidUsuario();
     }
 
+    public boolean pasoPorConsejo() {
+        return encargadoConsejo != null;
+    }
+
+    public boolean consultadaPor(String uuidUsuario) {
+        FuncionarioAcademico delProceso = funcionarioDelProceso();
+        return pasoPorConsejo() && uuidUsuario != null && delProceso != null && uuidUsuario.equals(delProceso.getUuidUsuario());
+    }
+
     public boolean atendidaPorSecretaria() {
         return encargadoConsejo != null && etapa != null
                 && EtapaSolicitudAcademicaConstantes.ETAPAS_SECRETARIA.contains(etapa.getCodigo());
