@@ -194,7 +194,7 @@ $tipoCm = Ejecutar-Sql "select uuidTipoSolicitudAcademica from TIPO_SOLICITUD_AC
 $situaciones = @(Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where ambito = 'MATRICULA' order by codigo")
 $sitPrimera = Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where codigo = 'R1' and ambito = 'MATRICULA'"
 $sitConsejo = Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where codigo = 'R2' and ambito = 'MATRICULA'"
-$sitCuarta = Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where codigo = 'R4' and ambito = 'MATRICULA'"
+$sitCuarta = Ejecutar-Sql "select uuidSituacionAcademica from SITUACION_ACADEMICA_ASIGNATURA where codigo = 'R4'"
 $responsableCa = Ejecutar-Sql "select coalesce(FuncionarioAcademico_uuid, '') from TIPO_SOLICITUD_ACADEMICA where uuidTipoSolicitudAcademica = '$tipoCa'"
 $enlacesPrevios = [int](Ejecutar-Sql "select count(*) from TIPO_SOLICITUD_CONSEJO")
 $etapaConsejo = Ejecutar-Sql "select count(*) from ETAPA_SOLICITUD_ACADEMICA where codigo = 'EN_REVISION_CONSEJO'"
@@ -268,11 +268,11 @@ try {
 
     $r = Invoke-Api -Metodo GET -Ruta "catalogos-academicos/situaciones" -Token $tokenAcademico
     $cuarta = @((Leer-Json $r) | Where-Object { $_.codigo -eq "R4" })
-    Escribir-Resultado "P91: el catalogo trae R4 (R4) Cursada por cuarta vez en la lista de la matricula (obtuvo $($r.Status), $($cuarta.Count) fila, ambito $($cuarta.ambito))" (($r.Status -eq 200) -and ($cuarta.Count -eq 1) -and ($cuarta[0].nombre -eq "(R4) Cursada por cuarta vez") -and ($cuarta[0].ambito -eq "MATRICULA") -and $sitCuarta)
+    Escribir-Resultado "P94: R4 queda retirada, sin lista (obtuvo $($r.Status), $($cuarta.Count) fila, ambito $($cuarta.ambito))" (($r.Status -eq 200) -and (@($cuarta | Where-Object { $_.ambito }).Count -eq 0) -and $sitCuarta)
     $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$sol/funcionario/remitir" -Token $tokenAcademico -Cuerpo (Remision-De $fila $sitConsejo)
     Escribir-Resultado "P91: con una en segunda vez no se remite al Decano: codigo 4 y sigue RADICADA (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $sol))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Leer-Json $r).mensaje -like "*solo se puede remitir al Consejo*") -and ((Etapa-De $sol) -eq "RADICADA"))
     $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$sol/funcionario/remitir" -Token $tokenAcademico -Cuerpo (Remision-De $fila $sitCuarta)
-    Escribir-Resultado "P91: con una en cuarta vez tampoco se remite al Decano (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $sol))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Leer-Json $r).mensaje -like "*Cursada por cuarta vez*") -and ((Etapa-De $sol) -eq "RADICADA"))
+    Escribir-Resultado "P94: con R4 retirada no se remite: codigo 6 y sigue RADICADA (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $sol))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "6") -and ((Etapa-De $sol) -eq "RADICADA"))
     $r = Invoke-Api -Metodo POST -Ruta "cancelaciones-asignatura/$sol/funcionario/remitir" -Token $tokenAcademico -Cuerpo (Remision-De $fila "")
     Escribir-Resultado "P91: sin situacion en la matricula no se remite al Decano: codigo 4 y sigue RADICADA (obtuvo $($r.Status) codigo $(Codigo-Error $r), etapa $(Etapa-De $sol))" (($r.Status -ne 200) -and ((Codigo-Error $r) -eq "4") -and ((Leer-Json $r).mensaje -like "*situaci*n en la matr*cula*") -and ((Etapa-De $sol) -eq "RADICADA"))
     if ($enlacesPrevios -gt 0) { Probar-RutaConsejo $sol $fila }
@@ -353,8 +353,11 @@ try {
         $carpetaEspejo = Join-Path $Global:CarpetaAnexos $espejo
         $enDisco = @($anexos | Where-Object { Test-Path (Join-Path $carpetaEspejo ($_.Substring($_.LastIndexOf("/") + 1))) }).Count
         Escribir-Resultado "la espejo tiene el formato firmado y el soporte copiados en su carpeta (obtuvo $($anexos.Count) anexos, $enDisco en disco)" (($anexos.Count -eq 2) -and ($enDisco -eq 2))
-        $copiaFormato = @(Get-ChildItem $carpetaEspejo -File | Where-Object { $_.Length -eq (Get-Item $formato).Length }).Count
-        Escribir-Resultado "el formato copiado es el que subio el estudiante (obtuvo $copiaFormato)" ($copiaFormato -eq 1)
+        $urlFormato = Ejecutar-Sql "select urlAnexo from anexos where uuidSolicitud = '$espejo' and nombre like 'Formato de la solicitud%'"
+        $rutaFormato = if ($urlFormato) { Join-Path $carpetaEspejo ($urlFormato.Substring($urlFormato.LastIndexOf("/") + 1)) } else { $null }
+        $cabecera = if ($rutaFormato -and (Test-Path $rutaFormato)) { [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($rutaFormato), 0, 4) } else { "" }
+        $distinto = $rutaFormato -and (Test-Path $rutaFormato) -and ((Get-Item $rutaFormato).Length -ne (Get-Item $formato).Length)
+        Escribir-Resultado "el formato de la espejo es el actualizado por el funcionario, en PDF y distinto del que subio el estudiante (obtuvo $cabecera, $distinto)" (($cabecera -eq "%PDF") -and $distinto)
 
         $r = Invoke-Api -Metodo GET -Ruta "solicitudes/estado?estado=$([uri]::EscapeDataString($Global:PendienteOrden))" -Token $tokenRoot
         $pendientes = if ($r.Status -eq 200) { @((Leer-Json $r) | ForEach-Object { $_.uuidSolicitud }) } else { @() }

@@ -5,6 +5,7 @@ import com.unicauca.cfiet.solicitudes.aplicacion.input.ConsultaCancelacionAsigna
 import com.unicauca.cfiet.solicitudes.aplicacion.input.ConsultaCancelacionMatriculaCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.ConsultaExamenSupletorioCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.ConsultaSolicitudAcademicaCUIntPuerto;
+import com.unicauca.cfiet.solicitudes.aplicacion.input.FormatoOficialCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.LogCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.NotificacionResolucionCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.RemisionConsejoCUIntPuerto;
@@ -23,6 +24,7 @@ import com.unicauca.cfiet.solicitudes.infraestructura.configuracion.lectorArchiv
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 
 import java.time.Clock;
 import java.time.ZoneId;
@@ -249,11 +251,17 @@ public class BeanConfiguracion {
                                                                              @Value("${correo.firma.cargo:}") String firmaCargo,
                                                                              @Value("${correo.firma.dependencia:}") String firmaDependencia,
                                                                              @Value("${correo.firma.facultad:}") String firmaFacultad,
+                                                                             @Value("${correo.firma.consejo.nombre:}") String firmaConsejoNombre,
+                                                                             @Value("${correo.firma.consejo.cargo:}") String firmaConsejoCargo,
+                                                                             @Value("${correo.firma.consejo.dependencia:}") String firmaConsejoDependencia,
+                                                                             @Value("${correo.firma.consejo.facultad:}") String firmaConsejoFacultad,
                                                                              @Value("${correo.resolucion.prefijo:}") String prefijo,
                                                                              @Value("${resolucion.consejo.prefijo:}") String prefijoConsejo){
         FirmaCorreo firma = FirmaCorreo.builder().nombre(firmaNombre).cargo(firmaCargo).dependencia(firmaDependencia).facultad(firmaFacultad).build();
+        FirmaCorreo firmaConsejo = FirmaCorreo.builder().nombre(firmaConsejoNombre).cargo(firmaConsejoCargo).dependencia(firmaConsejoDependencia)
+                .facultad(firmaConsejoFacultad).build();
         return new NotificacionResolucionCUImplAdaptador(gateway, solicitudGateway, cancelacionGateway, sesionGateway, jwtServicio, resolucionCU,
-                notificador, generadorPdf, correo, new ComunicacionResolucion(firma, prefijo, prefijoConsejo), formateadorExcepciones, log,
+                notificador, generadorPdf, correo, new ComunicacionResolucion(firma, firmaConsejo, prefijo, prefijoConsejo), formateadorExcepciones, log,
                 Clock.system(ZoneId.of("America/Bogota")), ejecucionDiferida);
     }
 
@@ -372,12 +380,13 @@ public class BeanConfiguracion {
                                                                ResolucionAcademicaGatewayIntPuerto resolucionGateway,
                                                                UsuarioGatewayIntPuerto usuarioGateway,
                                                                FuncionarioAcademicoGatewayIntPuerto funcionarioAcademicoGateway,
+                                                               @Lazy FormatoOficialCUIntPuerto formatoCU,
                                                                ExcepcionesFormateadorIntPuerto formateadorExcepciones,
                                                                LogCUIntPuerto log,
                                                                @Value("${url.application}") String urlAplicacion){
         return new RemisionConsejoCUImplAdaptador(tramiteCU, tipoConsejoGateway, tipoAcademicoGateway, tipoSolicitudGateway, solicitudGateway,
                 remisionGateway, anexoGateway, almacenamiento, cancelacionGateway, respuestaCU, respuestaGateway, resolucionGateway,
-                usuarioGateway, funcionarioAcademicoGateway, formateadorExcepciones, log, Clock.system(ZoneId.of("America/Bogota")), urlAplicacion);
+                usuarioGateway, funcionarioAcademicoGateway, formatoCU, formateadorExcepciones, log, Clock.system(ZoneId.of("America/Bogota")), urlAplicacion);
     }
 
     @Bean

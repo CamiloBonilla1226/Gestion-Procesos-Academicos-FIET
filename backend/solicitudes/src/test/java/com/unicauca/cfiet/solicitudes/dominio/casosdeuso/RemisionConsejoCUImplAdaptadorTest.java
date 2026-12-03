@@ -1,5 +1,6 @@
 package com.unicauca.cfiet.solicitudes.dominio.casosdeuso;
 
+import com.unicauca.cfiet.solicitudes.aplicacion.input.FormatoOficialCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.LogCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.RespuestaCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.TramiteCancelacionAsignaturaCUIntPuerto;
@@ -19,6 +20,7 @@ import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.AnexoAcademicoCo
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.RemisionConsejoConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Anexo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AnexoAcademico;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.ArchivoAdjunto;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Asignatura;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaMatriculada;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaSolicitudAcademica;
@@ -55,6 +57,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -124,6 +127,9 @@ class RemisionConsejoCUImplAdaptadorTest {
     @Mock
     private FuncionarioAcademicoGatewayIntPuerto funcionarioAcademicoGateway;
 
+    @Mock
+    private FormatoOficialCUIntPuerto formatoCU;
+
     private RemisionConsejoCUImplAdaptador casoDeUso;
     private final List<EvaluacionAsignatura> evaluaciones = List.of(EvaluacionAsignatura.builder().uuidAsignaturaSolicitud("fila").build());
 
@@ -131,7 +137,7 @@ class RemisionConsejoCUImplAdaptadorTest {
     void setUp() {
         casoDeUso = new RemisionConsejoCUImplAdaptador(tramiteCU, tipoConsejoGateway, tipoAcademicoGateway, tipoSolicitudGateway,
                 solicitudGateway, remisionGateway, anexoGateway, almacenamiento, cancelacionGateway, respuestaCU, respuestaGateway,
-                resolucionGateway, usuarioGateway, funcionarioAcademicoGateway, new ExcepcionesFormateadorImplAdaptador(), log,
+                resolucionGateway, usuarioGateway, funcionarioAcademicoGateway, formatoCU, new ExcepcionesFormateadorImplAdaptador(), log,
                 Clock.fixed(AHORA.toInstant(), BOGOTA), URL_APLICACION);
         lenient().when(tipoAcademicoGateway.getTodos()).thenReturn(List.of(
                 TipoSolicitudAcademica.builder().uuidTipoSolicitudAcademica("otro").nombre("Examen Supletorio").build(),
@@ -200,7 +206,7 @@ class RemisionConsejoCUImplAdaptadorTest {
     }
 
     @Test
-    void remiteYCreaLaEspejoPendienteConElEstudianteElFormatoVigenteYLosSoportes() {
+    void remiteYCreaLaEspejoPendienteConElEstudianteElFormatoActualizadoYLosSoportes() {
         conTipoEnlazado();
         SolicitudCancelacionAsignatura cancelacion = cancelacion();
         when(tramiteCU.remitirAConsejo(SOLICITUD, evaluaciones, "obs", TOKEN)).thenReturn(cancelacion);
@@ -215,6 +221,8 @@ class RemisionConsejoCUImplAdaptadorTest {
         when(almacenamiento.guardar(anyString(), anyString(), any())).thenAnswer(invocacion ->
                 "/api/anexos/" + invocacion.getArgument(0) + "/" + invocacion.getArgument(1));
         when(solicitudGateway.guardarSolicitud(any())).thenAnswer(invocacion -> invocacion.getArgument(0));
+        byte[] compuesto = new byte[]{7, 8, 9};
+        when(formatoCU.componer(SOLICITUD, List.of(), null, TOKEN)).thenReturn(ArchivoAdjunto.builder().contenido(compuesto).build());
 
         SolicitudCancelacionAsignatura resultado = casoDeUso.remitir(SOLICITUD, evaluaciones, "obs", TOKEN);
 
@@ -237,15 +245,20 @@ class RemisionConsejoCUImplAdaptadorTest {
 
         assertEquals(List.of("Formato de la solicitud firmado por el estudiante", "Soporte del motivo 1"),
                 guardada.getAnexos().stream().map(Anexo::getNombre).toList());
-        verify(almacenamiento).leer("/api/anexos/" + SOLICITUD + "/vigente.pdf");
+        verify(almacenamiento, never()).leer("/api/anexos/" + SOLICITUD + "/vigente.pdf");
         verify(almacenamiento).leer("/api/anexos/" + SOLICITUD + "/soporte.jpg");
         verify(almacenamiento, never()).leer("/api/anexos/" + SOLICITUD + "/viejo.pdf");
+        InOrder orden = inOrder(tramiteCU, formatoCU);
+        orden.verify(tramiteCU).remitirAConsejo(SOLICITUD, evaluaciones, "obs", TOKEN);
+        orden.verify(formatoCU).componer(SOLICITUD, List.of(), null, TOKEN);
         verify(almacenamiento, never()).leer("/api/anexos/" + SOLICITUD + "/decano.pdf");
         for (Anexo copia : guardada.getAnexos()) {
             assertTrue(copia.getUrlAnexo().startsWith(URL_APLICACION + "solicitudes/anexos/" + guardada.getUuidSolicitud() + "/"));
             assertSame(guardada, copia.getObjSolicitud());
         }
+        assertTrue(guardada.getAnexos().get(0).getUrlAnexo().endsWith(".pdf"));
         assertTrue(guardada.getAnexos().get(1).getUrlAnexo().endsWith(".jpg"));
+        verify(almacenamiento).guardar(eq(guardada.getUuidSolicitud()), endsWith(".pdf"), same(compuesto));
         verify(almacenamiento, times(2)).guardar(eq(guardada.getUuidSolicitud()), anyString(), any());
 
         ArgumentCaptor<RemisionConsejo> remision = ArgumentCaptor.forClass(RemisionConsejo.class);
@@ -715,6 +728,35 @@ class RemisionConsejoCUImplAdaptadorTest {
         when(tramiteCU.remitirAConsejo(SOLICITUD, evaluaciones, null, TOKEN)).thenReturn(cancelacion());
         when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(anexo(null, "/api/anexos/" + SOLICITUD + "/soporte.pdf", null)));
         when(almacenamiento.leer(anyString())).thenThrow(new IllegalStateException("sin archivo"));
+
+        ErrorGenericoExcepcion error = assertThrows(ErrorGenericoExcepcion.class, () -> casoDeUso.remitir(SOLICITUD, evaluaciones, null, TOKEN));
+
+        assertEquals(MensajesError.ERROR_GUARDANDO_ARCHIVO, error.getMessage());
+        verifyNoInteractions(solicitudGateway, remisionGateway);
+    }
+
+    @Test
+    void sinFormatoDelEstudianteNoSeComponeNada() {
+        conTipoEnlazado();
+        when(tramiteCU.remitirAConsejo(SOLICITUD, evaluaciones, null, TOKEN)).thenReturn(cancelacion());
+        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of());
+        when(solicitudGateway.guardarSolicitud(any())).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        casoDeUso.remitir(SOLICITUD, evaluaciones, null, TOKEN);
+
+        verifyNoInteractions(formatoCU);
+        ArgumentCaptor<Solicitud> espejo = ArgumentCaptor.forClass(Solicitud.class);
+        verify(solicitudGateway).guardarSolicitud(espejo.capture());
+        assertTrue(espejo.getValue().getAnexos().isEmpty());
+    }
+
+    @Test
+    void siNoSeGeneraElFormatoActualizadoNoSeGuardaLaEspejo() {
+        conTipoEnlazado();
+        when(tramiteCU.remitirAConsejo(SOLICITUD, evaluaciones, null, TOKEN)).thenReturn(cancelacion());
+        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(
+                anexo(AnexoAcademicoConstantes.FORMATO_FIRMADO_ESTUDIANTE, "/api/anexos/" + SOLICITUD + "/vigente.pdf", null)));
+        when(formatoCU.componer(SOLICITUD, List.of(), null, TOKEN)).thenReturn(ArchivoAdjunto.builder().contenido(new byte[0]).build());
 
         ErrorGenericoExcepcion error = assertThrows(ErrorGenericoExcepcion.class, () -> casoDeUso.remitir(SOLICITUD, evaluaciones, null, TOKEN));
 

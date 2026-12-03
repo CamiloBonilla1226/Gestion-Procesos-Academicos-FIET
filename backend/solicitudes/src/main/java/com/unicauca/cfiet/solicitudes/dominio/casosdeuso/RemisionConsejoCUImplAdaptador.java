@@ -1,5 +1,6 @@
 package com.unicauca.cfiet.solicitudes.dominio.casosdeuso;
 
+import com.unicauca.cfiet.solicitudes.aplicacion.input.FormatoOficialCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.LogCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.RespuestaCUIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.input.RemisionConsejoCUIntPuerto;
@@ -23,6 +24,7 @@ import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EtapaSolicitudAc
 import com.unicauca.cfiet.solicitudes.dominio.helper.constantes.RemisionConsejoConstantes;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.Anexo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AnexoAcademico;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.ArchivoAdjunto;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaMatriculada;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaSolicitudAcademica;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.DecisionAsignatura;
@@ -82,6 +84,7 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
     private final ResolucionAcademicaGatewayIntPuerto resolucionGateway;
     private final UsuarioGatewayIntPuerto usuarioGateway;
     private final FuncionarioAcademicoGatewayIntPuerto funcionarioAcademicoGateway;
+    private final FormatoOficialCUIntPuerto formatoCU;
     private final ExcepcionesFormateadorIntPuerto formateadorExcepciones;
     private final LogCUIntPuerto log;
     private final Clock reloj;
@@ -101,6 +104,7 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
                                           ResolucionAcademicaGatewayIntPuerto resolucionGateway,
                                           UsuarioGatewayIntPuerto usuarioGateway,
                                           FuncionarioAcademicoGatewayIntPuerto funcionarioAcademicoGateway,
+                                          FormatoOficialCUIntPuerto formatoCU,
                                           ExcepcionesFormateadorIntPuerto formateadorExcepciones,
                                           LogCUIntPuerto log,
                                           Clock reloj,
@@ -119,6 +123,7 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
         this.resolucionGateway = resolucionGateway;
         this.usuarioGateway = usuarioGateway;
         this.funcionarioAcademicoGateway = funcionarioAcademicoGateway;
+        this.formatoCU = formatoCU;
         this.formateadorExcepciones = formateadorExcepciones;
         this.log = log;
         this.reloj = reloj;
@@ -147,7 +152,7 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
                 .objFuncionario(tipo.getObjFuncionarioEncargado())
                 .build();
         espejo.setInformacionSolicitante(solicitante(solicitud, espejo));
-        espejo.setAnexos(copiarAnexos(uuidSolicitudAcademica, espejo));
+        espejo.setAnexos(copiarAnexos(uuidSolicitudAcademica, espejo, token));
         Solicitud guardada = solicitudGateway.guardarSolicitud(espejo);
 
         remisionGateway.guardar(RemisionConsejo.builder()
@@ -452,15 +457,15 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
         return solicitante;
     }
 
-    private List<Anexo> copiarAnexos(String uuidSolicitudAcademica, Solicitud espejo) {
+    private List<Anexo> copiarAnexos(String uuidSolicitudAcademica, Solicitud espejo, String token) {
         List<AnexoAcademico> anexos = anexoGateway.getPorSolicitud(uuidSolicitudAcademica);
         Comparator<AnexoAcademico> porFecha = Comparator.comparing(AnexoAcademico::getFechaSubida, Comparator.nullsFirst(Comparator.naturalOrder()));
         List<Anexo> copias = new ArrayList<>();
-        anexos.stream()
-                .filter(anexo -> anexo.getTipoAnexoAcademico() != null
-                        && AnexoAcademicoConstantes.FORMATO_FIRMADO_ESTUDIANTE.equals(anexo.getTipoAnexoAcademico().getNombre()))
-                .max(porFecha)
-                .ifPresent(formato -> copias.add(copia(formato, RemisionConsejoConstantes.ANEXO_FORMATO, espejo)));
+        boolean conFormato = anexos.stream()
+                .anyMatch(anexo -> anexo.getTipoAnexoAcademico() != null
+                        && AnexoAcademicoConstantes.FORMATO_FIRMADO_ESTUDIANTE.equals(anexo.getTipoAnexoAcademico().getNombre()));
+        if (conFormato)
+            copias.add(copia(formatoActualizado(uuidSolicitudAcademica, token), "pdf", RemisionConsejoConstantes.ANEXO_FORMATO, espejo));
         List<AnexoAcademico> soportes = anexos.stream()
                 .filter(anexo -> anexo.getTipoAnexoAcademico() == null)
                 .sorted(porFecha)
@@ -470,11 +475,27 @@ public class RemisionConsejoCUImplAdaptador implements RemisionConsejoCUIntPuert
         return copias;
     }
 
+    private byte[] formatoActualizado(String uuidSolicitudAcademica, String token) {
+        ArchivoAdjunto formato = formatoCU.componer(uuidSolicitudAcademica, List.of(), null, token);
+        if (formato == null || formato.getContenido() == null || formato.getContenido().length == 0)
+            formateadorExcepciones.lanzarErrorGenerico(MensajesError.ERROR_GUARDANDO_ARCHIVO);
+        return formato.getContenido();
+    }
+
     private Anexo copia(AnexoAcademico anexo, String nombre, Solicitud espejo) {
+        byte[] contenido = null;
+        try {
+            contenido = almacenamiento.leer(anexo.getUrlArchivo());
+        } catch (RuntimeException error) {
+            formateadorExcepciones.lanzarErrorGenerico(MensajesError.ERROR_GUARDANDO_ARCHIVO);
+        }
+        return copia(contenido, extensionDe(anexo), nombre, espejo);
+    }
+
+    private Anexo copia(byte[] contenido, String extension, String nombre, Solicitud espejo) {
         String url = null;
         try {
-            url = almacenamiento.guardar(espejo.getUuidSolicitud(), UUID.randomUUID() + "." + extensionDe(anexo),
-                    almacenamiento.leer(anexo.getUrlArchivo()));
+            url = almacenamiento.guardar(espejo.getUuidSolicitud(), UUID.randomUUID() + "." + extension, contenido);
         } catch (RuntimeException error) {
             formateadorExcepciones.lanzarErrorGenerico(MensajesError.ERROR_GUARDANDO_ARCHIVO);
         }
