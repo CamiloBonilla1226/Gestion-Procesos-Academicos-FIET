@@ -17,7 +17,7 @@ public enum TipoProcesoAcademico {
     }
 
     public boolean admiteDocumentoAdicional() {
-        return this != CANCELACION_ASIGNATURA;
+        return this == EXAMEN_SUPLETORIO;
     }
 
     public static TipoProcesoAcademico porNombre(String nombre) {

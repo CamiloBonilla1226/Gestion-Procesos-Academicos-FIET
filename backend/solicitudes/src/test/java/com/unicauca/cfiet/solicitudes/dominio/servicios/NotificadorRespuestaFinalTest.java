@@ -101,6 +101,7 @@ class NotificadorRespuestaFinalTest {
         when(supletorioGateway.getPorSolicitud(SOLICITUD)).thenReturn(SolicitudExamenSupletorio.builder()
                 .asignaturaMatriculada(AsignaturaMatriculada.builder()
                         .asignatura(Asignatura.builder().codigoAsignatura("ISI-004").nombreAsignatura("Señales y Sistemas").build()).build())
+                .tipoCausa(CausaSupletorio.OTRA)
                 .docente(docente)
                 .build());
     }
@@ -116,6 +117,22 @@ class NotificadorRespuestaFinalTest {
                         .tipoAnexoAcademico(TipoAnexoAcademico.builder().nombre("Documento adicional de la respuesta").build()).build(),
                 AnexoAcademico.builder().nombreArchivo("carta.pdf").urlArchivo("/api/anexos/sol-1/carta.pdf")
                         .tipoAnexoAcademico(TipoAnexoAcademico.builder().nombre("Carta de solicitud").build()).build()));
+    }
+
+    private AnexoAcademico anexoDe(String tipo, String nombreArchivo) {
+        return AnexoAcademico.builder().nombreArchivo(nombreArchivo).tipoArchivo("application/pdf").urlArchivo("/api/anexos/sol-1/" + nombreArchivo)
+                .tipoAnexoAcademico(TipoAnexoAcademico.builder().nombre(tipo).build()).build();
+    }
+
+    private void supletorioPagadoConTodo() {
+        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(
+                anexoDe("Formato firmado", "for23.pdf"),
+                anexoDe("Soporte de la justificación de la no presentación", "incapacidad.pdf"),
+                anexoDe("Recibo de pago", "recibo.pdf"),
+                anexoDe("Comprobante de pago", "comprobante-viejo.pdf"),
+                anexoDe("Comprobante de pago", "comprobante.pdf"),
+                anexoDe("Documento adicional de la respuesta", "acta.pdf"),
+                anexoDe("Formato firmado por el Decano", "formato-decano.pdf")));
     }
 
     @SuppressWarnings("unchecked")
@@ -189,8 +206,9 @@ class NotificadorRespuestaFinalTest {
     }
 
     @Test
-    void darcaRecibeLaMatriculaRechazadaConLaDecisionDeLaSolicitud() {
+    void darcaRecibeLaMatriculaRechazadaSoloConLaResolucionYElMotivo() {
         when(resolucionGateway.getPorSolicitud(SOLICITUD)).thenReturn(ResolucionAcademica.builder().urlArchivo("/api/anexos/sol-1/res.pdf").build());
+        when(matriculaGateway.getPorSolicitud(SOLICITUD)).thenReturn(SolicitudCancelacionMatricula.builder().motivoCancelacion("Viaje al exterior").build());
 
         notificador.avisarDarca(solicitud("2026-CM-0002", RECHAZADA), TipoProcesoAcademico.CANCELACION_MATRICULA, AccionEtapa.ENVIAR_RESPUESTA, FECHA);
 
@@ -199,16 +217,35 @@ class NotificadorRespuestaFinalTest {
         verify(correo).enviar(eq(DARCA), eq("DARCA - Notificación de Cancelación de matrícula - Radicado 2026-CM-0002"), texto.capture(),
                 adjuntos.capture());
         assertTrue(texto.getValue().contains("El estudiante Ana María Muñoz Peña, con código 104618021, solicita cancelar su matrícula (no aprobada)."));
-        assertEquals(List.of("Radicado-2026-CM-0002.pdf", "Resolucion-2026-CM-0002.pdf"),
-                adjuntos.getValue().stream().map(AdjuntoCorreo::getNombre).toList());
-        assertEquals("Decisión de la solicitud", generados.get(0).getDetalles().get(0).getEtiqueta());
-        assertEquals("No aprobada", generados.get(0).getDetalles().get(0).getValor());
-        assertTrue(generados.get(0).getAsignaturas().isEmpty());
+        assertTrue(texto.getValue().contains("Motivo: Viaje al exterior"));
+        assertEquals(List.of("Resolucion-2026-CM-0002.pdf"), adjuntos.getValue().stream().map(AdjuntoCorreo::getNombre).toList());
+        assertTrue(generados.isEmpty());
         verifyNoInteractions(cancelacionGateway, supletorioGateway);
     }
 
     @Test
-    void enElRechazoDirectoDarcaRecibeElPdfYElDocumentoAdicionalSinResolucion() {
+    void laRespuestaDeLaMatriculaLlegaADarcaConResolucionFormatoYSoportesSinNadaMas() {
+        when(resolucionGateway.getPorSolicitud(SOLICITUD)).thenReturn(ResolucionAcademica.builder().urlArchivo("/api/anexos/sol-1/res.pdf").build());
+        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(
+                anexoDe("Paz y salvos (un solo PDF con todos los paz y salvos)", "paz.pdf"),
+                anexoDe("Formato firmado por el estudiante", "for83.pdf"),
+                soporteLibre("certificado-medico.pdf"),
+                anexoDe("Documento adicional de la respuesta", "acta.pdf"),
+                anexoDe("Formato firmado por el Decano", "formato-decano.pdf")));
+
+        notificador.avisarDarca(solicitud("2026-CM-0012", APROBADA), TipoProcesoAcademico.CANCELACION_MATRICULA, AccionEtapa.ENVIAR_RESPUESTA, FECHA);
+
+        ArgumentCaptor<String> texto = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<List<AdjuntoCorreo>> adjuntos = capturaAdjuntos();
+        verify(correo).enviar(eq(DARCA), any(), texto.capture(), adjuntos.capture());
+        assertEquals(List.of("Resolucion-2026-CM-0012.pdf", "Formato-2026-CM-0012.pdf", "certificado-medico.pdf"),
+                adjuntos.getValue().stream().map(AdjuntoCorreo::getNombre).toList());
+        assertTrue(texto.getValue().contains("Se adjuntan la Resolución, el formato de la solicitud firmado por el Decano"));
+        assertTrue(generados.isEmpty());
+    }
+
+    @Test
+    void enElRechazoDirectoDarcaRecibeElPdfSinResolucionNiDocumentoAdicional() {
         conResolucionYAdicional();
 
         notificador.avisarDarca(solicitud("2026-CM-0009", RECHAZADA), TipoProcesoAcademico.CANCELACION_MATRICULA, AccionEtapa.RECHAZAR_FUNCIONARIO, FECHA);
@@ -216,7 +253,7 @@ class NotificadorRespuestaFinalTest {
         ArgumentCaptor<String> texto = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<List<AdjuntoCorreo>> adjuntos = capturaAdjuntos();
         verify(correo).enviar(eq(DARCA), eq("DARCA - Notificación de Cancelación de matrícula - Radicado 2026-CM-0009"), texto.capture(), adjuntos.capture());
-        assertEquals(List.of("Radicado-2026-CM-0009.pdf", "acta.pdf"), adjuntos.getValue().stream().map(AdjuntoCorreo::getNombre).toList());
+        assertEquals(List.of("Radicado-2026-CM-0009.pdf"), adjuntos.getValue().stream().map(AdjuntoCorreo::getNombre).toList());
         assertTrue(texto.getValue().contains("solicita cancelar su matrícula (no aprobada)."));
         verify(resolucionGateway, never()).getPorSolicitud(any());
     }
@@ -234,14 +271,14 @@ class NotificadorRespuestaFinalTest {
     }
 
     @Test
-    void sinResolucionCargadaLaRespuestaFinalSaleSoloConElPdf() {
+    void sinResolucionNiFormatoLaRespuestaDeLaMatriculaSaleSinAdjuntos() {
         when(resolucionGateway.getPorSolicitud(SOLICITUD)).thenReturn(null);
 
         notificador.avisarDarca(solicitud("2026-CM-0010", APROBADA), TipoProcesoAcademico.CANCELACION_MATRICULA, AccionEtapa.ENVIAR_RESPUESTA, FECHA);
 
         ArgumentCaptor<List<AdjuntoCorreo>> adjuntos = capturaAdjuntos();
         verify(correo).enviar(eq(DARCA), any(), any(), adjuntos.capture());
-        assertEquals(List.of("Radicado-2026-CM-0010.pdf"), adjuntos.getValue().stream().map(AdjuntoCorreo::getNombre).toList());
+        assertTrue(adjuntos.getValue().isEmpty());
     }
 
     @Test
@@ -254,9 +291,10 @@ class NotificadorRespuestaFinalTest {
     }
 
     @Test
-    void darcaRecibeElSupletorioAprobadoConAsignaturaComprobanteYProfesorSinResolucion() {
+    void darcaRecibeElSupletorioAprobadoSoloConFormatoComprobanteYMotivo() {
         supletorioCon(docente());
         conResolucionYAdicional();
+        supletorioPagadoConTodo();
 
         notificador.avisarDarca(solicitud("2026-ES-0001", APROBADA), TipoProcesoAcademico.EXAMEN_SUPLETORIO, AccionEtapa.APROBAR_COMPROBANTE, FECHA);
 
@@ -264,13 +302,45 @@ class NotificadorRespuestaFinalTest {
         ArgumentCaptor<List<AdjuntoCorreo>> adjuntos = capturaAdjuntos();
         verify(correo).enviar(eq(DARCA), eq("DARCA - Notificación de examen supletorio - Radicado 2026-ES-0001"), texto.capture(), adjuntos.capture());
         assertTrue(texto.getValue().contains("solicita examen supletorio de la asignatura ISI-004 - Señales y Sistemas (aprobada)."));
-        assertEquals(List.of("Radicado-2026-ES-0001.pdf", "acta.pdf"), adjuntos.getValue().stream().map(AdjuntoCorreo::getNombre).toList());
+        assertTrue(texto.getValue().contains("Motivo: Otra causa, con soporte de la justificación."));
+        assertTrue(texto.getValue().contains("Se adjuntan el formato de la solicitud firmado por el Decano, el comprobante de pago"));
+        assertEquals(List.of("Formato-2026-ES-0001.pdf", "comprobante.pdf", "incapacidad.pdf"),
+                adjuntos.getValue().stream().map(AdjuntoCorreo::getNombre).toList());
+        assertTrue(generados.isEmpty());
         verify(resolucionGateway, never()).getPorSolicitud(any());
-        List<DatoResumenRespuesta> detalles = generados.get(0).getDetalles();
-        assertEquals(List.of("Asignatura del examen", "Decisión sobre el comprobante", "Profesor asignado"),
-                detalles.stream().map(DatoResumenRespuesta::getEtiqueta).toList());
-        assertEquals(List.of("ISI-004 - Señales y Sistemas", "Aprobado", "Luis Ordóñez"),
-                detalles.stream().map(DatoResumenRespuesta::getValor).toList());
+    }
+
+    @Test
+    void conCausaCruceDarcaRecibeElMotivoEnElTextoSinSoporte() {
+        when(supletorioGateway.getPorSolicitud(SOLICITUD)).thenReturn(SolicitudExamenSupletorio.builder()
+                .asignaturaMatriculada(AsignaturaMatriculada.builder()
+                        .asignatura(Asignatura.builder().codigoAsignatura("ISI-004").nombreAsignatura("Señales y Sistemas").build()).build())
+                .tipoCausa(CausaSupletorio.CRUCE)
+                .cruce(CruceSupletorio.builder().asignaturaMatriculadaCruzada(AsignaturaMatriculada.builder()
+                        .asignatura(Asignatura.builder().codigoAsignatura("ISI-007").nombreAsignatura("Física II").build()).build()).build())
+                .build());
+        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(
+                anexoDe("Comprobante de pago", "comprobante.pdf"), anexoDe("Formato firmado por el Decano", "formato-decano.pdf")));
+
+        notificador.avisarDarca(solicitud("2026-ES-0004", APROBADA), TipoProcesoAcademico.EXAMEN_SUPLETORIO, AccionEtapa.APROBAR_COMPROBANTE, FECHA);
+
+        ArgumentCaptor<String> texto = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<List<AdjuntoCorreo>> adjuntos = capturaAdjuntos();
+        verify(correo).enviar(eq(DARCA), any(), texto.capture(), adjuntos.capture());
+        assertTrue(texto.getValue().contains("Motivo: Cruce de exámenes con la asignatura ISI-007 - Física II."));
+        assertEquals(List.of("Formato-2026-ES-0004.pdf", "comprobante.pdf"), adjuntos.getValue().stream().map(AdjuntoCorreo::getNombre).toList());
+    }
+
+    @Test
+    void elSupletorioRechazadoPorElComprobanteSigueConElPdfDelRadicado() {
+        supletorioCon(null);
+        supletorioPagadoConTodo();
+
+        notificador.avisarDarca(solicitud("2026-ES-0005", RECHAZADA), TipoProcesoAcademico.EXAMEN_SUPLETORIO, AccionEtapa.RECHAZAR_COMPROBANTE, FECHA);
+
+        ArgumentCaptor<List<AdjuntoCorreo>> adjuntos = capturaAdjuntos();
+        verify(correo).enviar(eq(DARCA), any(), any(), adjuntos.capture());
+        assertEquals("Radicado-2026-ES-0005.pdf", adjuntos.getValue().get(0).getNombre());
     }
 
     @Test
@@ -294,8 +364,9 @@ class NotificadorRespuestaFinalTest {
     }
 
     @Test
-    void elProfesorRecibeSuCorreoConElPdf() {
+    void elProfesorRecibeSuCorreoSoloConElFormatoFirmado() {
         supletorioCon(docente());
+        supletorioPagadoConTodo();
         when(usuarioGateway.getUsuario("doc-1")).thenReturn(Usuario.builder().uuidUsuario("doc-1").correoElectronico("lordonez@unicauca.edu.co").build());
 
         notificador.avisarProfesor(solicitud("2026-ES-0001", APROBADA), AccionEtapa.APROBAR_COMPROBANTE, docente(), FECHA);
@@ -307,9 +378,10 @@ class NotificadorRespuestaFinalTest {
         assertEquals("Popayán, Cauca, 15 de octubre de 2026" + SALTO + SALTO + "Sr(a) Luis Ordóñez" + SALTO + SALTO
                 + "Tiene una solicitud de examen supletorio aprobada del estudiante Ana María Muñoz Peña, con código 104618021, "
                 + "de la asignatura ISI-004 - Señales y Sistemas, radicado 2026-ES-0001." + SALTO + SALTO
-                + "Ingrese a la aplicación para consultarla. La información de la respuesta está en el PDF adjunto.", texto.getValue());
-        assertEquals(List.of("Radicado-2026-ES-0001.pdf"), adjuntos.getValue().stream().map(AdjuntoCorreo::getNombre).toList());
-        assertArrayEquals(PDF, adjuntos.getValue().get(0).getContenido());
+                + "Ingrese a la aplicación para consultarla. Se adjunta el formato de la solicitud firmado por el Decano.", texto.getValue());
+        assertEquals(List.of("Formato-2026-ES-0001.pdf"), adjuntos.getValue().stream().map(AdjuntoCorreo::getNombre).toList());
+        assertEquals("/api/anexos/sol-1/formato-decano.pdf", adjuntos.getValue().get(0).getUrlArchivo());
+        assertTrue(generados.isEmpty());
         verify(correo, never()).enviar(eq(DARCA), any(), any(), any());
     }
 
@@ -331,11 +403,11 @@ class NotificadorRespuestaFinalTest {
     }
 
     @Test
-    void siFallaElPdfDeDarcaElDelProfesorSaleIgual() {
-        GeneradorPdfRespuestaIntPuerto falla = mock(GeneradorPdfRespuestaIntPuerto.class);
-        when(falla.generar(any())).thenThrow(new IllegalStateException("pdf roto")).thenReturn(PDF);
-        NotificadorRespuestaFinal conFalla = new NotificadorRespuestaFinal(cancelacionGateway, matriculaGateway, supletorioGateway, resolucionGateway, anexoGateway,
-                usuarioGateway, falla, new PreparacionCorreoImplAdaptador(), correo, DARCA);
+    void siFallaElCorreoDeDarcaElDelProfesorSaleIgual() {
+        AnexoAcademicoGatewayIntPuerto anexosConFalla = mock(AnexoAcademicoGatewayIntPuerto.class);
+        when(anexosConFalla.getPorSolicitud(SOLICITUD)).thenThrow(new IllegalStateException("anexos caidos")).thenReturn(List.of());
+        NotificadorRespuestaFinal conFalla = new NotificadorRespuestaFinal(cancelacionGateway, matriculaGateway, supletorioGateway, resolucionGateway, anexosConFalla,
+                usuarioGateway, generador, new PreparacionCorreoImplAdaptador(), correo, DARCA);
         supletorioCon(docente());
         when(usuarioGateway.getUsuario("doc-1")).thenReturn(Usuario.builder().correoElectronico("lordonez@unicauca.edu.co").build());
         SolicitudAcademica solicitud = solicitud("2026-ES-0001", APROBADA);
@@ -461,15 +533,16 @@ class NotificadorRespuestaFinalTest {
     }
 
     @Test
-    void sinSoportesElMotivoDeLaMatriculaVaEnElPdf() {
+    void sinSoportesElMotivoDeLaMatriculaVaEnElTexto() {
         when(matriculaGateway.getPorSolicitud(SOLICITUD)).thenReturn(SolicitudCancelacionMatricula.builder().motivoCancelacion("Viaje al exterior").build());
 
         notificador.avisarDarca(solicitud("2026-CM-0011", APROBADA), TipoProcesoAcademico.CANCELACION_MATRICULA, AccionEtapa.ENVIAR_RESPUESTA, FECHA);
 
+        ArgumentCaptor<String> texto = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<List<AdjuntoCorreo>> adjuntos = capturaAdjuntos();
-        verify(correo).enviar(eq(DARCA), any(), any(), adjuntos.capture());
-        assertEquals(List.of("Radicado-2026-CM-0011.pdf"), adjuntos.getValue().stream().map(AdjuntoCorreo::getNombre).toList());
-        assertEquals("Viaje al exterior", generados.get(0).getMotivo());
+        verify(correo).enviar(eq(DARCA), any(), texto.capture(), adjuntos.capture());
+        assertTrue(adjuntos.getValue().isEmpty());
+        assertTrue(texto.getValue().contains("Motivo: Viaje al exterior"));
     }
 
     @Test

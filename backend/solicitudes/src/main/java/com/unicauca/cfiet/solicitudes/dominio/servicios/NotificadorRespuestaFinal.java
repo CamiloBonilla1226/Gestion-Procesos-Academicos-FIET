@@ -19,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.AnexoAcademicoConstantes.COMPROBANTE_PAGO;
 import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.AnexoAcademicoConstantes.DOCUMENTO_ADICIONAL;
 import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.AnexoAcademicoConstantes.FORMATO_FIRMADO_DECANO;
 import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.AnexoAcademicoConstantes.SOPORTE_JUSTIFICACION;
@@ -36,10 +37,16 @@ public class NotificadorRespuestaFinal {
     private static final String PIE_DARCA_TEXTO = "La información de la respuesta está en el PDF adjunto.";
     private static final String PIE_DARCA = "%n%n" + PIE_DARCA_TEXTO;
     private static final String PIE_DARCA_RESOLUCION = "Se adjuntan la Resolución, el formato de la solicitud firmado por el Decano y, si existen, los soportes del motivo de la cancelación.";
+    private static final String MOTIVO_SUPLETORIO = "%n%nMotivo: %s.";
+    private static final String PIE_DARCA_SUPLETORIO = "%n%nSe adjuntan el formato de la solicitud firmado por el Decano, el comprobante de pago "
+            + "y, si existe, el soporte de la justificación.";
+    private static final String MOTIVO_CANCELACION = "%n%nMotivo: %s";
+    private static final String PIE_DARCA_MATRICULA = "%n%nSe adjuntan la Resolución, el formato de la solicitud firmado por el Decano "
+            + "y, si existen, los soportes del motivo.";
     private static final String NOTA_FIRMADA = " El estudiante firmó la Resolución en la Decanatura; se adjunta la Resolución firmada.";
     private static final String NOTA_COMUNICADA = " La Resolución se comunicó al estudiante por correo electrónico; se adjunta la constancia de la comunicación.";
     private static final String CUERPO_PROFESOR = "Sr(a) %s%n%nTiene una solicitud de examen supletorio %s del estudiante %s, con código %s, "
-            + "de la asignatura %s, radicado %s.%n%nIngrese a la aplicación para consultarla. La información de la respuesta está en el PDF adjunto.";
+            + "de la asignatura %s, radicado %s.%n%nIngrese a la aplicación para consultarla. Se adjunta el formato de la solicitud firmado por el Decano.";
     private static final DateTimeFormatter FECHA_CARTA = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es-CO"));
     private static final String TIPO_PDF = "application/pdf";
     private static final String APROBADA_TEXTO = "Aprobada";
@@ -85,6 +92,14 @@ public class NotificadorRespuestaFinal {
     public void avisarDarca(SolicitudAcademica solicitud, TipoProcesoAcademico proceso, AccionEtapa accion, LocalDate fecha) {
         preparacion.antesDeConfirmar(String.format("el correo a DARCA de la solicitud %s", solicitud.getRadicado()), () -> {
             ResumenRespuesta resumen = resumen(solicitud, proceso, accion, fecha);
+            if (proceso == TipoProcesoAcademico.EXAMEN_SUPLETORIO && accion == AccionEtapa.APROBAR_COMPROBANTE) {
+                enviarSupletorioAprobado(solicitud, resumen, fecha);
+                return;
+            }
+            if (proceso == TipoProcesoAcademico.CANCELACION_MATRICULA && accion == AccionEtapa.ENVIAR_RESPUESTA) {
+                enviarMatriculaRespondida(solicitud, resumen, fecha);
+                return;
+            }
             List<AdjuntoCorreo> adjuntos = new ArrayList<>();
             adjuntos.add(pdf(resumen));
             boolean sinResolucion = proceso == TipoProcesoAcademico.EXAMEN_SUPLETORIO || accion == AccionEtapa.RECHAZAR_FUNCIONARIO;
@@ -98,6 +113,41 @@ public class NotificadorRespuestaFinal {
             String texto = String.format(ENCABEZADO, fecha.format(FECHA_CARTA)) + frase(resumen, proceso) + String.format(PIE_DARCA);
             correo.enviar(destinatarioDarca, String.format(ASUNTOS_DARCA.get(proceso), solicitud.getRadicado()), texto, adjuntos);
         });
+    }
+
+    private void enviarSupletorioAprobado(SolicitudAcademica solicitud, ResumenRespuesta resumen, LocalDate fecha) {
+        List<AdjuntoCorreo> adjuntos = new ArrayList<>();
+        adjuntos.addAll(formatoDecanoDe(solicitud));
+        adjuntos.addAll(comprobanteDe(solicitud));
+        adjuntos.addAll(soportesDe(solicitud, TipoProcesoAcademico.EXAMEN_SUPLETORIO));
+        String texto = String.format(ENCABEZADO, fecha.format(FECHA_CARTA)) + frase(resumen, TipoProcesoAcademico.EXAMEN_SUPLETORIO)
+                + String.format(MOTIVO_SUPLETORIO, valor(resumen.getMotivo())) + String.format(PIE_DARCA_SUPLETORIO);
+        correo.enviar(destinatarioDarca, String.format(ASUNTOS_DARCA.get(TipoProcesoAcademico.EXAMEN_SUPLETORIO), solicitud.getRadicado()),
+                texto, adjuntos);
+    }
+
+    private void enviarMatriculaRespondida(SolicitudAcademica solicitud, ResumenRespuesta resumen, LocalDate fecha) {
+        List<AdjuntoCorreo> adjuntos = new ArrayList<>();
+        adjuntos.addAll(resolucionDe(solicitud));
+        adjuntos.addAll(formatoDecanoDe(solicitud));
+        adjuntos.addAll(soportesDe(solicitud, TipoProcesoAcademico.CANCELACION_MATRICULA));
+        String texto = String.format(ENCABEZADO, fecha.format(FECHA_CARTA)) + frase(resumen, TipoProcesoAcademico.CANCELACION_MATRICULA)
+                + String.format(MOTIVO_CANCELACION, valor(resumen.getMotivo())) + String.format(PIE_DARCA_MATRICULA);
+        correo.enviar(destinatarioDarca, String.format(ASUNTOS_DARCA.get(TipoProcesoAcademico.CANCELACION_MATRICULA), solicitud.getRadicado()),
+                texto, adjuntos);
+    }
+
+    private List<AdjuntoCorreo> comprobanteDe(SolicitudAcademica solicitud) {
+        return anexoGateway.getPorSolicitud(solicitud.getUuidSolicitudAcademica()).stream()
+                .filter(anexo -> anexo.getTipoAnexoAcademico() != null && COMPROBANTE_PAGO.equals(anexo.getTipoAnexoAcademico().getNombre()))
+                .reduce((anterior, siguiente) -> siguiente)
+                .map(comprobante -> AdjuntoCorreo.builder()
+                        .nombre(comprobante.getNombreArchivo())
+                        .tipoContenido(comprobante.getTipoArchivo())
+                        .urlArchivo(comprobante.getUrlArchivo())
+                        .build())
+                .stream()
+                .toList();
     }
 
     public CorreoPreparado correoDarcaResolucion(SolicitudAcademica solicitud, LocalDate fecha, boolean firmada, List<AdjuntoCorreo> constancia) {
@@ -147,7 +197,7 @@ public class NotificadorRespuestaFinal {
                     unir(docente.getNombres(), docente.getApellidos()), resumen.getEstadoFinal().toLowerCase(Locale.ROOT), resumen.getEstudiante(),
                     valor(resumen.getCodigoEstudiantil()), asignaturaDelExamen(resumen), solicitud.getRadicado());
             correo.enviar(usuario == null ? null : usuario.getCorreoElectronico(), String.format(ASUNTO_PROFESOR, solicitud.getRadicado()),
-                    texto, List.of(pdf(resumen)));
+                    texto, formatoDecanoDe(solicitud));
         });
     }
 
