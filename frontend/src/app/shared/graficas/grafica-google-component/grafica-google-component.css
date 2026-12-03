@@ -7,7 +7,32 @@
 }
 
 .lienzo {
+  position: relative;
   width: 100%;
+}
+
+:host ::ng-deep .google-visualization-tooltip {
+  z-index: 30;
+  pointer-events: none;
+  padding: 8px 10px;
+  background: #FFFFFF;
+  border: 1px solid #D5D9E0;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(20, 28, 60, 0.16);
+  font-family: var(--fuente);
+  font-size: 12px;
+  color: #2C3038;
+  white-space: nowrap;
+}
+
+:host ::ng-deep .google-visualization-tooltip-item-list {
+  margin: 0;
+  padding: 0;
+}
+
+:host ::ng-deep .google-visualization-tooltip-item {
+  margin: 2px 0;
+  padding: 0;
 }
 
 .aviso {
@@ -19,4 +44,37 @@
 
 .aviso.error {
   color: var(--accent);
+}
+
+.sin-datos {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  background: #F6F7F9;
+  border: 1px dashed #D5D9E0;
+  border-radius: 8px;
+  font-family: var(--fuente);
+}
+
+.sin-datos .pi {
+  margin-top: 2px;
+  font-size: 18px;
+  color: var(--navy-700);
+}
+
+.sin-datos-titulo {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sin-datos-texto {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
 }

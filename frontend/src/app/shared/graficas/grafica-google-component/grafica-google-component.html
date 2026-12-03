@@ -5,10 +5,16 @@
       <p class="aviso">Cargando gráfica...</p>
     }
     @case ('sin-datos') {
-      <p class="aviso">{{ textoSinDatos }}</p>
+      <div class="sin-datos" role="status" data-estado="sin-datos">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <div>
+          <p class="sin-datos-titulo">{{ tituloSinDatos }}</p>
+          <p class="sin-datos-texto">{{ textoSinDatos }}</p>
+        </div>
+      </div>
     }
     @case ('error') {
-      <p class="aviso error">No se pudieron cargar las gráficas</p>
+      <p class="aviso error" data-estado="error">No fue posible cargar las gráficas. Verifique la conexión a internet y recargue la página.</p>
     }
   }
 </div>

@@ -85,4 +85,59 @@ describe('DecDashboardContentComponent', () => {
     expect(html.querySelector('[data-indicador="pendientes"]')?.tagName).toBe('DIV');
     expect(html.querySelectorAll('[data-seccion="tarjetas"] button, [data-seccion="tarjetas"] a').length).toBe(0);
   });
+
+  function consultar(filtros: { fechaInicio: string; fechaFin: string; programa: string; proceso: string }, respuesta: EstadisticasDecanoDTORespuesta) {
+    fixture.componentInstance.filtros = filtros;
+    fixture.detectChanges();
+    http.expectOne(`${environment.apiUrl}/catalogos-academicos/programas`).flush([
+      { uuidProgramaAcademico: 'p-pis', nombre: 'Ingeniería de Sistemas', sigla: 'PIS' }
+    ]);
+    http.expectOne(r => r.url === `${environment.apiUrl}/dashboard-decano/estadisticas`).flush(respuesta);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  }
+
+  it('sin datos explica el periodo, el programa y el proceso aplicados', () => {
+    const vacio: EstadisticasDecanoDTORespuesta = {
+      ...estadisticas,
+      porProgramaYProceso: [{ sigla: 'PIS', nombrePrograma: 'Ingeniería de Sistemas', matricula: 0, asignatura: 0, supletorio: 0 }],
+      resultadoPorPrograma: [{ sigla: 'PIS', nombrePrograma: 'Ingeniería de Sistemas', aprobadas: 0, noAprobadas: 0 }],
+      situacionMatriculaCanceladas: [],
+      consejoPorSituacion: []
+    };
+    const componente = consultar({ fechaInicio: '2026-01-01', fechaFin: '2026-03-15', programa: 'p-pis', proceso: 'TODOS' }, vacio);
+
+    expect(componente.porProgramaYProceso.datos).toEqual([]);
+    expect(componente.porProgramaYProceso.mensaje).toBe('No se registran solicitudes radicadas en el programa Ingeniería de Sistemas (PIS) '
+      + 'entre el 1 de enero de 2026 y el 15 de marzo de 2026. Para consultar información, amplíe el rango de fechas o modifique los filtros aplicados.');
+    expect(componente.resultadoPorPrograma.mensaje).toContain('No se registran solicitudes cerradas en el programa Ingeniería de Sistemas (PIS)');
+    expect(componente.resultadoPorPrograma.mensaje).toContain('respuesta final');
+    expect(componente.situaciones.mensaje).toContain('No se registran asignaturas con cancelación aprobada');
+    expect(componente.consejoPorSituacion.mensaje).toContain('No se registran asignaturas remitidas al Consejo de Facultad');
+
+    const consejo: HTMLElement | null = fixture.nativeElement.querySelector('[data-grafica="consejo"]');
+    expect(consejo).not.toBeNull();
+    expect(consejo?.querySelector('[data-consejo="remitidas"]')).toBeNull();
+    expect(consejo?.querySelector('app-grafica-google-component')).not.toBeNull();
+  });
+
+  it('con otro proceso explica que las graficas de asignatura no aplican', () => {
+    const componente = consultar({ fechaInicio: '2026-01-01', fechaFin: '2026-12-31', programa: 'TODOS', proceso: 'MATRICULA' },
+      { ...estadisticas, situacionMatriculaCanceladas: [], consejoPorSituacion: [] });
+
+    for (const grafica of [componente.topCanceladas, componente.situaciones, componente.consejoPorSituacion]) {
+      expect(grafica.mensaje).toContain('corresponde únicamente al proceso de cancelación de asignatura');
+      expect(grafica.mensaje).toContain('«Cancelación de matrícula»');
+    }
+    expect(componente.porProgramaYProceso.mensaje).toContain('solicitudes radicadas de cancelación de matrícula entre el 1 de enero de 2026');
+    expect(fixture.nativeElement.querySelector('[data-grafica="consejo"] [data-consejo="remitidas"]')).toBeNull();
+  });
+
+  it('las graficas de barras muestran el detalle de toda la categoria al pasar el mouse', () => {
+    const componente = consultar({ fechaInicio: '2026-01-01', fechaFin: '2026-12-31', programa: 'TODOS', proceso: 'TODOS' }, estadisticas);
+
+    for (const grafica of [componente.porProgramaYProceso, componente.resultadoPorPrograma, componente.consejoPorSituacion]) {
+      expect(grafica.opciones['focusTarget']).toBe('category');
+    }
+  });
 });

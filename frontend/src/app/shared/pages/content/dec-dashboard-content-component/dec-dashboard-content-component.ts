@@ -8,7 +8,7 @@ import { DashboardDecanoService } from '../../../../core/services/dashboard-deca
 import { ErrorHandlerService } from '../../../../core/services/error-handler-service';
 import { EstadisticasDecanoDTORespuesta } from '../../../../core/models/DashboardDecano/DTOResponse/EstadisticasDecanoDTORespuesta';
 import { TIPOS_SOLICITUD_ACADEMICA } from '../../../../core/constantes/procesos-academicos';
-import { textoProceso } from '../../../../core/utils/formato';
+import { procesoEnFrase, textoProceso } from '../../../../core/utils/formato';
 import { OpcionSelect, opcionesDePrograma } from '../../../../core/utils/programas-academicos';
 import { COLORES_PROCESO, COLORES_RESULTADO, COLORES_SITUACION } from './colores-dashboard';
 import { DecBuscarEstudianteContentComponent } from '../dec-buscar-estudiante-content-component/dec-buscar-estudiante-content-component';
@@ -27,6 +27,14 @@ interface FiltrosDashboard {
 interface Grafica {
   datos: any[][];
   opciones: Record<string, any>;
+  mensaje: string;
+}
+
+interface FiltrosAplicados {
+  fechaInicio: string;
+  fechaFin: string;
+  programa: string | null;
+  proceso: CodigoProceso | null;
 }
 
 interface ElementoLeyenda {
@@ -57,7 +65,7 @@ const OPCIONES_COMUNES = {
   fontSize: 12,
   backgroundColor: 'transparent',
   legend: { position: 'top', alignment: 'start', maxLines: 3, textStyle: { color: '#2C3038', fontSize: 12 } },
-  tooltip: { textStyle: { fontSize: 12 } },
+  tooltip: { isHtml: true, trigger: 'focus', showColorCode: true, textStyle: { fontSize: 12 } },
   bar: { groupWidth: '58%' },
   animation: { duration: 400, easing: 'out', startup: true }
 };
@@ -73,15 +81,20 @@ const EJE_VALORES = {
 
 const EJE_CATEGORIAS = { textStyle: TEXTO_EJE, gridlines: { color: 'transparent' }, baselineColor: '#E3E6EC' };
 
-const OPCIONES_BASE = {
+const OPCIONES_BARRAS = {
   ...OPCIONES_COMUNES,
+  focusTarget: 'category'
+};
+
+const OPCIONES_BASE = {
+  ...OPCIONES_BARRAS,
   chartArea: { left: 44, right: 12, top: 44, bottom: 36 },
   vAxis: EJE_VALORES,
   hAxis: EJE_CATEGORIAS
 };
 
 const OPCIONES_HORIZONTAL = {
-  ...OPCIONES_COMUNES,
+  ...OPCIONES_BARRAS,
   chartArea: { left: '38%', right: 16, top: 44, bottom: 32 },
   hAxis: EJE_VALORES,
   vAxis: EJE_CATEGORIAS
@@ -109,6 +122,18 @@ function conEncabezado(encabezado: any[], filas: any[][]): any[][] {
   return hayValores(filas) ? [encabezado, ...filas] : [];
 }
 
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+export function fechaEnTexto(valor: string): string {
+  const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor ?? '');
+  if (!partes) return valor ?? '';
+  return `${Number(partes[3])} de ${MESES[Number(partes[2]) - 1]} de ${partes[1]}`;
+}
+
+const NOMBRE_ASIGNATURA = textoProceso(TIPOS_SOLICITUD_ACADEMICA.CANCELACION_ASIGNATURA);
+
+const VACIA: Grafica = { datos: [], opciones: {}, mensaje: '' };
+
 @Component({
   selector: 'app-dec-dashboard-content-component',
   imports: [InputDateComponent, InputSelectComponent, SimpleButtonComponent, GraficaGoogleComponent, DecBuscarEstudianteContentComponent],
@@ -119,6 +144,8 @@ export class DecDashboardContentComponent implements OnInit {
   filtros: FiltrosDashboard = filtrosPorDefecto();
 
   procesoAplicado = TODOS;
+
+  aplicados: FiltrosAplicados | null = null;
 
   opcionesPrograma: OpcionSelect[] = [{ label: 'Todos', value: TODOS }];
 
@@ -135,17 +162,17 @@ export class DecDashboardContentComponent implements OnInit {
 
   estadisticas: EstadisticasDecanoDTORespuesta | null = null;
 
-  porProgramaYProceso: Grafica = { datos: [], opciones: {} };
+  porProgramaYProceso: Grafica = VACIA;
 
-  resultadoPorPrograma: Grafica = { datos: [], opciones: {} };
+  resultadoPorPrograma: Grafica = VACIA;
 
-  topCanceladas: Grafica = { datos: [], opciones: {} };
+  topCanceladas: Grafica = VACIA;
 
-  situaciones: Grafica = { datos: [], opciones: {} };
+  situaciones: Grafica = VACIA;
 
   leyendaSituaciones: ElementoLeyenda[] = [];
 
-  consejoPorSituacion: Grafica = { datos: [], opciones: {} };
+  consejoPorSituacion: Grafica = VACIA;
 
   resumenConsejo: ResumenConsejo = { remitidas: 0, aprobadas: 0, noAprobadas: 0, pendientes: 0, tasa: null };
 
@@ -160,7 +187,7 @@ export class DecDashboardContentComponent implements OnInit {
     this.aplicar();
   }
 
-  get mostrarConsejo(): boolean {
+  get consejoAplica(): boolean {
     return this.procesoAplicado === TODOS || this.procesoAplicado === 'ASIGNATURA';
   }
 
@@ -189,6 +216,12 @@ export class DecDashboardContentComponent implements OnInit {
     this.cargando = true;
     this.errorCarga = false;
     const proceso = this.filtros.proceso;
+    const consulta: FiltrosAplicados = {
+      fechaInicio: this.filtros.fechaInicio,
+      fechaFin: this.filtros.fechaFin,
+      programa: this.valorDeFiltro(this.filtros.programa),
+      proceso: this.valorDeFiltro(proceso) as CodigoProceso | null
+    };
     this.dashboardService.getEstadisticas({
       fechaInicio: this.filtros.fechaInicio,
       fechaFin: this.filtros.fechaFin,
@@ -198,6 +231,7 @@ export class DecDashboardContentComponent implements OnInit {
       next: estadisticas => {
         this.cargando = false;
         this.procesoAplicado = proceso ?? TODOS;
+        this.aplicados = consulta;
         this.estadisticas = estadisticas;
         this.armarGraficas(estadisticas);
       },
@@ -227,7 +261,9 @@ export class DecDashboardContentComponent implements OnInit {
         ['Programa', ...series.map(serie => serie.nombre)],
         estadisticas.porProgramaYProceso.map(fila => [fila.sigla, ...series.map(serie => fila[serie.campo])])
       ),
-      opciones: { ...OPCIONES_BASE, isStacked: true, colors: series.map(serie => COLORES_PROCESO[serie.codigo]) }
+      opciones: { ...OPCIONES_BASE, isStacked: true, colors: series.map(serie => COLORES_PROCESO[serie.codigo]) },
+      mensaje: `No se registran solicitudes radicadas${this.textoProceso()}${this.textoPrograma()} ${this.textoPeriodo()}. `
+        + 'Para consultar información, amplíe el rango de fechas o modifique los filtros aplicados.'
     };
     this.resultadoPorPrograma = {
       datos: conEncabezado(
@@ -240,14 +276,18 @@ export class DecDashboardContentComponent implements OnInit {
         isStacked: 'percent',
         hAxis: { ...EJE_VALORES, ticks: [0, 0.25, 0.5, 0.75, 1], format: 'percent' },
         colors: [COLORES_RESULTADO.APROBADAS, COLORES_RESULTADO.NO_APROBADAS]
-      }
+      },
+      mensaje: `No se registran solicitudes cerradas${this.textoProceso()}${this.textoPrograma()} ${this.textoPeriodo()}. `
+        + 'Esta gráfica solo considera las solicitudes que ya recibieron una respuesta final, aprobada o no aprobada.'
     };
     this.topCanceladas = {
       datos: conEncabezado(
         ['Asignatura', 'Cancelaciones'],
         estadisticas.topAsignaturasCanceladas.map(fila => [`${fila.codigoAsignatura} ${fila.nombreAsignatura}`, fila.cantidad])
       ),
-      opciones: { ...OPCIONES_HORIZONTAL, legend: { position: 'none' }, colors: [COLORES_PROCESO.ASIGNATURA] }
+      opciones: { ...OPCIONES_HORIZONTAL, legend: { position: 'none' }, colors: [COLORES_PROCESO.ASIGNATURA] },
+      mensaje: this.mensajeSoloAsignatura()
+        ?? `No se registran solicitudes de ${procesoEnFrase(NOMBRE_ASIGNATURA)}${this.textoPrograma()} ${this.textoPeriodo()}.`
     };
     const colorSituacion = (codigo: string) => COLORES_SITUACION[codigo] ?? COLORES_SITUACION['SIN_SITUACION'];
     const situacionesConDatos = estadisticas.situacionMatriculaCanceladas.filter(fila => fila.cantidad > 0);
@@ -262,7 +302,10 @@ export class DecDashboardContentComponent implements OnInit {
         legend: { position: 'none' },
         chartArea: { left: 8, right: 8, top: 8, bottom: 8, width: '100%', height: '100%' },
         colors: situacionesConDatos.map(fila => colorSituacion(fila.codigo))
-      }
+      },
+      mensaje: this.mensajeSoloAsignatura()
+        ?? `No se registran asignaturas con cancelación aprobada${this.textoPrograma()} ${this.textoPeriodo()}. `
+        + `La gráfica solo incluye las asignaturas de solicitudes de ${procesoEnFrase(NOMBRE_ASIGNATURA)} que finalizaron con respuesta aprobatoria.`
     };
     this.leyendaSituaciones = situacionesConDatos.map(fila => ({
       nombre: fila.nombre,
@@ -297,7 +340,34 @@ export class DecDashboardContentComponent implements OnInit {
         chartArea: { left: 190, right: 16, top: 44, bottom: 32 },
         isStacked: true,
         colors: [COLORES_RESULTADO.APROBADAS, COLORES_RESULTADO.NO_APROBADAS, COLORES_RESULTADO.PENDIENTES]
-      }
+      },
+      mensaje: this.mensajeSoloAsignatura()
+        ?? `No se registran asignaturas remitidas al Consejo de Facultad${this.textoPrograma()} ${this.textoPeriodo()}. `
+        + 'Solo se contabilizan las asignaturas que el estudiante cursa en calidad de repitente.'
     };
+  }
+
+  private textoPeriodo(): string {
+    const aplicados = this.aplicados;
+    return aplicados ? `entre el ${fechaEnTexto(aplicados.fechaInicio)} y el ${fechaEnTexto(aplicados.fechaFin)}` : 'en el periodo seleccionado';
+  }
+
+  private textoPrograma(): string {
+    const uuid = this.aplicados?.programa;
+    if (!uuid) return '';
+    const opcion = this.opcionesPrograma.find(programa => programa.value === uuid);
+    return opcion ? ` en el programa ${opcion.label}` : ' en el programa seleccionado';
+  }
+
+  private textoProceso(): string {
+    const serie = SERIES_PROCESO.find(item => item.codigo === this.aplicados?.proceso);
+    return serie ? ` de ${procesoEnFrase(serie.nombre)}` : '';
+  }
+
+  private mensajeSoloAsignatura(): string | null {
+    const serie = SERIES_PROCESO.find(item => item.codigo === this.aplicados?.proceso);
+    if (!serie || serie.codigo === 'ASIGNATURA') return null;
+    return `Esta gráfica corresponde únicamente al proceso de ${procesoEnFrase(NOMBRE_ASIGNATURA)}. `
+      + `Con el filtro de proceso «${serie.nombre}» no hay información que mostrar; seleccione «Todos» o «${NOMBRE_ASIGNATURA}» para consultarla.`;
   }
 }

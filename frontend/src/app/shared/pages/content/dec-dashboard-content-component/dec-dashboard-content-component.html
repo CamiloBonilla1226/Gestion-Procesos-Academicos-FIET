@@ -76,7 +76,7 @@
           <h4>Solicitudes por programa y proceso</h4>
           <p>Solicitudes radicadas en el periodo seleccionado</p>
         </header>
-        <app-grafica-google-component tipo="ColumnChart" [alto]="340" [datos]="porProgramaYProceso.datos" [opciones]="porProgramaYProceso.opciones"></app-grafica-google-component>
+        <app-grafica-google-component tipo="ColumnChart" [alto]="340" [datos]="porProgramaYProceso.datos" [opciones]="porProgramaYProceso.opciones" [textoSinDatos]="porProgramaYProceso.mensaje"></app-grafica-google-component>
       </section>
 
       <section class="panel ancho-4">
@@ -84,7 +84,7 @@
           <h4>Situación en la matrícula</h4>
           <p>Asignaturas canceladas según su situación académica</p>
         </header>
-        <app-grafica-google-component tipo="PieChart" [alto]="220" [datos]="situaciones.datos" [opciones]="situaciones.opciones"></app-grafica-google-component>
+        <app-grafica-google-component tipo="PieChart" [alto]="220" [datos]="situaciones.datos" [opciones]="situaciones.opciones" [textoSinDatos]="situaciones.mensaje"></app-grafica-google-component>
         @if (leyendaSituaciones.length) {
           <ul class="leyenda" data-leyenda="situaciones">
             @for (elemento of leyendaSituaciones; track elemento.nombre) {
@@ -103,7 +103,7 @@
           <h4>Resultado por programa</h4>
           <p>Proporción de solicitudes aprobadas y no aprobadas sobre las cerradas</p>
         </header>
-        <app-grafica-google-component tipo="BarChart" [alto]="360" [datos]="resultadoPorPrograma.datos" [opciones]="resultadoPorPrograma.opciones"></app-grafica-google-component>
+        <app-grafica-google-component tipo="BarChart" [alto]="360" [datos]="resultadoPorPrograma.datos" [opciones]="resultadoPorPrograma.opciones" [textoSinDatos]="resultadoPorPrograma.mensaje"></app-grafica-google-component>
       </section>
 
       <section class="panel ancho-7">
@@ -111,15 +111,15 @@
           <h4>Asignaturas con más solicitudes de cancelación</h4>
           <p>Cinco asignaturas más solicitadas en el periodo, sin importar la decisión</p>
         </header>
-        <app-grafica-google-component tipo="BarChart" [alto]="360" [datos]="topCanceladas.datos" [opciones]="topCanceladas.opciones"></app-grafica-google-component>
+        <app-grafica-google-component tipo="BarChart" [alto]="360" [datos]="topCanceladas.datos" [opciones]="topCanceladas.opciones" [textoSinDatos]="topCanceladas.mensaje"></app-grafica-google-component>
       </section>
 
-      @if (mostrarConsejo) {
-        <section class="panel ancho-12" data-grafica="consejo">
-          <header class="panel-encabezado">
-            <h4>Decisiones del Consejo de Facultad</h4>
-            <p>Asignaturas repitentes remitidas al Consejo según su situación en la matrícula</p>
-          </header>
+      <section class="panel ancho-12" data-grafica="consejo">
+        <header class="panel-encabezado">
+          <h4>Decisiones del Consejo de Facultad</h4>
+          <p>Asignaturas repitentes remitidas al Consejo según su situación en la matrícula</p>
+        </header>
+        @if (consejoAplica && resumenConsejo.remitidas > 0) {
           <div class="consejo">
             <div class="consejo-resumen">
               <div class="consejo-dato" data-consejo="remitidas">
@@ -138,11 +138,13 @@
               </div>
             </div>
             <div class="consejo-grafica">
-              <app-grafica-google-component tipo="BarChart" [alto]="280" [datos]="consejoPorSituacion.datos" [opciones]="consejoPorSituacion.opciones"></app-grafica-google-component>
+              <app-grafica-google-component tipo="BarChart" [alto]="280" [datos]="consejoPorSituacion.datos" [opciones]="consejoPorSituacion.opciones" [textoSinDatos]="consejoPorSituacion.mensaje"></app-grafica-google-component>
             </div>
           </div>
-        </section>
-      }
+        } @else {
+          <app-grafica-google-component tipo="BarChart" [alto]="160" [datos]="[]" [textoSinDatos]="consejoPorSituacion.mensaje"></app-grafica-google-component>
+        }
+      </section>
     </div>
   }
 
