@@ -55,7 +55,7 @@ export class EliminacionRespuestasComponent {
     if (!this.rangoConfirmado) return '';
     const sujeto = this.cantidad === 1 ? 'Se eliminará 1 respuesta' : `Se eliminarán ${this.cantidad} respuestas`;
     return `${sujeto} entre ${textoFechaCorta(this.rangoConfirmado.desde)} y ${textoFechaCorta(this.rangoConfirmado.hasta)}. `
-      + 'Esta acción no se puede deshacer. ¿Seguro?';
+      + 'Esta acción no se puede deshacer. ¿Desea continuar?';
   }
 
   valorDe(evento: Event): string {

@@ -21,7 +21,7 @@
         <select id="filtro-tipo" class="form-select" (change)="onTipoChange($any($event.target).value)">
           <option [value]="todos" [selected]="tipoFiltro === todos">Todos</option>
           @for (tipo of opcionesTipo; track tipo) {
-          <option [value]="tipo" [selected]="tipoFiltro === tipo">{{ tipo }}</option>
+          <option [value]="tipo" [selected]="tipoFiltro === tipo">{{ textoProceso(tipo) }}</option>
           }
         </select>
       </div>

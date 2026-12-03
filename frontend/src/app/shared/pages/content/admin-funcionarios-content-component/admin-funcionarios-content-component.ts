@@ -12,6 +12,7 @@ import { ErrorHandlerService } from '../../../../core/services/error-handler-ser
 import { ToastService } from '../../../../core/services/toast-service';
 import { FuncionarioAcademicoDTORespuesta } from '../../../../core/models/FuncionarioAcademico/DTOResponse/FuncionarioAcademicoDTORespuesta';
 import { ENCABEZADOS_EXCEL_FUNCIONARIOS, TAMANIO_PAGINA_ADMINISTRACION } from '../../../../core/constantes/procesos-academicos';
+import { textoProceso } from '../../../../core/utils/formato';
 import { errorDeTexto } from '../../../../core/utils/validaciones-academicas';
 import { FuncionarioAcademicoActualizarDTOPeticion } from '../../../../core/models/FuncionarioAcademico/DTORequest/FuncionarioAcademicoActualizarDTOPeticion';
 import {
@@ -108,7 +109,7 @@ export class AdminFuncionariosContentComponent implements OnInit {
             'Apellidos': f.apellidos,
             'Cargo': f.cargo,
             'Correo electrónico': f.correoElectronico,
-            'Procesos a cargo': (f.tiposSolicitud ?? []).map(t => t.nombre).join(', ') || 'Ninguno'
+            'Procesos a cargo': (f.tiposSolicitud ?? []).map(t => textoProceso(t.nombre)).join(', ') || 'Ninguno'
           }));
         },
         error: err => {
@@ -181,7 +182,7 @@ export class AdminFuncionariosContentComponent implements OnInit {
   }
 
   get procesosSeleccionado(): string {
-    return (this.seleccionado?.tiposSolicitud ?? []).map(t => t.nombre).join(', ') || 'Ninguno';
+    return (this.seleccionado?.tiposSolicitud ?? []).map(t => textoProceso(t.nombre)).join(', ') || 'Ninguno';
   }
 
   private peticionEdicion(): FuncionarioAcademicoActualizarDTOPeticion {

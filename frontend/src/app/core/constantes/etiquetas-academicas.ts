@@ -46,7 +46,7 @@ const CATEGORIAS_ESTADO: [CategoriaEstado, string[]][] = [
   ['aprobada', [ETIQUETAS_ESTUDIANTE.APROBADA, ETIQUETAS_DECISION_DECANO.APROBADA, ETIQUETAS_DECISION_CONSEJO.APROBADA, 'Respondida']],
   ['rechazada', [ETIQUETAS_ESTUDIANTE.RECHAZADA, ETIQUETAS_DECISION_DECANO.RECHAZADA, ETIQUETAS_DECISION_CONSEJO.RECHAZADA]],
   ['pago', [ETIQUETAS_ESTUDIANTE.PENDIENTE_PAGO]],
-  ['notificar', ['Pendiente de Respuesta', 'Pendiente Notificar', 'Por notificar', 'Enviar Recibo']],
+  ['notificar', ['Pendiente de Respuesta', 'Pendiente Notificar', 'Pendiente de notificación', 'Por notificar', 'Enviar Recibo']],
   ['gestion', [ETIQUETAS_ESTUDIANTE.EN_TRAMITE, ETIQUETAS_ESTUDIANTE.PENDIENTE_FIRMA, ETIQUETAS_ESTUDIANTE.EN_VERIFICACION_PAGO, 'En Gestión', ETIQUETA_EN_CONSEJO, 'Pendiente de Verificación', 'Recibo Pagado']],
   ['pendiente', ['Pendiente']]
 ];
@@ -87,14 +87,14 @@ export function etiquetaCampoObservacion(campo: CampoObservacion): string {
 }
 
 const ESPACIO_FACULTAD = 'Espacio a diligenciar por la Facultad a la que pertenece el estudiante';
-const SITUACION_ACADEMICA = 'Situación Académica de la(s) Asignatura(s)';
+const SITUACION_ACADEMICA = 'Situación académica de la(s) asignatura(s)';
 
 export const RUTAS_ENCABEZADO_ASIGNATURAS: Record<string, string[]> = {
   'Faltas': [ESPACIO_FACULTAD, 'No. Faltas'],
   'Nota': [ESPACIO_FACULTAD, 'Nota'],
-  'Situación en la matrícula': [ESPACIO_FACULTAD, SITUACION_ACADEMICA, 'En la Matrícula'],
-  'Situación al cancelar': [ESPACIO_FACULTAD, SITUACION_ACADEMICA, 'Al Cancelar'],
-  'Al matricularla de nuevo': [ESPACIO_FACULTAD, SITUACION_ACADEMICA, 'Al Matricularla de Nuevo']
+  'Situación en la matrícula': [ESPACIO_FACULTAD, SITUACION_ACADEMICA, 'En la matrícula'],
+  'Situación al cancelar': [ESPACIO_FACULTAD, SITUACION_ACADEMICA, 'Al cancelar'],
+  'Al matricularla de nuevo': [ESPACIO_FACULTAD, SITUACION_ACADEMICA, 'Al matricularla de nuevo']
 };
 
-export const NOTA_APROBAR_DECANO = 'Al aprobar, quedará registrada la decisión. El Funcionario Académico se encargará de redactar la Resolución correspondiente (si aplica) y de enviar la respuesta al Estudiante.';
+export const NOTA_APROBAR_DECANO = 'Al aprobar, quedará registrada la decisión. El Funcionario Académico se encargará de redactar la Resolución correspondiente (si aplica) y de enviar la respuesta al estudiante.';

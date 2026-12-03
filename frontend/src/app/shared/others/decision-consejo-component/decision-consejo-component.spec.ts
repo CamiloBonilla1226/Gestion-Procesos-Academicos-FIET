@@ -95,7 +95,7 @@ describe('DecisionConsejoComponent', () => {
     expect(radios.every(radio => !radio.checked)).toBeTrue();
     expect(boton()?.textContent?.trim()).toBe('Guardar decisión');
     expect(boton()?.disabled).toBeTrue();
-    expect(document.querySelector('[data-aviso-pendientes]')?.textContent?.trim()).toBe('Faltan decidir 2 asignaturas.');
+    expect(document.querySelector('[data-aviso-pendientes]')?.textContent?.trim()).toBe('Quedan 2 asignaturas pendientes de decisión.');
     elegir('as-1', 'aprobada', fixture);
     expect(boton()?.disabled).toBeTrue();
     elegir('as-2', 'no-aprobada', fixture);
@@ -163,7 +163,7 @@ describe('DecisionConsejoComponent', () => {
 
   it('muestra el error del backend y no cierra si la solicitud no esta en una orden del dia', () => {
     const fixture = crear(remision({ ordenDelDia: null }));
-    expect(document.querySelector('[data-aviso-sin-orden]')?.textContent?.trim()).toBe('La solicitud todavía no está en una orden del día.');
+    expect(document.querySelector('[data-aviso-sin-orden]')?.textContent?.trim()).toBe('La solicitud aún no ha sido incluida en una orden del día.');
     const cierres: boolean[] = [];
     fixture.componentInstance.visibleChange.subscribe(valor => cierres.push(valor));
     elegir('as-1', 'aprobada', fixture);

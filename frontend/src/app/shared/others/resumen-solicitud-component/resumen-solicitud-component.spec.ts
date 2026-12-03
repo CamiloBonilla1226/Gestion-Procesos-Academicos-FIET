@@ -21,7 +21,7 @@ describe('ResumenSolicitudComponent', () => {
   it('resume estudiante, documento, codigo, tipo y radicado', () => {
     const fixture = crear('104622010148', '1061789234');
     expect(textos(fixture, 'dt')).toEqual(['Estudiante', 'Número de CC', 'Código estudiantil', 'Tipo de proceso', 'Número de radicado']);
-    expect(textos(fixture, 'dd')).toEqual(['Laura Muñoz', '1061789234', '104622010148', 'Cancelación de Asignatura', '2026-CA-0003']);
+    expect(textos(fixture, 'dd')).toEqual(['Laura Muñoz', '1061789234', '104622010148', 'Cancelación de asignatura', '2026-CA-0003']);
   });
 
   it('toma el codigo estudiantil del nivel superior del detalle', () => {

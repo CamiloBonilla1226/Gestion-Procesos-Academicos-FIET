@@ -209,7 +209,7 @@ describe('EstCancelacionMatriculaContentComponent', () => {
     expect(peticion.motivo).toBe('Problemas de salud');
     expect(peticion.anexos.map(a => a.uuidTipoAnexoAcademico)).toEqual(['t-1', 't-2', 't-3', 't-4', 't-5', 't-6']);
     expect(peticion.soportes.map(s => s.name)).toEqual(['incapacidad.png']);
-    expect(toast.showSuccess).toHaveBeenCalledWith('Formato generado', 'Radicado 2026-CM-0009: descargue, firme y suba el formato');
+    expect(toast.showSuccess).toHaveBeenCalledWith('Formato generado', 'Radicado 2026-CM-0009. Se debe descargar, firmar y cargar el formato.');
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
@@ -285,7 +285,7 @@ describe('EstCancelacionMatriculaContentComponent', () => {
     expect(estados()).toEqual(['hecho', 'hecho', 'hecho', 'hecho', 'hecho']);
   });
 
-  it('Volver lleva a Mis solicitudes', () => {
+  it('Volver lleva a Solicitudes radicadas', () => {
     const fixture = crear();
     (fixture.nativeElement.querySelector('[data-boton-volver] button') as HTMLButtonElement).click();
     expect(router.navigate).toHaveBeenCalledWith(['/estudiante/solicitudes']);

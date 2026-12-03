@@ -9,6 +9,30 @@ export function formatearFechaHora(valor: string | null | undefined): string {
   return `${dia}/${mes}/${anio} ${hora}:${minuto}`;
 }
 
+const ETIQUETAS_EN_ORACION: Record<string, string> = {
+  'en gestión': 'En gestión',
+  'pendiente notificar': 'Pendiente de notificación',
+  'pendiente resolución': 'Pendiente de resolución',
+  'pendiente de respuesta': 'Pendiente de respuesta',
+  'pendiente de verificación': 'Pendiente de verificación',
+  'recibo pagado': 'Recibo pagado',
+  'enviar recibo': 'Enviar recibo'
+};
+
+export function textoProceso(nombre: string | null | undefined): string {
+  const texto = (nombre ?? '').trim();
+  return texto ? texto.charAt(0).toUpperCase() + texto.slice(1).toLowerCase() : '';
+}
+
+export function procesoEnFrase(nombre: string | null | undefined): string {
+  return (nombre ?? '').trim().toLowerCase();
+}
+
+export function textoEtiqueta(etiqueta: string | null | undefined): string {
+  const texto = (etiqueta ?? '').trim();
+  return ETIQUETAS_EN_ORACION[texto.toLowerCase()] ?? texto;
+}
+
 export function formatearFecha(valor: string | null | undefined): string {
   if (!valor) return '';
   const partes = FECHA.exec(valor.trim());

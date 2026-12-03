@@ -50,7 +50,7 @@ describe('AdminFuncionariosContentComponent', () => {
     expect(tabla.textContent).toContain('Cargo');
     expect(tabla.textContent).not.toContain('Dependencia');
     expect(tabla.querySelector('tbody')!.textContent).toContain('Vicedecanatura');
-    expect(tabla.querySelector('tbody')!.textContent).toContain('Examen Supletorio');
+    expect(tabla.querySelector('tbody')!.textContent).toContain('Examen supletorio');
     const componente = fixture.componentInstance;
     componente.filtro = { nombre: '', apellido: 'Ruiz', cargo: 'Vice' };
     componente.buscar();
@@ -118,7 +118,7 @@ describe('AdminFuncionariosContentComponent', () => {
     expect(componente.cargoEditado).toBe('Vicedecanatura');
     const dialogo = document.querySelector('[data-dialogo-editar]') as HTMLElement;
     expect(dialogo.querySelector('[data-username]')!.textContent).toContain('aruiz');
-    expect(dialogo.querySelector('[data-procesos]')!.textContent).toContain('Examen Supletorio');
+    expect(dialogo.querySelector('[data-procesos]')!.textContent).toContain('Examen supletorio');
     expect(dialogo.querySelector('[data-aviso-procesos]')).not.toBeNull();
     expect(dialogo.querySelector('input[id="Nombre de usuario"]')).toBeNull();
     expect(dialogo.querySelector('input[id="Contraseña"]')).toBeNull();

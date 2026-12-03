@@ -31,10 +31,10 @@ describe('EstCatalogoSolicitudesContentComponent', () => {
     const tarjetas: any[] = Array.from(harness.routeNativeElement!.querySelectorAll('article.tramite'));
     expect(tarjetas.length).toBe(3);
     const titulos = tarjetas.map(t => t.querySelector('h2').textContent.trim());
-    expect(titulos).toEqual(['Cancelación de Matrícula', 'Cancelación de Asignatura', 'Examen Supletorio']);
+    expect(titulos).toEqual(['Solicitud de cancelación de matrícula', 'Solicitud de cancelación de asignatura', 'Solicitud de examen supletorio']);
     expect(tarjetas[0].querySelectorAll('[data-lista="requisitos"] li').length).toBe(3);
-    expect(tarjetas[1].querySelectorAll('[data-lista="anexos"] li').length).toBe(3);
-    expect(tarjetas[2].querySelector('.descripcion').textContent).toContain('examen parcial, final o de habilitación');
+    expect(tarjetas[1].querySelectorAll('[data-lista="anexos"] li').length).toBe(2);
+    expect(tarjetas[2].querySelector('.descripcion').textContent).toContain('en una fecha distinta un examen');
     expect(tarjetas[0].querySelector('[data-lista="anexos"] li').textContent.trim())
       .toContain('Formato oficial PA-GA-4-FOR-83');
   });
@@ -42,7 +42,7 @@ describe('EstCatalogoSolicitudesContentComponent', () => {
   it('ninguna ficha ofrece descargar un formato fijo, porque el sistema genera el formato oficial', async () => {
     const harness = await abrir();
     const lineas: HTMLElement[] = Array.from(harness.routeNativeElement!.querySelectorAll('[data-tramite="/estudiante/examen-supletorio"] [data-lista="anexos"] li'));
-    expect(lineas.length).toBe(2);
+    expect(lineas.length).toBe(1);
     expect(lineas[0].textContent).toContain('Formato oficial PM-FO-4-FOR-23');
     expect(harness.routeNativeElement!.querySelectorAll('[data-descargar-formato]').length).toBe(0);
   });
@@ -63,7 +63,7 @@ describe('EstCatalogoSolicitudesContentComponent', () => {
     for (const ruta of rutas) {
       await harness.navigateByUrl('/estudiante/catalogo');
       const boton = harness.routeNativeElement!.querySelector(`[data-tramite="${ruta}"] a.iniciar`) as HTMLAnchorElement;
-      expect(boton.textContent!.trim()).toBe('Iniciar solicitud →');
+      expect(boton.textContent!.trim()).toBe('Diligenciar solicitud');
       expect(boton.getAttribute('href')).toBe(ruta);
       boton.click();
       await harness.fixture.whenStable();

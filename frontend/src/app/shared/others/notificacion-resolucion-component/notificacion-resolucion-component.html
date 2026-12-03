@@ -91,10 +91,10 @@
 @if (hayAcciones) {
 <section class="tarjeta tarjeta-acciones" data-acciones-notificacion>
   @if (n.editable) {
-  <app-simple-button-component data-accion="REPROGRAMAR" label="Reprogramar o editar" width="auto" height="38px" color="#2A3A86"
+  <app-simple-button-component data-accion="REPROGRAMAR" label="Reprogramar o modificar" width="auto" height="38px" color="#2A3A86"
     [disabled]="enviando" (clicked)="abrir('reprogramar')">
   </app-simple-button-component>
-  <app-simple-button-component data-accion="FIRMA" label="El estudiante firmó" width="auto" height="38px" color="#2A3A86"
+  <app-simple-button-component data-accion="FIRMA" label="Registrar firma del estudiante" width="auto" height="38px" color="#2A3A86"
     [disabled]="enviando" (clicked)="abrir('firma')">
   </app-simple-button-component>
   }
@@ -130,7 +130,7 @@
     </div>
     <app-texto-comunicacion-component etiqueta="Mensaje que recibirá DARCA" [(texto)]="textoDarca" [valores]="valoresDarca"
       [resaltar]="false" [error]="errores['textoDarca'] || ''" [ayuda]="ayudaDarca"
-      tituloVista="Así lo recibirá DARCA" data-campo-texto-darca>
+      tituloVista="Vista previa del mensaje a DARCA" data-campo-texto-darca>
     </app-texto-comunicacion-component>
     }
     @case ('reintentar') {

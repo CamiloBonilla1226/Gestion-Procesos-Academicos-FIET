@@ -32,7 +32,7 @@
     </section>
 
     @if (!remision.ordenDelDia) {
-    <p class="nota-aviso mb-0" data-aviso-sin-orden>La solicitud todavía no está en una orden del día.</p>
+    <p class="nota-aviso mb-0" data-aviso-sin-orden>La solicitud aún no ha sido incluida en una orden del día.</p>
     }
 
     <section class="bloque-consejo">
@@ -110,7 +110,7 @@
       </div>
       @if (!decidida && pendientes > 0) {
       <p class="nota-gris mb-0" data-aviso-pendientes>
-        {{ pendientes === 1 ? 'Falta decidir 1 asignatura.' : 'Faltan decidir ' + pendientes + ' asignaturas.' }}
+        {{ pendientes === 1 ? 'Queda 1 asignatura pendiente de decisión.' : 'Quedan ' + pendientes + ' asignaturas pendientes de decisión.' }}
       </p>
       }
       @if (!decidida) {
@@ -163,7 +163,7 @@
         <div data-campo="consecutivoFiet">
           <app-input-text-component label="Consecutivo FIET" [required]="true" [(value)]="consecutivoFiet">
           </app-input-text-component>
-          <small class="nota-gris d-block" data-ayuda-consecutivo>Número que la Facultad asigna a la Resolución o al Oficio. Es el número con el que se genera la Resolución.</small>
+          <small class="nota-gris d-block" data-ayuda-consecutivo>Número que la Facultad asigna a la Resolución o al oficio. Es el número con el que se genera la Resolución.</small>
           @if (errores.consecutivoFiet) {
           <small class="text-danger">{{ errores.consecutivoFiet }}</small>
           }

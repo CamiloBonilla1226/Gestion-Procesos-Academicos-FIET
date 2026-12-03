@@ -1,7 +1,7 @@
 <app-sidebar-component [buttons]="[
-    { label: '| Mi Usuario', imgUrl: 'buttons/usuario.svg', route: '/estudiante' },
-    { label: '| Solicitudes', imgUrl: 'buttons/add.svg', route: '/estudiante/catalogo',
+    { label: '| Información del usuario', imgUrl: 'buttons/usuario.svg', route: '/estudiante' },
+    { label: '| Radicación de solicitudes', imgUrl: 'buttons/add.svg', route: '/estudiante/catalogo',
       activaEn: ['/estudiante/cancelacion-matricula', '/estudiante/cancelacion-asignatura', '/estudiante/examen-supletorio'] },
-    { label: '| Mis solicitudes', imgUrl: 'buttons/solicitudes.svg', route: '/estudiante/solicitudes' },
+    { label: '| Solicitudes radicadas', imgUrl: 'buttons/solicitudes.svg', route: '/estudiante/solicitudes' },
   ]" (buttonClicked)="onSidebarButtonClick($event)">
 </app-sidebar-component>

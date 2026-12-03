@@ -12,6 +12,7 @@ import { ChangePasswordComponent } from '../../../change-password-component/chan
 import { FuncionarioAcademicoService } from '../../../../core/services/funcionario-academico-service';
 import { FuncionarioAcademicoDTORespuesta } from '../../../../core/models/FuncionarioAcademico/DTOResponse/FuncionarioAcademicoDTORespuesta';
 import { ROLES_ACADEMICOS } from '../../../../core/constantes/procesos-academicos';
+import { textoProceso } from '../../../../core/utils/formato';
 
 @Component({
   selector: 'app-info-usuario-content-component',
@@ -53,7 +54,7 @@ export class InfoUsuarioContentComponent implements OnInit {
   }
 
   get procesosAsignados(): string[] {
-    return (this.funcionarioAcademico?.tiposSolicitud ?? []).map(tipo => tipo.nombre);
+    return (this.funcionarioAcademico?.tiposSolicitud ?? []).map(tipo => textoProceso(tipo.nombre));
   }
 
   private cargarFuncionarioAcademico(user: any): void {

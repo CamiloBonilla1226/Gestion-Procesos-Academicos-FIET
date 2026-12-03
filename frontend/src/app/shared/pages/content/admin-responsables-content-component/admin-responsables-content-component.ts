@@ -10,6 +10,7 @@ import { ErrorHandlerService } from '../../../../core/services/error-handler-ser
 import { ToastService } from '../../../../core/services/toast-service';
 import { TipoSolicitudAcademicaDTORespuesta } from '../../../../core/models/CatalogoAcademico/DTOResponse/TipoSolicitudAcademicaDTORespuesta';
 import { mensajesDeError } from '../../../../core/utils/usuarios-academicos';
+import { procesoEnFrase, textoProceso } from '../../../../core/utils/formato';
 
 const MAXIMO_FUNCIONARIOS_EN_LISTA = 100;
 
@@ -20,6 +21,7 @@ const MAXIMO_FUNCIONARIOS_EN_LISTA = 100;
 })
 export class AdminResponsablesContentComponent implements OnInit {
   readonly encabezados: TableHeader[] = [{ title: 'Proceso' }, { title: 'Responsable actual' }];
+  readonly procesoEnFrase = procesoEnFrase;
 
   tipos: TipoSolicitudAcademicaDTORespuesta[] = [];
   filas: Record<string, string>[] = [];
@@ -58,7 +60,7 @@ export class AdminResponsablesContentComponent implements OnInit {
           this.tipos = tipos ?? [];
           this.filas = this.tipos.map(t => ({
             uuid: t.uuidTipoSolicitudAcademica,
-            'Proceso': t.nombre,
+            'Proceso': textoProceso(t.nombre),
             'Responsable actual': t.nombreFuncionarioAcademico || 'Sin responsable'
           }));
         },
@@ -114,7 +116,7 @@ export class AdminResponsablesContentComponent implements OnInit {
       return;
     }
     if (this.funcionarioElegido === this.seleccionado.uuidFuncionarioAcademico) {
-      this.error = 'Ese funcionario ya es el responsable de este proceso.';
+      this.error = 'El funcionario seleccionado ya es el responsable de este proceso.';
       return;
     }
     this.error = '';
@@ -125,7 +127,7 @@ export class AdminResponsablesContentComponent implements OnInit {
       .pipe(finalize(() => (this.enviando = false)))
       .subscribe({
         next: actualizado => {
-          this.toastService.showSuccess('Operación realizada', `${actualizado.nombre} quedó a cargo de ${actualizado.nombreFuncionarioAcademico ?? 'el funcionario elegido'}.`);
+          this.toastService.showSuccess('Operación realizada', `${textoProceso(actualizado.nombre)} quedó a cargo de ${actualizado.nombreFuncionarioAcademico ?? 'el funcionario seleccionado'}.`);
           this.dialogoVisible = false;
           this.cargar();
         },

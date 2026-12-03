@@ -182,7 +182,7 @@ export class EstCancelacionMatriculaContentComponent implements OnInit {
     this.intentoEnvio = true;
     this.errores = this.validar();
     if (Object.keys(this.errores).length > 0) {
-      this.toastService.showError('Formulario incompleto', 'Hay campos pendientes o con errores.');
+      this.toastService.showError('Formulario incompleto', 'Existen campos pendientes por diligenciar o con errores.');
       return;
     }
     this.enviando = true;
@@ -199,7 +199,7 @@ export class EstCancelacionMatriculaContentComponent implements OnInit {
       .subscribe({
         next: respuesta => {
           this.radicacion = respuesta;
-          this.toastService.showSuccess('Formato generado', `Radicado ${respuesta.radicado}: descargue, firme y suba el formato`);
+          this.toastService.showSuccess('Formato generado', `Radicado ${respuesta.radicado}. Se debe descargar, firmar y cargar el formato.`);
         },
         error: err => {
           this.erroresServidor = erroresDeCampos(err);

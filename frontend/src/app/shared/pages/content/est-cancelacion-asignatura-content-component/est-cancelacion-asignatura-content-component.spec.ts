@@ -158,7 +158,7 @@ describe('EstCancelacionAsignaturaContentComponent', () => {
       asignaturas: ['am-1', 'am-3'],
       soportes: []
     });
-    expect(toast.showSuccess).toHaveBeenCalledWith('Solicitud generada', 'Radicado 2026-CA-0003: se descarga el formato para firmarlo');
+    expect(toast.showSuccess).toHaveBeenCalledWith('Solicitud generada', 'Radicado 2026-CA-0003. El formato se descargará para su firma.');
     expect(router.navigate).not.toHaveBeenCalled();
   });
 

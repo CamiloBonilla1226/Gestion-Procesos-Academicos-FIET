@@ -15,8 +15,8 @@
   <div class="nota-aviso" data-aviso-consulta>
     <p class="mb-1"><strong>Solicitud remitida al Consejo de Facultad</strong></p>
     <p class="mb-0">
-      La continúa el encargado del trámite que designó el Consejo. Aquí se puede consultar su estado, la decisión y el historial para
-      informar al estudiante; cuando se responda, aparecerá en las solicitudes respondidas.
+      El trámite continúa a cargo del encargado designado por el Consejo de Facultad. En esta sección se pueden consultar su estado, la decisión y el historial para
+      informar al estudiante; una vez respondida, la solicitud se registrará en Solicitudes respondidas.
     </p>
   </div>
   }
@@ -79,7 +79,7 @@
     <div class="tarjeta-body">
       @if (editable) {
       <p class="ayuda-tabla">
-        Se deben diligenciar los datos de la Facultad en cada fila; son opcionales. Las faltas y la nota aceptan un
+        Los datos de la Facultad en cada fila son opcionales. Las faltas y la nota admiten un
         número o un texto de hasta 20 caracteres.
       </p>
       }
@@ -90,7 +90,7 @@
       </p>
       @if (asignaturasSinSituaciones > 0) {
       <p class="nota-aviso mb-3" data-aviso-ajustes>
-        Faltan situaciones en {{ asignaturasSinSituaciones === 1 ? 'una asignatura aprobada' : asignaturasSinSituaciones + ' asignaturas aprobadas' }}.
+        Hay situaciones pendientes en {{ asignaturasSinSituaciones === 1 ? 'una asignatura aprobada' : asignaturasSinSituaciones + ' asignaturas aprobadas' }}.
       </p>
       }
       }
@@ -247,7 +247,7 @@
         </app-simple-button-component>
       </div>
       @if (solicitud.formatoFirmadoDecanoUuid || formatoDecanoSubido) {
-      <p class="nota-gris mb-0" data-formato-decano-cargado>Ya se guardó el formato firmado por el Decano. Si se selecciona otro, lo reemplaza al enviar la respuesta.</p>
+      <p class="nota-gris mb-0" data-formato-decano-cargado>El formato firmado por el Decano ya se encuentra registrado. Si se selecciona otro, este lo reemplazará al enviar la respuesta.</p>
       } @else if (!archivoFormatoDecano) {
       <p class="nota-aviso mb-0" data-falta-formato-decano>"Enviar respuesta" se habilita cuando se seleccione el formato firmado por el Decano.</p>
       }
@@ -286,7 +286,7 @@
         escaneada en un solo PDF de máximo 10 MB; se guarda al remitir a la Secretaria del Decano.
       </p>
       @if (hayResolucion) {
-      <p class="nota-gris mb-0" data-resolucion-firmada-cargada>Ya hay una Resolución firmada cargada. Si se selecciona otra, la reemplaza al remitir.</p>
+      <p class="nota-gris mb-0" data-resolucion-firmada-cargada>Existe una Resolución firmada cargada. Si se selecciona otra, esta la reemplazará al remitir.</p>
       }
       <app-input-anexo-upload-component #entradaFirmada [tipoAnexo]="tipoResolucionFirmada" [uploadedFile]="archivoResolucion"
         (fileSelected)="alSeleccionarResolucionFirmada($event, entradaFirmada)" (fileRemoved)="alQuitarResolucion()">
@@ -307,8 +307,8 @@
     </header>
     <div class="tarjeta-body d-flex flex-column gap-2">
       <p class="nota-gris mb-0" data-nota-firmados>
-        El encargado del trámite adjuntó la Resolución y el formato firmados por el Decano. Solo falta notificar al estudiante con
-        "Enviar respuesta": el mensaje para que se acerque a la Decanatura y la comunicación de la Resolución si no se acerca.
+        El encargado del trámite adjuntó la Resolución y el formato firmados por el Decano. Únicamente resta notificar al estudiante mediante
+        "Enviar respuesta", que incluye el mensaje para que se presente en la Decanatura y la comunicación de la Resolución en caso de no presentarse.
       </p>
       <div class="d-flex flex-wrap gap-2">
         <app-simple-button-component data-accion="DESCARGAR_RESOLUCION_FIRMADA" label="Descargar Resolución" width="auto" height="34px"
@@ -425,8 +425,8 @@
       <section class="d-flex flex-column gap-2" data-firmados-adjuntos>
         <h4 class="subtitulo mb-0">Resolución y formato firmados por el Decano</h4>
         <p class="nota-gris mb-0">
-          Ya los adjuntó el encargado del trámite. El mensaje inmediato le pide al estudiante acercarse a la Decanatura para
-          notificarse; si no se acerca, en la fecha programada se le envía la Resolución por correo y DARCA recibe la suya.
+          Fueron adjuntados por el encargado del trámite. El mensaje inmediato solicita al estudiante presentarse en la Decanatura para
+          notificarse; en caso de no presentarse, en la fecha programada se le envía la Resolución por correo electrónico y DARCA recibe la comunicación correspondiente.
         </p>
       </section>
       } @else {

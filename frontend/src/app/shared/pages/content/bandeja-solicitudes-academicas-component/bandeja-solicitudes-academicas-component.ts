@@ -32,10 +32,10 @@ import {
   paginar,
   totalPaginas
 } from '../../../../core/utils/bandeja-solicitudes';
-import { formatearFechaHora } from '../../../../core/utils/formato';
+import { formatearFechaHora, textoEtiqueta, textoProceso } from '../../../../core/utils/formato';
 
 const TITULOS_BANDEJA: Record<RolEtiqueta, string> = {
-  ESTUDIANTE: 'Mis trámites radicados',
+  ESTUDIANTE: 'Relación de solicitudes radicadas',
   FUNCIONARIO: 'Gestión de solicitudes',
   DECANO: 'Solicitudes remitidas por el Funcionario Académico'
 };
@@ -74,6 +74,7 @@ export class BandejaSolicitudesAcademicasComponent implements OnInit, OnChanges 
   readonly tamanioPagina = 10;
   readonly todos = TODOS_LOS_TIPOS;
   readonly opcionesTipo = Object.values(TIPOS_SOLICITUD_ACADEMICA);
+  readonly textoProceso = textoProceso;
 
   headers: TableHeader[] = [];
   recibidas: SolicitudAcademicaResumenDTORespuesta[] = [];
@@ -148,7 +149,7 @@ export class BandejaSolicitudesAcademicasComponent implements OnInit, OnChanges 
     this.errorCarga = false;
     this.bandejaDelRol().subscribe({
       next: solicitudes => {
-        this.recibidas = solicitudes ?? [];
+        this.recibidas = (solicitudes ?? []).map(solicitud => ({ ...solicitud, etiqueta: textoEtiqueta(solicitud.etiqueta) }));
         this.cargando = false;
         this.aplicarModo();
       },
@@ -291,7 +292,7 @@ export class BandejaSolicitudesAcademicasComponent implements OnInit, OnChanges 
       'Estudiante': solicitud.nombreEstudiante,
       'Documento': solicitud.numeroDocumento ?? '',
       'Código': solicitud.codigoEstudiantil ?? '',
-      'Tipo de proceso': solicitud.tipoSolicitud,
+      'Tipo de proceso': textoProceso(solicitud.tipoSolicitud),
       [COLUMNA_FECHA]: formatearFechaHora(solicitud.fechaCreacion),
       [this.columnaEstado]: solicitud.etiqueta
     };

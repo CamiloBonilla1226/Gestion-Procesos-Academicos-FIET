@@ -17,7 +17,7 @@
     </p>
     @if (asignaturasSinSituaciones > 0) {
     <p class="nota-aviso mb-0" data-aviso-situaciones>
-      En la tabla de asignaturas aún faltan situaciones en
+      En la tabla de asignaturas hay situaciones pendientes en
       {{ asignaturasSinSituaciones === 1 ? 'una asignatura aprobada' : asignaturasSinSituaciones + ' asignaturas aprobadas' }}.
       Se recomienda completarlas antes de generar la resolución; de lo contrario, la tabla de la resolución quedará incompleta.
     </p>
@@ -26,7 +26,7 @@
     <div class="nota-aviso d-flex flex-column gap-2" data-confirmar-regenerar>
       <span>Al generar nuevamente se reemplazarán los textos editados por los de la solicitud. ¿Desea continuar?</span>
       <div class="d-flex flex-wrap gap-2">
-        <app-simple-button-component data-boton-confirmar-regenerar label="Sí, generar nuevamente" width="auto" height="34px"
+        <app-simple-button-component data-boton-confirmar-regenerar label="Generar nuevamente" width="auto" height="34px"
           color="#D0463B" [disabled]="cargando" (clicked)="generar()">
         </app-simple-button-component>
         <app-simple-button-component data-boton-cancelar-regenerar label="Cancelar" width="auto" height="34px" color="#2A3A86"

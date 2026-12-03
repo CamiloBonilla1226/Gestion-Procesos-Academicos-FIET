@@ -17,7 +17,7 @@ export class TextoComunicacionComponent {
   @Input() error = '';
   @Input() ayuda = '';
   @Input() sugerido = '';
-  @Input() tituloVista = 'Así saldrá';
+  @Input() tituloVista = 'Vista previa';
   @Input() conVista = true;
   @Output() textoChange = new EventEmitter<string>();
 

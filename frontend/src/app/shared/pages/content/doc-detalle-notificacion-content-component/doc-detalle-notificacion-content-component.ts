@@ -9,7 +9,7 @@ import { NotificacionDocenteDetalleDTORespuesta } from '../../../../core/models/
 import { AnexoNotificacionDTORespuesta } from '../../../../core/models/NotificacionDocente/DTOResponse/AnexoNotificacionDTORespuesta';
 import { CAUSAS_SUPLETORIO, CODIGOS_ERROR } from '../../../../core/constantes/procesos-academicos';
 import { categoriaEstado } from '../../../../core/constantes/etiquetas-academicas';
-import { formatearFecha, formatearFechaHora } from '../../../../core/utils/formato';
+import { formatearFecha, formatearFechaHora, procesoEnFrase } from '../../../../core/utils/formato';
 import { guardarArchivo } from '../../../../core/utils/descargas';
 import { leerCodigoError } from '../../../../core/utils/errores-http';
 import { RUTA_NOTIFICACIONES_DOCENTE } from '../doc-notificaciones-content-component/doc-notificaciones-content-component';
@@ -28,6 +28,7 @@ const TEXTOS_CAUSA: Record<string, string> = {
 export class DocDetalleNotificacionContentComponent implements OnInit {
   readonly formatearFecha = formatearFecha;
   readonly formatearFechaHora = formatearFechaHora;
+  readonly procesoEnFrase = procesoEnFrase;
   readonly rutaLista = RUTA_NOTIFICACIONES_DOCENTE;
 
   uuidNotificacion = '';

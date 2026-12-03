@@ -63,7 +63,7 @@ describe('EliminacionRespuestasComponent', () => {
     expect(servicio.contarRespuestasEliminables).toHaveBeenCalledWith('2026-10-01', '2026-10-05');
     expect(componente.dialogoVisible).toBeTrue();
     expect(componente.mensajeConfirmacion).toBe(
-      'Se eliminarán 3 respuestas entre 1 de octubre de 2026 y 5 de octubre de 2026. Esta acción no se puede deshacer. ¿Seguro?');
+      'Se eliminarán 3 respuestas entre 1 de octubre de 2026 y 5 de octubre de 2026. Esta acción no se puede deshacer. ¿Desea continuar?');
     componente.desde = '2026-01-01';
     componente.confirmar();
     expect(servicio.eliminarRespuestas).toHaveBeenCalledWith('2026-10-01', '2026-10-05');

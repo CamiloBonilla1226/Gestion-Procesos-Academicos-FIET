@@ -50,7 +50,7 @@
         @for (soporte of soportesElegidos; track $index) {
         <li class="d-flex justify-content-between align-items-center gap-2" data-soporte>
           <span class="text-break">{{ soporte.name }} ({{ formatearTamanio(soporte.size) }})</span>
-          <app-simple-button-component label="Quitar" width="80px" height="28px" color="#D0463B" [contorno]="true"
+          <app-simple-button-component label="Retirar" width="80px" height="28px" color="#D0463B" [contorno]="true"
             [disabled]="subiendo" (clicked)="quitarSoporte($index)">
           </app-simple-button-component>
         </li>

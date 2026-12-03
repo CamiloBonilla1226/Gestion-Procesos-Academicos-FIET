@@ -1,8 +1,8 @@
 <app-sidebar-component [buttons]="[
-    { label: '| Mi Usuario', imgUrl: 'buttons/usuario.svg', route: '/funcionario-academico' },
+    { label: '| Información del usuario', imgUrl: 'buttons/usuario.svg', route: '/funcionario-academico' },
     { label: '| Gestión de solicitudes', imgUrl: 'buttons/solicitudes.svg', children: [
-      { label: '| Solicitudes', imgUrl: 'buttons/solicitudes.svg', route: '/funcionario-academico/solicitudes' },
-      { label: '| Respuestas', imgUrl: 'buttons/solicitudes.svg', route: '/funcionario-academico/respuestas' }
+      { label: '| Solicitudes recibidas', imgUrl: 'buttons/solicitudes.svg', route: '/funcionario-academico/solicitudes' },
+      { label: '| Solicitudes respondidas', imgUrl: 'buttons/solicitudes.svg', route: '/funcionario-academico/respuestas' }
     ] }
   ]" (buttonClicked)="onSidebarButtonClick($event)">
 </app-sidebar-component>

@@ -150,7 +150,7 @@ describe('BandejaSolicitudesAcademicasComponent', () => {
     it('Solicitudes solo muestra las no finalizadas y su filtro de estado no ofrece Respondida', () => {
       const fixture = crearEnModo('solicitudes');
       expect(radicados(fixture)).toEqual(['2026-CA-0001', '2026-CA-0003', '2026-CA-0005']);
-      expect(opcionesEstado(fixture)).toEqual(['Todos', 'En Gestión', 'Pendiente', 'Pendiente Notificar']);
+      expect(opcionesEstado(fixture)).toEqual(['Todos', 'En gestión', 'Pendiente', 'Pendiente de notificación']);
       expect(fixture.nativeElement.querySelector('.tarjeta-head h2').textContent.trim()).toBe('Gestión de solicitudes');
       expect(encabezados(fixture)).not.toContain('Decisión del Decano');
     });
@@ -223,7 +223,7 @@ describe('BandejaSolicitudesAcademicasComponent', () => {
       fixture.detectChanges();
       expect(instancia.estadoFiltro).toBe(instancia.todos);
       expect(radicados(fixture)).toEqual(['2026-CA-0001', '2026-CA-0003', '2026-CA-0005']);
-      expect(opcionesEstado(fixture)).toEqual(['Todos', 'En Gestión', 'Pendiente', 'Pendiente Notificar']);
+      expect(opcionesEstado(fixture)).toEqual(['Todos', 'En gestión', 'Pendiente', 'Pendiente de notificación']);
       expect(servicio.getSolicitudesFuncionario).toHaveBeenCalledTimes(1);
     });
 
@@ -376,7 +376,7 @@ describe('BandejaSolicitudesAcademicasComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Número de identificación');
     expect(filas(fixture).length).toBe(2);
     expect(fixture.nativeElement.querySelector('app-barra-busqueda-component')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.tarjeta-head h2').textContent.trim()).toBe('Mis trámites radicados');
+    expect(fixture.nativeElement.querySelector('.tarjeta-head h2').textContent.trim()).toBe('Relación de solicitudes radicadas');
   });
 
   it('el Decano ve la columna y el filtro de decision', () => {
@@ -415,10 +415,10 @@ describe('BandejaSolicitudesAcademicasComponent', () => {
     servicio.getSolicitudesFuncionario.and.returnValue(of(lista));
     const fixture = crear('FUNCIONARIO');
     const componente = fixture.componentInstance;
-    expect(componente.opcionesEstado).toEqual(['En Gestión', 'Pendiente']);
+    expect(componente.opcionesEstado).toEqual(['En gestión', 'Pendiente']);
 
     const select = fixture.nativeElement.querySelector('#filtro-estado') as HTMLSelectElement;
-    select.value = 'En Gestión';
+    select.value = 'En gestión';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(filas(fixture).length).toBe(2);

@@ -245,7 +245,7 @@ describe('EstExamenSupletorioContentComponent', () => {
     fixture.componentInstance.radicar();
     http.expectOne(URL).flush({ uuidSolicitudAcademica: 's-7', radicado: '2026-ES-0007' });
     fixture.detectChanges();
-    expect(toast.showSuccess).toHaveBeenCalledWith('Formato generado', 'Radicado 2026-ES-0007: descargue, firme y suba el formato');
+    expect(toast.showSuccess).toHaveBeenCalledWith('Formato generado', 'Radicado 2026-ES-0007. Se debe descargar, firmar y cargar el formato.');
     expect(router.navigate).not.toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('[data-estado="pendiente-firma"]').textContent).toContain('2026-ES-0007');
     expect(fixture.nativeElement.querySelector('[data-boton-radicar]')).toBeNull();

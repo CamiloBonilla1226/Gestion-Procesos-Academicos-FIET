@@ -72,7 +72,7 @@ describe('InfoUsuarioContentComponent Mi usuario', () => {
     expect(fixture.nativeElement.textContent).toContain('Secretaría académica');
     const procesos = Array.from(fixture.nativeElement.querySelectorAll('[data-seccion="procesos-asignados"] li'))
       .map((li: any) => li.textContent.trim());
-    expect(procesos).toEqual(['Cancelación de Matrícula', 'Examen Supletorio']);
+    expect(procesos).toEqual(['Cancelación de matrícula', 'Examen supletorio']);
   });
 
   it('si falla la consulta del funcionario no muestra cargo ni procesos', () => {

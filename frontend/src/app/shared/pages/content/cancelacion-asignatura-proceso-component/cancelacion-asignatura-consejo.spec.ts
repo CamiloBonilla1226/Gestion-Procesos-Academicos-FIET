@@ -61,7 +61,8 @@ describe('CancelacionAsignaturaProcesoComponent con el Consejo de Facultad', () 
     catalogo.getSituaciones.and.returnValue(of([
       { uuidSituacionAcademica: 'r0', codigo: 'R1', nombre: 'Cursada por primera vez', ambito: 'MATRICULA' },
       { uuidSituacionAcademica: 'r2', codigo: 'R2', nombre: '(R2) Cursada por segunda vez', ambito: 'MATRICULA' },
-      { uuidSituacionAcademica: 'r4', codigo: 'R4', nombre: '(R4) Cursada por cuarta vez', ambito: 'MATRICULA' },
+      { uuidSituacionAcademica: 'r3m', codigo: 'R3', nombre: '(R3) Cursada por tercera vez', ambito: 'MATRICULA' },
+      { uuidSituacionAcademica: 'r4', codigo: 'R4', nombre: '(R4) Cursada por cuarta vez', ambito: null },
       { uuidSituacionAcademica: 'r3', codigo: 'C1', nombre: 'No cursada', ambito: 'CANCELACION' }
     ]));
     TestBed.configureTestingModule({
@@ -160,10 +161,11 @@ describe('CancelacionAsignaturaProcesoComponent con el Consejo de Facultad', () 
     fixture.detectChanges();
   }
 
-  it('ofrece R4 entre las situaciones en la matricula', () => {
+  it('no ofrece R4, retirada, entre las situaciones en la matricula', () => {
     const fixture = crear(solicitud(['REMITIR_DECANO', 'REMITIR_CONSEJO'], 'RADICADA'), [asignatura('as-1', 'Cálculo II', null)]);
     const opciones = Array.from(fixture.nativeElement.querySelectorAll('[data-campo="situacion"] option')).map((o: any) => o.textContent.trim());
-    expect(opciones).toContain('(R4) Cursada por cuarta vez');
+    expect(opciones).toContain('(R3) Cursada por tercera vez');
+    expect(opciones).not.toContain('(R4) Cursada por cuarta vez');
   });
 
   it('sin situacion en todas las asignaturas no habilita ninguna remision y lo explica', () => {
@@ -190,17 +192,17 @@ describe('CancelacionAsignaturaProcesoComponent con el Consejo de Facultad', () 
     expect(fixture.componentInstance.dialogoVisible).toBeFalse();
   });
 
-  it('con alguna en cuarta vez solo habilita Remitir al Consejo y nombra la asignatura', () => {
+  it('con alguna en tercera vez solo habilita Remitir al Consejo y nombra la asignatura', () => {
     const fixture = crear(solicitud(['REMITIR_DECANO', 'REMITIR_CONSEJO'], 'RADICADA'),
       [asignatura('as-1', 'Cálculo II', null), asignatura('as-2', 'Física I', null)]);
     elegirSituacion(fixture, 'as-1', 'r0');
-    elegirSituacion(fixture, 'as-2', 'r4');
+    elegirSituacion(fixture, 'as-2', 'r3m');
     expect(deshabilitado(fixture, 'REMITIR_DECANO')).toBeTrue();
     expect(deshabilitado(fixture, 'REMITIR_CONSEJO')).toBeFalse();
     const aviso = fixture.nativeElement.querySelector('[data-aviso-ruta]');
     expect(aviso.getAttribute('data-ruta')).toBe('CONSEJO');
     expect(aviso.textContent).toContain('Física I');
-    expect(aviso.textContent).toContain('(R4) Cursada por cuarta vez');
+    expect(aviso.textContent).toContain('(R3) Cursada por tercera vez');
     fixture.componentInstance.abrir('REMITIR_DECANO');
     expect(fixture.componentInstance.dialogoVisible).toBeFalse();
     expect(cancelaciones.remitirADecano).not.toHaveBeenCalled();

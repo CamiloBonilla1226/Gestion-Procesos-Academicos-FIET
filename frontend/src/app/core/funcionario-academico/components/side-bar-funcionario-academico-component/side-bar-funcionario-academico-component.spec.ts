@@ -24,18 +24,18 @@ describe('SideBarFuncionarioAcademicoComponent', () => {
 
   it('agrupa Solicitudes y debajo Respuestas, y marca Solicitudes en su ruta', () => {
     const { fixture } = crear('/funcionario-academico/solicitudes');
-    expect(subitems(fixture.nativeElement)).toEqual(['Solicitudes', 'Respuestas']);
-    expect(activos(fixture.nativeElement)).toEqual(['Solicitudes']);
+    expect(subitems(fixture.nativeElement)).toEqual(['Solicitudes recibidas', 'Solicitudes respondidas']);
+    expect(activos(fixture.nativeElement)).toEqual(['Solicitudes recibidas']);
   });
 
   it('marca Respuestas en su ruta', () => {
     const { fixture } = crear('/funcionario-academico/respuestas');
-    expect(activos(fixture.nativeElement)).toEqual(['Respuestas']);
+    expect(activos(fixture.nativeElement)).toEqual(['Solicitudes respondidas']);
   });
 
-  it('Mi Usuario queda activo solo en el inicio', () => {
+  it('Información del usuario queda activo solo en el inicio', () => {
     const { fixture } = crear('/funcionario-academico');
-    expect(activos(fixture.nativeElement)).toEqual(['Mi Usuario']);
+    expect(activos(fixture.nativeElement)).toEqual(['Información del usuario']);
   });
 
   it('el subitem Respuestas navega a su ruta', () => {

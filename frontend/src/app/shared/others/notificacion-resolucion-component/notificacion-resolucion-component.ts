@@ -79,7 +79,7 @@ export class NotificacionResolucionComponent implements OnChanges {
   programacion: ProgramacionEnEdicion = { fecha: '', numero: '', anio: '', decision: '' };
   archivoFirma: File | null = null;
   textoDarca = '';
-  readonly ayudaDarca = '{fecha} se reemplaza por la fecha de hoy, cuando sale el correo.';
+  readonly ayudaDarca = '{fecha} se reemplaza por la fecha de envío del correo.';
   errores: Record<string, string> = {};
 
   constructor(

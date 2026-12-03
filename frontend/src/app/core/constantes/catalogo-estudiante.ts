@@ -14,50 +14,47 @@ export interface TramiteCatalogo {
 
 export const TRAMITES_ESTUDIANTE: TramiteCatalogo[] = [
   {
-    titulo: 'Cancelación de Matrícula',
+    titulo: 'Solicitud de cancelación de matrícula',
     icono: 'buttons/folder.svg',
     ruta: '/estudiante/cancelacion-matricula',
-    descripcion: 'Retiro total de las asignaturas matriculadas en el periodo académico vigente. El estudiante deja de cursar el semestre.',
+    descripcion: 'Retiro de la totalidad de las asignaturas matriculadas en el periodo académico vigente.',
     requisitos: [
-      'Estar matriculado en el periodo académico vigente.',
-      'Exponer y sustentar el motivo de la solicitud.',
+      'Contar con matrícula vigente en el periodo académico.',
+      'Exponer el motivo de la solicitud.',
       'Encontrarse a paz y salvo con la Universidad.'
     ],
     anexos: [
-      { texto: 'Formato oficial PA-GA-4-FOR-83, que el sistema genera al enviar la solicitud: se imprime, se firma y se sube escaneado.' },
-      { texto: 'Paz y salvo de Bibliotecas, Deportes y Recreación, Salud Integral y División Financiera.' },
-      { texto: 'Cupón de Confirmación de la Intervención Psicosocial.' },
+      { texto: 'Formato oficial PA-GA-4-FOR-83, generado por el sistema al enviar la solicitud. Debe imprimirse, firmarse y cargarse escaneado.' },
+      { texto: 'Documento en PDF con los paz y salvos de Bibliotecas, Deportes y Recreación, Salud Integral y División de Gestión Financiera.' },
       { texto: 'Carné estudiantil o constancia de no trámite.' }
     ]
   },
   {
-    titulo: 'Cancelación de Asignatura',
+    titulo: 'Solicitud de cancelación de asignatura',
     icono: 'buttons/remove_selection.svg',
     ruta: '/estudiante/cancelacion-asignatura',
-    descripcion: 'Retiro de una o varias asignaturas del periodo académico vigente. El resto de la matrícula permanece activa.',
+    descripcion: 'Retiro de una o varias asignaturas del periodo académico vigente, sin afectar el resto de la matrícula.',
     requisitos: [
-      'No cursar la asignatura en calidad de repitente.',
-      'Que la asignatura no sea co-requisito de otra en curso.',
-      'Contar con nota promedio igual o superior a 3.0.'
+      'Estar matriculado en la asignatura que se solicita cancelar.',
+      'Exponer el motivo de la solicitud.'
     ],
     anexos: [
-      { texto: 'Formato oficial PA-GA-4-FOR-84, que el sistema genera al enviar la solicitud: se imprime, se firma y se sube escaneado.' },
-      { texto: 'Además del formato no se exigen otros documentos; solo se requiere indicar el motivo.' },
-      { texto: 'Soporte que respalde el motivo, de forma opcional.' }
+      { texto: 'Formato oficial PA-GA-4-FOR-84, generado por el sistema al enviar la solicitud. Debe imprimirse, firmarse y cargarse escaneado.' },
+      { texto: 'Soporte que respalde el motivo (opcional).' }
     ]
   },
   {
-    titulo: 'Examen Supletorio',
+    titulo: 'Solicitud de examen supletorio',
     icono: 'buttons/historial.svg',
     ruta: '/estudiante/examen-supletorio',
-    descripcion: 'Autorización para presentar en fecha distinta un examen parcial, final o de habilitación no presentado en la fecha programada.',
+    descripcion: 'Autorización para presentar en una fecha distinta un examen que no fue presentado en la fecha programada.',
     requisitos: [
-      'Justificar la inasistencia o acreditar cruce con otro examen.',
-      'Contar con la firma del docente que orienta la asignatura.'
+      'Justificar la inasistencia o acreditar el cruce con otro examen.',
+      'Contar con la firma del docente de la asignatura y, en caso de cruce, con la del docente de la asignatura cruzada.',
+      'En caso de aprobación, pagar los derechos correspondientes y presentar el comprobante antes del examen.'
     ],
     anexos: [
-      { texto: 'Formato oficial PM-FO-4-FOR-23, que el sistema genera al enviar la solicitud: se imprime, lo firman el estudiante y el docente de la asignatura (y el de la asignatura cruzada, si hay cruce) y se sube escaneado.' },
-      { texto: 'Soporte de la justificación, solo si la causa no es un cruce de exámenes.' }
+      { texto: 'Formato oficial PM-FO-4-FOR-23. Debe imprimirse, contar con las firmas requeridas y cargarse escaneado.' }
     ]
   }
 ];

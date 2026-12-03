@@ -226,7 +226,7 @@ describe('CancelacionAsignaturaProcesoComponent', () => {
     ]);
     expect(encabezados(fixture)).toEqual([
       'Código', 'Asignatura', 'Espacio a diligenciar por la Facultad a la que pertenece el estudiante',
-      'No. Faltas', 'Nota', 'Situación Académica de la(s) Asignatura(s)', 'En la Matrícula', 'Al Cancelar'
+      'No. Faltas', 'Nota', 'Situación académica de la(s) asignatura(s)', 'En la matrícula', 'Al cancelar'
     ]);
     expect(fixture.nativeElement.querySelectorAll('tbody tr')[1].textContent).toContain('2.4');
     expect(fixture.nativeElement.textContent).not.toContain('Nota menor a 3.0');
@@ -431,7 +431,7 @@ describe('CancelacionAsignaturaProcesoComponent', () => {
       expect(tabla.getAttribute('data-editable')).toBe('si');
       expect(encabezados(fixture)).toEqual([
         'Código', 'Asignatura', 'Espacio a diligenciar por la Facultad a la que pertenece el estudiante',
-        'No. Faltas', 'Nota', 'Situación Académica de la(s) Asignatura(s)', 'En la Matrícula', 'Al Cancelar'
+        'No. Faltas', 'Nota', 'Situación académica de la(s) asignatura(s)', 'En la matrícula', 'Al cancelar'
       ]);
       const fila = tabla.querySelector('[data-fila="as-1"]') as HTMLElement;
       expect(Array.from(fila.querySelectorAll('[data-campo]')).map(c => c.getAttribute('data-campo'))).toEqual([
@@ -530,8 +530,8 @@ describe('CancelacionAsignaturaProcesoComponent', () => {
       expect(fixture.componentInstance.columnas.map(c => c.titulo)).toEqual([
         'Código', 'Asignatura', 'Faltas', 'Nota', 'Situación en la matrícula', 'Situación al cancelar', 'Decisión del Decano'
       ]);
-      expect(encabezados(fixture)).toContain('Al Cancelar');
-      expect(encabezados(fixture)).not.toContain('Al Matricularla de Nuevo');
+      expect(encabezados(fixture)).toContain('Al cancelar');
+      expect(encabezados(fixture)).not.toContain('Al matricularla de nuevo');
       expect(encabezados(fixture)).not.toContain('Observación de la decisión');
       const fila1 = fixture.nativeElement.querySelector('[data-fila="as-1"]') as HTMLElement;
       expect(fila1.textContent).toContain('No cursada');
@@ -789,7 +789,7 @@ describe('CancelacionAsignaturaProcesoComponent', () => {
     it('el Funcionario ve Al matricularla de nuevo en lugar de Cumple condiciones, sin marcas ni aviso de cambios del Decano', () => {
       for (const etapa of ['APROBADA_POR_DECANO', 'RECHAZADA_POR_DECANO', 'APROBADA']) {
         const fixture = crear(solicitud([], etapa, true, 'Respondida'), DECIDIDAS);
-        expect(encabezados(fixture)).withContext(etapa).toContain('Al Matricularla de Nuevo');
+        expect(encabezados(fixture)).withContext(etapa).toContain('Al matricularla de nuevo');
         expect(encabezados(fixture)).withContext(etapa).not.toContain('Cumple condiciones');
         expect(encabezados(fixture)).withContext(etapa).not.toContain('Evaluación del Funcionario');
         expect(fixture.nativeElement.querySelector('[data-cambiada-decano]')).withContext(etapa).toBeNull();
