@@ -6,7 +6,7 @@ export const RUTAS_REMISION = {
 export type RutaRemision = (typeof RUTAS_REMISION)[keyof typeof RUTAS_REMISION];
 
 export const SITUACION_RUTA_DECANO = 'R1';
-export const SITUACIONES_RUTA_CONSEJO: readonly string[] = ['R1R', 'R2', 'R3', 'R4'];
+export const SITUACIONES_RUTA_CONSEJO: readonly string[] = ['R1R', 'R2', 'R3'];
 
 export function rutaDeRemision(codigos: (string | null | undefined)[]): RutaRemision | null {
   if (codigos.length === 0 || codigos.some(codigo => !codigo)) return null;

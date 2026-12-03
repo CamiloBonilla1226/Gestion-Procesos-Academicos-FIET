@@ -320,7 +320,6 @@ public class ResolucionCancelacionAsignaturaCUImplAdaptador implements Resolucio
             case "R1R" -> "repetición por primera vez (R1)";
             case "R2" -> "repetición por segunda vez (R2)";
             case "R3" -> "repetición por tercera vez (R3)";
-            case "R4" -> "repetición por cuarta vez (R4)";
             case "R1" -> "primera matrícula";
             default -> "repitente";
         };

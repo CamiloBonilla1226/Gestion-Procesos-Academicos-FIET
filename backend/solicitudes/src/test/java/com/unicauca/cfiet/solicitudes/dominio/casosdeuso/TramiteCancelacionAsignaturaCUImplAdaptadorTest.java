@@ -259,8 +259,10 @@ class TramiteCancelacionAsignaturaCUImplAdaptadorTest {
                         .ambito(AmbitoSituacionAcademica.MATRICULA).build(),
                 SituacionAcademicaAsignatura.builder().uuidSituacionAcademica("sit-b").codigo("R2").nombre("Cursada por segunda vez")
                         .ambito(AmbitoSituacionAcademica.MATRICULA).build(),
-                SituacionAcademicaAsignatura.builder().uuidSituacionAcademica("sit-e").codigo("R4").nombre("(R4) Cursada por cuarta vez")
+                SituacionAcademicaAsignatura.builder().uuidSituacionAcademica("sit-e").codigo("R3").nombre("(R3) Cursada por tercera vez")
                         .ambito(AmbitoSituacionAcademica.MATRICULA).build(),
+                SituacionAcademicaAsignatura.builder().uuidSituacionAcademica("sit-f").codigo("R4").nombre("(R4) Cursada por cuarta vez")
+                        .ambito(null).build(),
                 SituacionAcademicaAsignatura.builder().uuidSituacionAcademica("sit-c").codigo("C1").nombre("No vista")
                         .ambito(AmbitoSituacionAcademica.CANCELACION).build(),
                 SituacionAcademicaAsignatura.builder().uuidSituacionAcademica("sit-d").codigo("C2").nombre("Perdida")
@@ -403,19 +405,14 @@ class TramiteCancelacionAsignaturaCUImplAdaptadorTest {
     }
 
     @Test
-    void unaAsignaturaEnCuartaVezTambienVaAlConsejo() {
+    void laCuartaVezRetiradaNoSeAceptaEnNingunaRuta() {
         enEtapa(RADICADA);
-        List<EvaluacionAsignatura> conCuarta = List.of(evaluacion("as-1", 0, "4.5", "sit-e", null),
+        List<EvaluacionAsignatura> conCuarta = List.of(evaluacion("as-1", 0, "4.5", "sit-f", null),
                 evaluacion("as-2", 0, "4.0", "sit-a", null), evaluacion("as-3", 0, "4.0", "sit-a", null));
 
-        ErrorReglaNegocioVioladaExcepcion error = falla(() -> casoDeUso.remitirADecano(SOLICITUD, conCuarta, null, TOKEN_FUNCIONARIO));
-        assertTrue(error.getMessage().contains("(R4) Cursada por cuarta vez"));
+        assertThrows(ErrorMalFormatoExcepcion.class, () -> casoDeUso.remitirAConsejo(SOLICITUD, conCuarta, null, TOKEN_FUNCIONARIO));
+        assertThrows(ErrorMalFormatoExcepcion.class, () -> casoDeUso.remitirADecano(SOLICITUD, conCuarta, null, TOKEN_FUNCIONARIO));
         verificarQueNoSeEscribioNada();
-
-        casoDeUso.remitirAConsejo(SOLICITUD, conCuarta, null, TOKEN_FUNCIONARIO);
-
-        assertEquals(EN_REVISION_CONSEJO, etapaGuardada());
-        assertEquals("R4", asignaturasGuardadas().get(0).getSituacionMatricula().getCodigo());
     }
 
     @Test

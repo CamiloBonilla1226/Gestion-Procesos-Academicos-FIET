@@ -106,7 +106,7 @@ INSERT IGNORE INTO SITUACION_ACADEMICA_ASIGNATURA (uuidSituacionAcademica, codig
 ('01e928be-eaa1-49f2-9361-c01474105a33', 'R1R', '(R1) Cursada por primera vez', 'MATRICULA'),
 ('fa14cee3-6e4f-4178-955c-ba73312e08cb', 'R2', '(R2) Cursada por segunda vez', 'MATRICULA'),
 ('a6077d43-d5fc-4e8d-9424-18c549515c24', 'R3', '(R3) Cursada por tercera vez', 'MATRICULA'),
-('052d8e16-91d2-420b-b44e-fadd6908c000', 'R4', '(R4) Cursada por cuarta vez', 'MATRICULA'),
+('052d8e16-91d2-420b-b44e-fadd6908c000', 'R4', '(R4) Cursada por cuarta vez', NULL),
 ('73e1a062-b426-4f52-9cd9-e884f9f65df3', 'C1', 'No cursada', 'CANCELACION'),
 ('a36ac5d2-2c4f-4a23-a212-e1cb2e54fc1b', 'C2', 'Como perdida', 'CANCELACION');
 
@@ -117,6 +117,7 @@ UPDATE TIPO_ANEXO_ACADEMICO SET obligatorio = 0, vigente = 0 WHERE uuidTipoAnexo
 UPDATE TIPO_ANEXO_ACADEMICO SET obligatorio = 0, vigente = 0 WHERE uuidTipoAnexoAcademico = 'a6305ab3-9e82-40da-ba52-7f9cc6cce16f';
 UPDATE SITUACION_ACADEMICA_ASIGNATURA SET ambito = 'MATRICULA' WHERE uuidSituacionAcademica IN ('62aa0705-f878-408e-8111-78691c1a871a', 'fa14cee3-6e4f-4178-955c-ba73312e08cb', 'a6077d43-d5fc-4e8d-9424-18c549515c24');
 UPDATE SITUACION_ACADEMICA_ASIGNATURA SET ambito = NULL WHERE uuidSituacionAcademica = '6eec86b1-53da-4c65-baa9-96bf67669c13';
+UPDATE SITUACION_ACADEMICA_ASIGNATURA SET ambito = NULL WHERE uuidSituacionAcademica = '052d8e16-91d2-420b-b44e-fadd6908c000';
 UPDATE PROGRAMA_ACADEMICO SET sigla = 'PIET' WHERE uuidProgramaAcademico = '14299e0f-8da8-4c73-ad2b-b61e0c52b7f5';
 UPDATE PROGRAMA_ACADEMICO SET sigla = 'PIS' WHERE uuidProgramaAcademico = '5d73d656-2504-44cc-ab6e-5cd10b500abf';
 UPDATE PROGRAMA_ACADEMICO SET sigla = 'PIAI' WHERE uuidProgramaAcademico = '8606cf01-c111-4aef-92cd-a111cb7b7a38';
