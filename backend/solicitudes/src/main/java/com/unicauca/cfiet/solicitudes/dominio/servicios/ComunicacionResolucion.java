@@ -78,6 +78,7 @@ public class ComunicacionResolucion {
     private static final String MARCA_FIRMA = "{firma}";
 
     private final FirmaCorreo firma;
+    private final FirmaCorreo firmaConsejo;
     private final String prefijo;
     private final String prefijoConsejo;
 
@@ -86,7 +87,12 @@ public class ComunicacionResolucion {
     }
 
     public ComunicacionResolucion(FirmaCorreo firma, String prefijo, String prefijoConsejo) {
+        this(firma, firma, prefijo, prefijoConsejo);
+    }
+
+    public ComunicacionResolucion(FirmaCorreo firma, FirmaCorreo firmaConsejo, String prefijo, String prefijoConsejo) {
         this.firma = firma;
+        this.firmaConsejo = firmaConsejo == null || firmaDe(firmaConsejo).isEmpty() ? firma : firmaConsejo;
         this.prefijo = prefijo == null ? "" : prefijo;
         this.prefijoConsejo = prefijoConsejo == null || prefijoConsejo.isBlank() ? this.prefijo : prefijoConsejo;
     }
@@ -104,7 +110,7 @@ public class ComunicacionResolucion {
     }
 
     public String plantillaMensajeInicial(boolean consejo) {
-        return (consejo ? MENSAJE_INICIAL_CONSEJO : MENSAJE_INICIAL).replace(FIRMA, firma());
+        return (consejo ? MENSAJE_INICIAL_CONSEJO : MENSAJE_INICIAL).replace(FIRMA, firma(consejo));
     }
 
     public String plantillaComunicacion() {
@@ -112,7 +118,7 @@ public class ComunicacionResolucion {
     }
 
     public String plantillaComunicacion(boolean consejo) {
-        return COMUNICACION_ESTUDIANTE.replace("{prefijo}", getPrefijo(consejo)).replace("{firma}", firma());
+        return COMUNICACION_ESTUDIANTE.replace("{prefijo}", getPrefijo(consejo)).replace("{firma}", firma(consejo));
     }
 
     public String asuntoMensajeInicial(String radicado) {
@@ -120,13 +126,18 @@ public class ComunicacionResolucion {
     }
 
     public CorreoPreparado comunicacionEstudiante(String destinatario, String nombreCompleto, NotificacionResolucion notificacion) {
+        return comunicacionEstudiante(destinatario, nombreCompleto, notificacion, false);
+    }
+
+    public CorreoPreparado comunicacionEstudiante(String destinatario, String nombreCompleto, NotificacionResolucion notificacion,
+                                                  boolean consejo) {
         Map<String, String> valores = Map.of(
                 "numero", valor(notificacion.getNumeroResolucion()),
-                "prefijo", prefijo,
+                "prefijo", getPrefijo(consejo),
                 "anio", notificacion.getAnioResolucion() == null ? "" : String.valueOf(notificacion.getAnioResolucion()),
                 "nombre", valor(nombreCompleto),
                 "decision", valor(notificacion.getDecision()),
-                "firma", firma());
+                "firma", firma(consejo));
         String plantilla = notificacion.getTextoComunicacion() == null || notificacion.getTextoComunicacion().isBlank()
                 ? COMUNICACION_ESTUDIANTE : notificacion.getTextoComunicacion();
         List<List<FragmentoTexto>> parrafos = parrafos(plantilla, valores);
@@ -153,7 +164,7 @@ public class ComunicacionResolucion {
         if (limpio.toUpperCase().startsWith(INICIO_TITULO)) return ESTILO_TITULO;
         if (limpio.contains(MARCA_NUMERO)) return ESTILO_CENTRADO;
         if (limpio.equalsIgnoreCase(DESPEDIDA)) return ESTILO_DESPEDIDA;
-        if (limpio.equals(MARCA_FIRMA) || (!firma().isEmpty() && limpio.equals(firma()))) return ESTILO_FIRMA;
+        if (limpio.equals(MARCA_FIRMA) || esFirma(limpio, firma(false)) || esFirma(limpio, firma(true))) return ESTILO_FIRMA;
         return ESTILO_PARRAFO;
     }
 
@@ -234,7 +245,16 @@ public class ComunicacionResolucion {
         fragmentos.add(FragmentoTexto.builder().texto(texto).resaltado(resaltado).build());
     }
 
-    private String firma() {
+    private boolean esFirma(String bloque, String firmaTexto) {
+        return !firmaTexto.isEmpty() && bloque.equals(firmaTexto);
+    }
+
+    private String firma(boolean consejo) {
+        return firmaDe(consejo ? firmaConsejo : firma);
+    }
+
+    private static String firmaDe(FirmaCorreo firma) {
+        if (firma == null) return "";
         return Stream.of(firma.getNombre(), firma.getCargo(), firma.getDependencia(), firma.getFacultad())
                 .filter(linea -> linea != null && !linea.isBlank())
                 .map(String::trim)

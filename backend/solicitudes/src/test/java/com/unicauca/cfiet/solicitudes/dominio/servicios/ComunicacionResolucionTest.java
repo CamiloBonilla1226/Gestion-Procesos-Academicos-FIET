@@ -186,4 +186,42 @@ class ComunicacionResolucionTest {
         assertTrue(conConsejo.plantillaComunicacion(true).contains("RESOLUCIÓN No. 8.4.3-4.4/{numero}"));
         assertEquals("8.4.2-4.10/", new ComunicacionResolucion(FirmaCorreo.builder().build(), "8.4.2-4.10/").getPrefijo(true));
     }
+
+    private static final String FIRMA_CONSEJO = "Olga Córdoba Solano\nSecretaria Decanatura\n"
+            + "Facultad de Ingeniería Electrónica y Telecomunicaciones";
+
+    private ComunicacionResolucion conFirmaConsejo() {
+        FirmaCorreo firma = FirmaCorreo.builder().nombre("CRISTIAN ESTIBEN ILLERA OSPITIA").cargo("Apoyo Administrativo")
+                .dependencia("Decanatura").facultad("Facultad de Ingeniería Electrónica y Telecomunicaciones").build();
+        FirmaCorreo consejo = FirmaCorreo.builder().nombre("Olga Córdoba Solano").cargo("Secretaria Decanatura").dependencia("")
+                .facultad("Facultad de Ingeniería Electrónica y Telecomunicaciones").build();
+        return new ComunicacionResolucion(firma, consejo, "8.4.2-4.10/", "8.4.3-4.4/");
+    }
+
+    @Test
+    void despuesDelConsejoFirmaLaSecretariaDeLaDecanatura() {
+        ComunicacionResolucion conSecretaria = conFirmaConsejo();
+
+        assertTrue(conSecretaria.plantillaMensajeInicial(true).endsWith("Atentamente,\n\n" + FIRMA_CONSEJO));
+        assertTrue(conSecretaria.plantillaComunicacion(true).endsWith("Cordialmente,\n\n" + FIRMA_CONSEJO));
+        assertTrue(conSecretaria.plantillaMensajeInicial(false).endsWith(FIRMA));
+        assertFalse(conSecretaria.plantillaMensajeInicial(false).contains("Olga"));
+    }
+
+    @Test
+    void laComunicacionDelConsejoLlenaLaFirmaDeLaSecretariaYLaPoneEnNegrilla() {
+        NotificacionResolucion notificacion = notificacion("15", "aprueba la");
+        notificacion.setTextoComunicacion("Texto {numero}\n\nCordialmente,\n\n{firma}");
+
+        CorreoPreparado correo = conFirmaConsejo().comunicacionEstudiante("e@unicauca.edu.co", "Laura", notificacion, true);
+
+        assertTrue(correo.getTexto().endsWith(FIRMA_CONSEJO));
+        assertTrue(correo.getHtml().contains("font-weight:bold\">Olga Córdoba Solano<br>Secretaria Decanatura<br>"));
+    }
+
+    @Test
+    void sinFirmaDelConsejoSeUsaLaDeSiempre() {
+        assertTrue(comunicacion.plantillaMensajeInicial(true).endsWith(FIRMA));
+    }
+
 }

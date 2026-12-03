@@ -225,7 +225,7 @@ public class NotificacionResolucionCUImplAdaptador implements NotificacionResolu
             errores.add("No se pudo leer la solicitud: " + error.getMessage());
         }
         CorreoPreparado alEstudiante = solicitud == null || notificacion.isFirmada() ? null
-                : comunicacion.comunicacionEstudiante(correoDe(solicitud), nombreDe(solicitud), notificacion);
+                : comunicacion.comunicacionEstudiante(correoDe(solicitud), nombreDe(solicitud), notificacion, solicitud.pasoPorConsejo());
         if (alEstudiante != null && notificacion.getFechaEnvioEstudiante() == null) {
             try {
                 alEstudiante.setAdjuntos(adjuntosEstudiante(solicitud, ahora));
