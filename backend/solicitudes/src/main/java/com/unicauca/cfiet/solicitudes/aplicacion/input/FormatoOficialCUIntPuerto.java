@@ -15,7 +15,8 @@ public interface FormatoOficialCUIntPuerto {
 
     void descartar(String uuidSolicitudAcademica, String token);
 
-    ArchivoAdjunto componer(String uuidSolicitudAcademica, List<ValorProvisionalFormato> valoresProvisionales, String token);
+    ArchivoAdjunto componer(String uuidSolicitudAcademica, List<ValorProvisionalFormato> valoresProvisionales, Boolean decisionDecano,
+                            String token);
 
     void guardarAjuste(String uuidSolicitudAcademica, BigDecimal ajusteXmm, BigDecimal ajusteYmm, String token);
 

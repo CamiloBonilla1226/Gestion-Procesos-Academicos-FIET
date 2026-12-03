@@ -132,11 +132,14 @@ public class FormatoOficialCUImplAdaptador implements FormatoOficialCUIntPuerto 
     }
 
     @Override
-    public ArchivoAdjunto componer(String uuidSolicitudAcademica, List<ValorProvisionalFormato> valoresProvisionales, String token) {
+    public ArchivoAdjunto componer(String uuidSolicitudAcademica, List<ValorProvisionalFormato> valoresProvisionales, Boolean decisionDecano,
+                                   String token) {
         ActorSolicitud actor = actorConRol(uuidSolicitudAcademica, token, Set.of(RolEtiquetaEtapa.FUNCIONARIO, RolEtiquetaEtapa.DECANO));
         DetalleSolicitudAcademica detalle = consultaCU.getDetalle(uuidSolicitudAcademica, token);
         List<ValorProvisionalFormato> provisionales = provisionalesDe(actor.getRol(), valoresProvisionales);
         DatosFormatoOficial datos = datos(detalle, token, true, provisionales);
+        if (datos.getDecisionDecano() == null && decisionDelDecanoEnCurso(actor.getRol(), detalle.getSolicitudAcademica()))
+            datos.setDecisionDecano(decisionDecano);
         byte[] escaneo = detalle.getFormatoFirmadoEstudianteUuid() == null ? null
                 : consultaCU.descargarAnexo(uuidSolicitudAcademica, detalle.getFormatoFirmadoEstudianteUuid(), token).getContenido();
         SolicitudAcademica solicitud = detalle.getSolicitudAcademica();
@@ -161,6 +164,12 @@ public class FormatoOficialCUImplAdaptador implements FormatoOficialCUIntPuerto 
         solicitudGateway.guardarAjusteFormato(solicitud.getUuidSolicitudAcademica(), x, y);
         log.crearLog("Ajustar formato oficial",
                 String.format("Solicitud académica %s: ajuste del formato X=%s mm, Y=%s mm", solicitud.getRadicado(), x, y), token);
+    }
+
+    private boolean decisionDelDecanoEnCurso(RolEtiquetaEtapa rol, SolicitudAcademica solicitud) {
+        TipoProcesoAcademico proceso = procesoDe(solicitud);
+        return rol == RolEtiquetaEtapa.DECANO && proceso != TipoProcesoAcademico.CANCELACION_ASIGNATURA
+                && EN_REVISION_DECANO.equals(solicitud.getEtapa().getCodigo());
     }
 
     private List<ValorProvisionalFormato> provisionalesDe(RolEtiquetaEtapa rol, List<ValorProvisionalFormato> valores) {

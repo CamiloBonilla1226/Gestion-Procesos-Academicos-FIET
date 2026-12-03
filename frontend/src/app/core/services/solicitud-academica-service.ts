@@ -100,9 +100,14 @@ export class SolicitudAcademicaService {
     return this.http.delete<void>(`${this.url}/${uuidSolicitud}/estudiante`);
   }
 
-  descargarFormatoCompuesto(uuidSolicitud: string, valoresProvisionales: ValorProvisionalFormatoDTOPeticion[] = []): Observable<Blob> {
+  descargarFormatoCompuesto(
+    uuidSolicitud: string,
+    valoresProvisionales: ValorProvisionalFormatoDTOPeticion[] = [],
+    decisionDecano: boolean | null = null
+  ): Observable<Blob> {
+    const cuerpo = decisionDecano === null ? { valoresProvisionales } : { valoresProvisionales, decisionDecano };
     return this.http
-      .post(`${this.url}/${uuidSolicitud}/formato/compuesto`, { valoresProvisionales }, { responseType: 'blob' })
+      .post(`${this.url}/${uuidSolicitud}/formato/compuesto`, cuerpo, { responseType: 'blob' })
       .pipe(parsearErrorBlob());
   }
 

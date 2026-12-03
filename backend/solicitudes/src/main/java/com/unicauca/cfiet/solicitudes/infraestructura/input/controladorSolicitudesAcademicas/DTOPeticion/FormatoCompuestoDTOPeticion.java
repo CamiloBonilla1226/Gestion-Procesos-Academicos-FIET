@@ -12,6 +12,7 @@ import java.util.List;
 @NoArgsConstructor
 public class FormatoCompuestoDTOPeticion {
     private List<ValorProvisionalDTOPeticion> valoresProvisionales = new ArrayList<>();
+    private Boolean decisionDecano;
 
     @Data
     @AllArgsConstructor

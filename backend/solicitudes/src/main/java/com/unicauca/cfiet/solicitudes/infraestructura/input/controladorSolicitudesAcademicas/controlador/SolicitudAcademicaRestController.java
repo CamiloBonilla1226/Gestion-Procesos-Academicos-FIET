@@ -247,7 +247,8 @@ public class SolicitudAcademicaRestController {
                         .aprobada(valor.getAprobada())
                         .build())
                 .toList();
-        return descarga(formatoCU.componer(uuidSolicitud, valores, token.substring(7)));
+        Boolean decisionDecano = peticion == null ? null : peticion.getDecisionDecano();
+        return descarga(formatoCU.componer(uuidSolicitud, valores, decisionDecano, token.substring(7)));
     }
 
     @PreAuthorize(ApplicationConstantes.FUNCIONARIO_ACADEMICO_ACCESO)

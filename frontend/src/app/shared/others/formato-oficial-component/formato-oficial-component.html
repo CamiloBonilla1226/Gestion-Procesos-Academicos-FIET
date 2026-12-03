@@ -11,7 +11,7 @@
     </p>
     <div class="d-flex flex-wrap gap-2">
       @if (tieneEscaneo) {
-      <app-simple-button-component data-boton-ver-escaneo [label]="abriendoEscaneo ? 'Descargando...' : 'Ver escaneo del estudiante'"
+      <app-simple-button-component data-boton-ver-escaneo [label]="abriendoEscaneo ? 'Abriendo...' : 'Ver escaneo del estudiante'"
         width="auto" height="38px" color="#2A3A86" [contorno]="true" [disabled]="abriendoEscaneo" (clicked)="verEscaneo()">
       </app-simple-button-component>
       }
@@ -20,7 +20,7 @@
         color="#2A3A86" [disabled]="descargando" (clicked)="descargarCompuesto()">
       </app-simple-button-component>
       @if (tieneFormatoDecano) {
-      <app-simple-button-component data-boton-ver-formato-decano [label]="abriendoFormatoDecano ? 'Descargando...' : 'Ver formato firmado por el Decano'"
+      <app-simple-button-component data-boton-ver-formato-decano [label]="abriendoFormatoDecano ? 'Abriendo...' : 'Ver formato firmado por el Decano'"
         width="auto" height="38px" color="#2A3A86" [contorno]="true" [disabled]="abriendoFormatoDecano" (clicked)="verFormatoDecano()">
       </app-simple-button-component>
       }
@@ -30,6 +30,7 @@
       La solicitud se radicó sin escaneo del estudiante; el formato se arma sobre la plantilla con sus datos.
     </p>
     }
+    @if (permiteAjuste) {
     <div>
       <button type="button" class="btn btn-link p-0" data-alternar-ajuste [attr.aria-expanded]="verAjuste" (click)="alternarAjuste()">
         {{ verAjuste ? 'Ocultar el ajuste de la posición del texto' : 'Ajustar posición del texto' }}
@@ -37,7 +38,7 @@
       @if (verAjuste) {
       <div class="d-flex flex-column gap-2 mt-2" data-ajuste-formato>
         <p class="nota-gris mb-0">
-          Si el texto no coincide con las casillas del escaneo, se puede mover en milímetros: valores positivos en X lo llevan a la
+          Si el texto no coincide con las casillas del escaneo, es posible desplazarlo en milímetros: los valores positivos en X lo desplazan a la
           derecha y en Y hacia arriba. El rango permitido va de -15 a 15.
         </p>
         <div class="d-flex flex-wrap gap-3">
@@ -64,6 +65,7 @@
       </div>
       }
     </div>
+    }
     @if (pideFormatoDecano) {
     <div class="d-flex flex-column gap-2" data-carga-formato-decano>
       @if (tieneFormatoDecano) {
@@ -72,7 +74,7 @@
       </p>
       } @else {
       <p class="nota-aviso mb-0" data-falta-formato-decano>
-        Antes de enviar la respuesta o el recibo se debe subir el formato firmado por el Decano.
+        {{ avisoFaltaFormato }}
       </p>
       }
       <app-input-anexo-upload-component #entrada [tipoAnexo]="tipo" [uploadedFile]="archivo"
