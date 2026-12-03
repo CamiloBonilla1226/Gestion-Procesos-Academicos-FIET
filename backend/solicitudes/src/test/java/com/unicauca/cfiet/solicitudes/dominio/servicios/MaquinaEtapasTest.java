@@ -7,6 +7,7 @@ import com.unicauca.cfiet.solicitudes.dominio.modelos.ResultadoTransicion;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.RolEtiquetaEtapa;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.TipoProcesoAcademico;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.formateador.ExcepcionesFormateadorImplAdaptador;
+import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.MensajesError;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.excepcionesPropias.ErrorReglaNegocioVioladaExcepcion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -320,7 +321,7 @@ class MaquinaEtapasTest {
         assertRechazo("recibo", () -> maquina.transicionar(EXAMEN_SUPLETORIO, APROBADA_POR_DECANO, ENVIAR_RECIBO, FUNCIONARIO,
                 EntregaTransicion.builder().comprobante(true).build()));
         assertEquals(PENDIENTE_PAGO, maquina.transicionar(EXAMEN_SUPLETORIO, APROBADA_POR_DECANO, ENVIAR_RECIBO, FUNCIONARIO,
-                EntregaTransicion.builder().recibo(true).formatoDecano(true).build()).getEtapaSiguiente());
+                EntregaTransicion.builder().recibo(true).build()).getEtapaSiguiente());
     }
 
     @Test
@@ -332,9 +333,11 @@ class MaquinaEtapasTest {
     }
 
     @Test
-    void rechazarComprobanteExigeObservacionYAprobarloNoExigeNada() {
+    void rechazarComprobanteExigeObservacionYAprobarloExigeElFormatoDelDecano() {
         assertRechazo("observación", () -> maquina.transicionar(EXAMEN_SUPLETORIO, EN_VERIFICACION_PAGO, RECHAZAR_COMPROBANTE, FUNCIONARIO, null));
-        assertEquals(APROBADA, maquina.transicionar(EXAMEN_SUPLETORIO, EN_VERIFICACION_PAGO, APROBAR_COMPROBANTE, FUNCIONARIO, null).getEtapaSiguiente());
+        assertRechazo(MensajesError.FORMATO_DECANO_FALTANTE, () -> maquina.transicionar(EXAMEN_SUPLETORIO, EN_VERIFICACION_PAGO, APROBAR_COMPROBANTE, FUNCIONARIO, null));
+        assertEquals(APROBADA, maquina.transicionar(EXAMEN_SUPLETORIO, EN_VERIFICACION_PAGO, APROBAR_COMPROBANTE, FUNCIONARIO,
+                EntregaTransicion.builder().formatoDecano(true).build()).getEtapaSiguiente());
     }
 
     @Test

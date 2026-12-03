@@ -22,6 +22,7 @@ import com.unicauca.cfiet.solicitudes.infraestructura.output.correo.PreparacionC
 import com.unicauca.cfiet.solicitudes.infraestructura.output.formateador.ExcepcionesFormateadorImplAdaptador;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.excepcionesPropias.ErrorEntidadNoExisteExcepcion;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.excepcionesPropias.ErrorMalFormatoExcepcion;
+import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.MensajesError;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.manejadorExcepciones.excepcionesPropias.ErrorReglaNegocioVioladaExcepcion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -516,7 +517,7 @@ class SolicitudAcademicaCUImplAdaptadorTest {
     @Test
     void conElReciboEnLaBaseElFuncionarioEnviaElRecibo() {
         when(gateway.getPorUuid(SOLICITUD)).thenReturn(solicitud(tipoSupletorio(), APROBADA_POR_DECANO));
-        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(anexo(FORMATO_FIRMADO_DECANO), anexo(RECIBO_PAGO)));
+        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(anexo(RECIBO_PAGO)));
 
         SolicitudAcademica resultado = casoDeUso().cambiarEtapa(SOLICITUD, AccionEtapa.ENVIAR_RECIBO,
                 actor(FUNCIONARIO, RolEtiquetaEtapa.FUNCIONARIO), null, TOKEN);
@@ -738,7 +739,7 @@ class SolicitudAcademicaCUImplAdaptadorTest {
     }
 
     @Test
-    void laRespuestaDeMatriculaSaleConLaResolucionYElDocumentoAdicionalDespuesDeGuardar() {
+    void laRespuestaDeMatriculaSaleConLaResolucionSinElDocumentoAdicionalDespuesDeGuardar() {
         when(gateway.getPorUuid(SOLICITUD)).thenReturn(conDatosDeContacto(solicitud(tipoMatricula(), APROBADA_POR_DECANO)));
         when(resolucionGateway.existePorSolicitud(SOLICITUD)).thenReturn(true);
         when(resolucionGateway.getPorSolicitud(SOLICITUD)).thenReturn(escaneo());
@@ -756,12 +757,10 @@ class SolicitudAcademicaCUImplAdaptadorTest {
                 + "Estudiante Facultad de Ingeniería Electrónica y Telecomunicaciones" + System.lineSeparator() + System.lineSeparator()
                 + "Se adjunta la resolución correspondiente a su solicitud.", texto.getValue());
         assertFalse(texto.getValue().contains("Observación privada"));
-        assertEquals(2, adjuntos.getValue().size());
+        assertEquals(1, adjuntos.getValue().size());
         assertEquals("Resolucion-2026-XX-0001.pdf", adjuntos.getValue().get(0).getNombre());
         assertEquals("application/pdf", adjuntos.getValue().get(0).getTipoContenido());
         assertEquals(RUTA_ESCANEO, adjuntos.getValue().get(0).getUrlArchivo());
-        assertEquals("acta.pdf", adjuntos.getValue().get(1).getNombre());
-        assertEquals(RUTA_ADICIONAL, adjuntos.getValue().get(1).getUrlArchivo());
     }
 
     @Test
@@ -821,6 +820,7 @@ class SolicitudAcademicaCUImplAdaptadorTest {
     @Test
     void aprobarElComprobanteDelSupletorioTambienAvisa() {
         when(gateway.getPorUuid(SOLICITUD)).thenReturn(solicitud(tipoSupletorio(), EN_VERIFICACION_PAGO));
+        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(anexo(FORMATO_FIRMADO_DECANO), anexo(COMPROBANTE_PAGO)));
 
         casoDeUso().cambiarEtapa(SOLICITUD, AccionEtapa.APROBAR_COMPROBANTE, actor(FUNCIONARIO, RolEtiquetaEtapa.FUNCIONARIO), null, TOKEN);
 
@@ -830,7 +830,7 @@ class SolicitudAcademicaCUImplAdaptadorTest {
     @Test
     void enviarElReciboDelSupletorioAvisaAlEstudianteSinAdjuntosNiDarca() {
         when(gateway.getPorUuid(SOLICITUD)).thenReturn(conDatosDeContacto(solicitud(tipoSupletorio(), APROBADA_POR_DECANO)));
-        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(anexo(FORMATO_FIRMADO_DECANO), anexo(RECIBO_PAGO)));
+        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(anexo(RECIBO_PAGO)));
 
         casoDeUso().cambiarEtapa(SOLICITUD, AccionEtapa.ENVIAR_RECIBO, actor(FUNCIONARIO, RolEtiquetaEtapa.FUNCIONARIO), null, TOKEN);
 
@@ -850,13 +850,25 @@ class SolicitudAcademicaCUImplAdaptadorTest {
     @Test
     void enviarElReciboSinCorreoDelEstudianteIgualCambiaLaEtapa() {
         when(gateway.getPorUuid(SOLICITUD)).thenReturn(solicitud(tipoSupletorio(), APROBADA_POR_DECANO));
-        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(anexo(FORMATO_FIRMADO_DECANO), anexo(RECIBO_PAGO)));
+        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(anexo(RECIBO_PAGO)));
 
         SolicitudAcademica resultado = casoDeUso().cambiarEtapa(SOLICITUD, AccionEtapa.ENVIAR_RECIBO,
                 actor(FUNCIONARIO, RolEtiquetaEtapa.FUNCIONARIO), null, TOKEN);
 
         assertEquals(PENDIENTE_PAGO, resultado.getEtapa().getCodigo());
         verify(correo).enviar(isNull(), eq("Examen supletorio - Recibo de pago disponible - Radicado 2026-XX-0001"), any(), eq(List.of()));
+    }
+
+    @Test
+    void aprobarElComprobanteSinElFormatoDelDecanoNoGuardaNada() {
+        when(gateway.getPorUuid(SOLICITUD)).thenReturn(solicitud(tipoSupletorio(), EN_VERIFICACION_PAGO));
+        when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(anexo(RECIBO_PAGO), anexo(COMPROBANTE_PAGO)));
+
+        ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                () -> casoDeUso().cambiarEtapa(SOLICITUD, AccionEtapa.APROBAR_COMPROBANTE, actor(FUNCIONARIO, RolEtiquetaEtapa.FUNCIONARIO), null, TOKEN));
+
+        assertEquals(MensajesError.FORMATO_DECANO_FALTANTE, error.getMessage());
+        verificarQueNoSeGuardoNada();
     }
 
     @Test
@@ -922,11 +934,10 @@ class SolicitudAcademicaCUImplAdaptadorTest {
         SolicitudAcademicaCUImplAdaptador conNotificadorReal = new SolicitudAcademicaCUImplAdaptador(gateway, estudianteGateway,
                 tipoSolicitudGateway, etapaGateway, resolucionGateway, anexoGateway, usuarioActorGateway, almacenamiento,
                 new MaquinaEtapas(formateador), formateador, log, reloj("2026-03-10T15:00:00Z"), correo, real);
-        when(gateway.getPorUuid(SOLICITUD)).thenReturn(conDatosDeContacto(solicitud(tipoMatricula(), APROBADA_POR_DECANO)));
-        when(resolucionGateway.existePorSolicitud(SOLICITUD)).thenReturn(true);
+        when(gateway.getPorUuid(SOLICITUD)).thenReturn(conDatosDeContacto(solicitud(tipoMatricula(), RADICADA)));
 
-        assertDoesNotThrow(() -> conNotificadorReal.cambiarEtapa(SOLICITUD, AccionEtapa.ENVIAR_RESPUESTA,
-                actor(FUNCIONARIO, RolEtiquetaEtapa.FUNCIONARIO), null, TOKEN));
+        assertDoesNotThrow(() -> conNotificadorReal.cambiarEtapa(SOLICITUD, AccionEtapa.RECHAZAR_FUNCIONARIO,
+                actor(FUNCIONARIO, RolEtiquetaEtapa.FUNCIONARIO), "No procede", TOKEN));
 
         verify(gateway).actualizarEtapa(any(), any());
         verify(correo, times(1)).enviar(eq("est@unicauca.edu.co"), eq("Notificación de Cancelación de matrícula"), any(), any());

@@ -65,7 +65,7 @@
     @if (esEstudiante) {
     El comprobante de pago se encuentra en verificación por parte del Funcionario Académico.
     } @else {
-    El comprobante de pago está en la sección Anexos y espera la verificación del Funcionario Académico.
+    El comprobante de pago se encuentra en la sección Anexos, pendiente de verificación por parte del Funcionario Académico.
     }
   </p>
   } @else if (avisoEtapa === 'COMPROBANTE_RECHAZADO') {
@@ -79,6 +79,8 @@
   }
 
   <app-formato-oficial-component [uuidSolicitud]="uuidSolicitud" [solicitud]="solicitud" [rol]="rol"
+    [permiteAjuste]="false" [etapasFormatoDecano]="etapasFormatoDecano" [avisoFaltaFormato]="avisoFormatoDecano"
+    [decisionProvisional]="decisionSeleccionada"
     (formatoSubido)="recargar()">
   </app-formato-oficial-component>
 

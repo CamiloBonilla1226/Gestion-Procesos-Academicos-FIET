@@ -67,9 +67,9 @@ public class MaquinaEtapas {
             new Transicion(CANCELACIONES, APROBADA_POR_DECANO, AccionEtapa.ENVIAR_RESPUESTA, APROBADA, RolEtiquetaEtapa.FUNCIONARIO, false, true, false, false, false, true, false),
             new Transicion(CANCELACIONES, RECHAZADA_POR_DECANO, AccionEtapa.ENVIAR_RESPUESTA, RECHAZADA, RolEtiquetaEtapa.FUNCIONARIO, false, true, false, false, false, true, false),
             new Transicion(SUPLETORIO, RECHAZADA_POR_DECANO, AccionEtapa.ENVIAR_RESPUESTA, RECHAZADA, RolEtiquetaEtapa.FUNCIONARIO, false, false, false, false, false, true, false),
-            new Transicion(SUPLETORIO, APROBADA_POR_DECANO, AccionEtapa.ENVIAR_RECIBO, PENDIENTE_PAGO, RolEtiquetaEtapa.FUNCIONARIO, false, false, true, false, false, true, false),
+            new Transicion(SUPLETORIO, APROBADA_POR_DECANO, AccionEtapa.ENVIAR_RECIBO, PENDIENTE_PAGO, RolEtiquetaEtapa.FUNCIONARIO, false, false, true, false),
             new Transicion(SUPLETORIO, PENDIENTE_PAGO, AccionEtapa.SUBIR_COMPROBANTE, EN_VERIFICACION_PAGO, RolEtiquetaEtapa.ESTUDIANTE, false, false, false, true),
-            new Transicion(SUPLETORIO, EN_VERIFICACION_PAGO, AccionEtapa.APROBAR_COMPROBANTE, APROBADA, RolEtiquetaEtapa.FUNCIONARIO, false, false, false, false),
+            new Transicion(SUPLETORIO, EN_VERIFICACION_PAGO, AccionEtapa.APROBAR_COMPROBANTE, APROBADA, RolEtiquetaEtapa.FUNCIONARIO, false, false, false, false, false, true, false),
             new Transicion(SUPLETORIO, EN_VERIFICACION_PAGO, AccionEtapa.RECHAZAR_COMPROBANTE, RECHAZADA, RolEtiquetaEtapa.FUNCIONARIO, true, false, false, false));
 
     private final ExcepcionesFormateadorIntPuerto formateadorExcepciones;

@@ -29,6 +29,7 @@ public class AnexoAcademicoCUImplAdaptador implements AnexoAcademicoCUIntPuerto 
     private static final List<String> ETAPAS_ADICIONAL_SUPLETORIO = List.of(RADICADA, RECHAZADA_POR_DECANO, EN_VERIFICACION_PAGO);
     private static final List<String> ETAPAS_FORMATO_DECANO = List.of(APROBADA_POR_DECANO, RECHAZADA_POR_DECANO, APROBADA_POR_CONSEJO,
             NO_APROBADA_POR_CONSEJO);
+    private static final List<String> ETAPAS_FORMATO_DECANO_SUPLETORIO = List.of(RECHAZADA_POR_DECANO, EN_VERIFICACION_PAGO);
     private static final List<String> ETAPAS_RESOLUCION_PROYECTADA = List.of(APROBADA_POR_CONSEJO, NO_APROBADA_POR_CONSEJO);
 
     private final AnexoAcademicoGatewayIntPuerto anexoGateway;
@@ -217,7 +218,7 @@ public class AnexoAcademicoCUImplAdaptador implements AnexoAcademicoCUIntPuerto 
             etapasPermitidas = List.of(PENDIENTE_PAGO);
         } else if (FORMATO_FIRMADO_DECANO.equals(nombre)) {
             rolPermitido = RolEtiquetaEtapa.FUNCIONARIO;
-            etapasPermitidas = ETAPAS_FORMATO_DECANO;
+            etapasPermitidas = proceso == TipoProcesoAcademico.EXAMEN_SUPLETORIO ? ETAPAS_FORMATO_DECANO_SUPLETORIO : ETAPAS_FORMATO_DECANO;
         } else if (RESOLUCION_PROYECTADA.equals(nombre)) {
             rolPermitido = RolEtiquetaEtapa.FUNCIONARIO;
             etapasPermitidas = ETAPAS_RESOLUCION_PROYECTADA;

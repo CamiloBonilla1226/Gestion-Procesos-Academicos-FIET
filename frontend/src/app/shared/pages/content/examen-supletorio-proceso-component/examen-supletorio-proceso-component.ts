@@ -133,6 +133,14 @@ function mismoNombre(a: string | null | undefined, b: string): boolean {
   return (a ?? '').trim().normalize('NFC').toLowerCase() === b.normalize('NFC').toLowerCase();
 }
 
+export const ETAPAS_FORMATO_DECANO_SUPLETORIO: readonly string[] = [
+  ETAPAS_ACADEMICAS.RECHAZADA_POR_DECANO,
+  ETAPAS_ACADEMICAS.EN_VERIFICACION_PAGO
+];
+
+export const AVISO_FORMATO_DECANO_SUPLETORIO =
+  'Antes de aprobar el comprobante de pago o enviar la respuesta se debe subir el formato firmado por el Decano.';
+
 @Component({
   selector: 'app-examen-supletorio-proceso-component',
   imports: [
@@ -157,11 +165,13 @@ export class ExamenSupletorioProcesoComponent implements OnChanges {
   @Input({ required: true }) recargar!: () => void;
 
   faltaFormatoDecano(accion: AccionAcademica): boolean {
-    return (accion === ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA || accion === ACCIONES_ACADEMICAS.ENVIAR_RECIBO)
+    return (accion === ACCIONES_ACADEMICAS.ENVIAR_RESPUESTA || accion === ACCIONES_ACADEMICAS.APROBAR_COMPROBANTE)
       && !this.solicitud?.formatoFirmadoDecanoUuid;
   }
 
   readonly acciones = ACCIONES_ACADEMICAS;
+  readonly etapasFormatoDecano = ETAPAS_FORMATO_DECANO_SUPLETORIO;
+  readonly avisoFormatoDecano = AVISO_FORMATO_DECANO_SUPLETORIO;
   readonly notaAprobarDecano = NOTA_APROBAR_DECANO;
   readonly etiquetaEnviarDecision = ETIQUETA_ENVIAR_DECISION;
   readonly maximoObservacion = MAXIMO_CARACTERES_OBSERVACION;
@@ -187,6 +197,7 @@ export class ExamenSupletorioProcesoComponent implements OnChanges {
   adicionalSubido = false;
   errorAdicional = '';
   decisionDecano: DecisionDecano | null = null;
+  readonly decisionSeleccionada = (): boolean | null => (this.decisionDecano === null ? null : this.decisionDecano === 'aprobar');
   errores: Record<string, string> = {};
   erroresServidor: string[] = [];
 

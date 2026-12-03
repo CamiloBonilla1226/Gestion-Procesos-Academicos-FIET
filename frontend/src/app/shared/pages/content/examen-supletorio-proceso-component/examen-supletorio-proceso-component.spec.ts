@@ -589,7 +589,7 @@ describe('ExamenSupletorioProcesoComponent', () => {
 
   it('para el Funcionario los avisos siguen saliendo de etapaCodigo', () => {
     const fixture = crear(solicitud([], 'EN_VERIFICACION_PAGO', [], 'Pendiente de Verificación'));
-    expect(fixture.nativeElement.querySelector('[data-aviso-etapa="EN_VERIFICACION_PAGO"]').textContent).toContain('espera la verificación');
+    expect(fixture.nativeElement.querySelector('[data-aviso-etapa="EN_VERIFICACION_PAGO"]').textContent).toContain('pendiente de verificación');
   });
 
   it('cada accion del supletorio usa su texto en el boton del dialogo', () => {
@@ -610,5 +610,25 @@ describe('ExamenSupletorioProcesoComponent', () => {
       componente.accionActiva = accion as typeof componente.accionActiva;
       expect(componente.textoBotonDialogo).toBe(texto);
     }
+  });
+
+  it('el recibo se envia sin el formato del Decano y aprobar el comprobante lo exige, con la carga en verificacion del pago', () => {
+    const botonDe = (fixture: ComponentFixture<ExamenSupletorioProcesoComponent>, codigo: string) =>
+      fixture.nativeElement.querySelector(`[data-accion="${codigo}"] button`) as HTMLButtonElement;
+
+    const recibo = crear(solicitud(['ENVIAR_RECIBO'], 'APROBADA_POR_DECANO'));
+    expect(botonDe(recibo, 'ENVIAR_RECIBO').disabled).toBeFalse();
+    expect(recibo.nativeElement.querySelector('[data-carga-formato-decano]')).toBeNull();
+    recibo.destroy();
+
+    const verificacion = crear(solicitud(['APROBAR_COMPROBANTE', 'RECHAZAR_COMPROBANTE'], 'EN_VERIFICACION_PAGO'));
+    expect(botonDe(verificacion, 'APROBAR_COMPROBANTE').disabled).toBeTrue();
+    expect(botonDe(verificacion, 'RECHAZAR_COMPROBANTE').disabled).toBeFalse();
+    expect(verificacion.nativeElement.querySelector('[data-carga-formato-decano]')).not.toBeNull();
+    expect(verificacion.nativeElement.querySelector('[data-falta-formato-decano]')?.textContent).toContain('aprobar el comprobante de pago');
+    verificacion.destroy();
+
+    const conFormato = crear({ ...solicitud(['APROBAR_COMPROBANTE'], 'EN_VERIFICACION_PAGO'), formatoFirmadoDecanoUuid: 'f-1' });
+    expect(botonDe(conFormato, 'APROBAR_COMPROBANTE').disabled).toBeFalse();
   });
 });

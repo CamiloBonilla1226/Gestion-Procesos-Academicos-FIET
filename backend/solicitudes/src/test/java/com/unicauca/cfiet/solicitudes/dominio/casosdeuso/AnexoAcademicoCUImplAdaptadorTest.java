@@ -434,13 +434,8 @@ class AnexoAcademicoCUImplAdaptadorTest {
 
     @Test
     void elFuncionarioSubeElDocumentoAdicionalDondePuedeCerrarLaSolicitud() {
-        TipoAnexoAcademico adicionalMatricula = tipoAnexo(matricula, "Documento adicional de la respuesta", "pdf", false);
         TipoAnexoAcademico adicionalSupletorio = tipoAnexo(supletorio, "Documento adicional de la respuesta", "pdf", false);
 
-        for (String etapa : List.of(RADICADA, APROBADA_POR_DECANO, RECHAZADA_POR_DECANO)) {
-            solicitud(matricula, etapa);
-            assertEquals(FUNCIONARIO, adjuntar(adicionalMatricula, archivo("acta.pdf", pdf(200)), funcionario()).getUsuario().getUuidUsuario());
-        }
         for (String etapa : List.of(RADICADA, RECHAZADA_POR_DECANO, EN_VERIFICACION_PAGO)) {
             solicitud(supletorio, etapa);
             assertEquals("application/pdf", adjuntar(adicionalSupletorio, archivo("acta.pdf", pdf(200)), funcionario()).getTipoArchivo());
@@ -448,16 +443,17 @@ class AnexoAcademicoCUImplAdaptadorTest {
     }
 
     @Test
-    void cancelacionDeAsignaturaYaNoRecibeElDocumentoAdicional() {
-        TipoAnexoAcademico adicionalAsignatura = tipoAnexo(asignatura, "Documento adicional de la respuesta", "pdf", false);
-
-        for (String etapa : List.of(RADICADA, APROBADA_POR_DECANO, RECHAZADA_POR_DECANO)) {
-            solicitud(asignatura, etapa);
-            for (ActorSolicitud actor : List.of(funcionario(), estudiante())) {
-                ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
-                        () -> adjuntar(adicionalAsignatura, archivo("acta.pdf", pdf(200)), actor));
-                assertEquals(String.format(MensajesError.DOCUMENTO_ADICIONAL_NO_ADMITIDO, "Documento adicional de la respuesta",
-                        asignatura.getNombre()), error.getMessage());
+    void lasDosCancelacionesYaNoRecibenElDocumentoAdicional() {
+        for (TipoSolicitudAcademica tipo : List.of(asignatura, matricula)) {
+            TipoAnexoAcademico adicional = tipoAnexo(tipo, "Documento adicional de la respuesta", "pdf", false);
+            for (String etapa : List.of(RADICADA, APROBADA_POR_DECANO, RECHAZADA_POR_DECANO)) {
+                solicitud(tipo, etapa);
+                for (ActorSolicitud actor : List.of(funcionario(), estudiante())) {
+                    ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                            () -> adjuntar(adicional, archivo("acta.pdf", pdf(200)), actor));
+                    assertEquals(String.format(MensajesError.DOCUMENTO_ADICIONAL_NO_ADMITIDO, "Documento adicional de la respuesta",
+                            tipo.getNombre()), error.getMessage());
+                }
             }
         }
         verificarQueNoSeGuardoNada();
@@ -483,27 +479,24 @@ class AnexoAcademicoCUImplAdaptadorTest {
 
     @Test
     void elEstudianteDuenioNoSubeElDocumentoAdicionalEnNingunProceso() {
-        for (TipoSolicitudAcademica tipo : List.of(matricula, supletorio)) {
-            TipoAnexoAcademico adicional = tipoAnexo(tipo, "Documento adicional de la respuesta", "pdf", false);
-            solicitud(tipo, RADICADA);
-            ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
-                    () -> adjuntar(adicional, archivo("acta.pdf", pdf(200)), estudiante()));
-            assertTrue(error.getMessage().contains("FUNCIONARIO"), tipo.getNombre());
-        }
+        TipoAnexoAcademico adicional = tipoAnexo(supletorio, "Documento adicional de la respuesta", "pdf", false);
+        solicitud(supletorio, RADICADA);
+        ErrorReglaNegocioVioladaExcepcion error = assertThrows(ErrorReglaNegocioVioladaExcepcion.class,
+                () -> adjuntar(adicional, archivo("acta.pdf", pdf(200)), estudiante()));
+        assertTrue(error.getMessage().contains("FUNCIONARIO"));
         verificarQueNoSeGuardoNada();
     }
 
     @Test
     void elDocumentoAdicionalNoLoSubeElEstudianteNiFueraDeLasEtapasDeRespuestaNiEnOtroFormato() {
-        TipoAnexoAcademico adicionalMatricula = tipoAnexo(matricula, "Documento adicional de la respuesta", "pdf", false);
         TipoAnexoAcademico adicionalSupletorio = tipoAnexo(supletorio, "Documento adicional de la respuesta", "pdf", false);
 
-        solicitud(matricula, RADICADA);
-        assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> adjuntar(adicionalMatricula, archivo("acta.pdf", pdf(200)), estudiante()));
-        assertThrows(ErrorMalFormatoExcepcion.class, () -> adjuntar(adicionalMatricula, archivo("acta.png", png()), funcionario()));
-        for (String etapa : List.of(EN_REVISION_DECANO, APROBADA, RECHAZADA)) {
-            solicitud(matricula, etapa);
-            assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> adjuntar(adicionalMatricula, archivo("acta.pdf", pdf(200)), funcionario()));
+        solicitud(supletorio, RADICADA);
+        assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> adjuntar(adicionalSupletorio, archivo("acta.pdf", pdf(200)), estudiante()));
+        assertThrows(ErrorMalFormatoExcepcion.class, () -> adjuntar(adicionalSupletorio, archivo("acta.png", png()), funcionario()));
+        for (String etapa : List.of(EN_REVISION_DECANO, PENDIENTE_PAGO, APROBADA, RECHAZADA)) {
+            solicitud(supletorio, etapa);
+            assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> adjuntar(adicionalSupletorio, archivo("acta.pdf", pdf(200)), funcionario()));
         }
         solicitud(supletorio, APROBADA_POR_DECANO);
         assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> adjuntar(adicionalSupletorio, archivo("acta.pdf", pdf(200)), funcionario()));
@@ -512,11 +505,11 @@ class AnexoAcademicoCUImplAdaptadorTest {
 
     @Test
     void unDocumentoAdicionalNuevoReemplazaAlAnteriorTrasConfirmar() {
-        TipoAnexoAcademico adicional = tipoAnexo(matricula, "Documento adicional de la respuesta", "pdf", false);
-        solicitud(matricula, APROBADA_POR_DECANO);
+        TipoAnexoAcademico adicional = tipoAnexo(supletorio, "Documento adicional de la respuesta", "pdf", false);
+        solicitud(supletorio, RECHAZADA_POR_DECANO);
         AnexoAcademico anterior = AnexoAcademico.builder().uuidAnexoAcademico("anterior").tipoAnexoAcademico(adicional)
                 .urlArchivo("/api/anexos/sol-1/anterior.pdf").build();
-        AnexoAcademico otro = AnexoAcademico.builder().uuidAnexoAcademico("paz").tipoAnexoAcademico(porNombre(PAZ_BIBLIOTECAS))
+        AnexoAcademico otro = AnexoAcademico.builder().uuidAnexoAcademico("paz").tipoAnexoAcademico(porNombre(FOR_23))
                 .urlArchivo("/api/anexos/sol-1/paz.pdf").build();
         when(anexoGateway.getPorSolicitud(SOLICITUD)).thenReturn(List.of(otro, anterior));
 
@@ -779,5 +772,19 @@ class AnexoAcademicoCUImplAdaptadorTest {
         }
         solicitud(asignatura, RESOLUCION_PROYECTADA_APROBADA);
         assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> adjuntar(formato, archivo("formato.pdf", pdf(200)), funcionario()));
+    }
+
+    @Test
+    void enElSupletorioElFormatoDelDecanoSeSubeConElPagoEnVerificacionYNoAntesDelRecibo() {
+        TipoAnexoAcademico formato = tipoAnexo(supletorio, "Formato firmado por el Decano", "pdf", false);
+
+        for (String etapa : List.of(EN_VERIFICACION_PAGO, RECHAZADA_POR_DECANO)) {
+            solicitud(supletorio, etapa);
+            assertEquals(FUNCIONARIO, adjuntar(formato, archivo("formato.pdf", pdf(200)), funcionario()).getUsuario().getUuidUsuario());
+        }
+        for (String etapa : List.of(APROBADA_POR_DECANO, PENDIENTE_PAGO)) {
+            solicitud(supletorio, etapa);
+            assertThrows(ErrorReglaNegocioVioladaExcepcion.class, () -> adjuntar(formato, archivo("formato.pdf", pdf(200)), funcionario()));
+        }
     }
 }
