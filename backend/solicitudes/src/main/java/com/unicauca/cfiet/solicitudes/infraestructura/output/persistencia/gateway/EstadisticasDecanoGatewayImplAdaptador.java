@@ -2,6 +2,7 @@ package com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.gatew
 
 import com.unicauca.cfiet.solicitudes.aplicacion.output.EstadisticasDecanoGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoAsignaturaAcademica;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSituacionConsejo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSituacionMatricula;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSolicitudesAcademicas;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.FiltroEstadisticasDecano;
@@ -48,16 +49,14 @@ public class EstadisticasDecanoGatewayImplAdaptador implements EstadisticasDecan
     }
 
     @Override
-    public List<ConteoAsignaturaAcademica> contarAsignaturasAprobadasPorDecano(FiltroEstadisticasDecano filtro, String codigoEtapa) {
-        return repositorio.contarAsignaturasAprobadasPorDecano(codigoEtapa, filtro.getInicio(), filtro.getFin(),
+    public List<ConteoAsignaturaAcademica> contarAsignaturasSolicitadas(FiltroEstadisticasDecano filtro) {
+        return repositorio.contarAsignaturasSolicitadas(filtro.getInicio(), filtro.getFin(),
                         filtro.getUuidProgramaAcademico(), filtro.getNombreTipo())
                 .stream()
                 .map(fila -> ConteoAsignaturaAcademica.builder()
                         .codigoAsignatura((String) fila[0])
                         .nombreAsignatura((String) fila[1])
                         .sigla((String) fila[2])
-                        .codigoEtapa(codigoEtapa)
-                        .aprobadaPorDecano(Boolean.TRUE)
                         .cantidad(cantidad(fila[3]))
                         .build())
                 .toList();
@@ -77,17 +76,16 @@ public class EstadisticasDecanoGatewayImplAdaptador implements EstadisticasDecan
     }
 
     @Override
-    public List<ConteoAsignaturaAcademica> contarAsignaturasRemitidasConsejo(FiltroEstadisticasDecano filtro) {
-        return repositorio.contarAsignaturasRemitidasConsejo(filtro.getInicio(), filtro.getFin(),
+    public List<ConteoSituacionConsejo> contarSituacionesRemitidasConsejo(FiltroEstadisticasDecano filtro) {
+        return repositorio.contarSituacionesRemitidasConsejo(filtro.getInicio(), filtro.getFin(),
                         filtro.getUuidProgramaAcademico(), filtro.getNombreTipo())
                 .stream()
-                .map(fila -> ConteoAsignaturaAcademica.builder()
-                        .codigoAsignatura((String) fila[0])
-                        .nombreAsignatura((String) fila[1])
-                        .sigla((String) fila[2])
-                        .codigoEtapa((String) fila[3])
-                        .aprobadaPorDecano((Boolean) fila[4])
-                        .cantidad(cantidad(fila[5]))
+                .map(fila -> ConteoSituacionConsejo.builder()
+                        .codigo((String) fila[0])
+                        .nombre((String) fila[1])
+                        .codigoEtapa((String) fila[2])
+                        .aprobadaPorDecano((Boolean) fila[3])
+                        .cantidad(cantidad(fila[4]))
                         .build())
                 .toList();
     }

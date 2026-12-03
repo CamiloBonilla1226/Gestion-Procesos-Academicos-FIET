@@ -234,6 +234,12 @@ export const routes: Routes = [
         loadComponent: () => import('./core/decano/pages/decano-dashboard-component/decano-dashboard-component').then(m => m.DecanoDashboardComponent)
     },
     {
+        path: 'decano/historial-estudiante',
+        canActivate: [AuthGuard, RoleGuard],
+        data: { roles: [ROLES_ACADEMICOS.DECANO] },
+        loadComponent: () => import('./core/decano/pages/decano-historial-estudiante-component/decano-historial-estudiante-component').then(m => m.DecanoHistorialEstudianteComponent)
+    },
+    {
         path: 'sec-general/administracion-academica',
         canActivate: [AuthGuard, RoleGuard],
         data: { roles: [ROLES_ACADEMICOS.SECRETARIO_GENERAL] },

@@ -1,6 +1,7 @@
 package com.unicauca.cfiet.solicitudes.aplicacion.output;
 
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoAsignaturaAcademica;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSituacionConsejo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSituacionMatricula;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSolicitudesAcademicas;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.FiltroEstadisticasDecano;
@@ -17,11 +18,11 @@ public interface EstadisticasDecanoGatewayIntPuerto {
 
     Map<String, Long> contarEstudiantesPorPrograma();
 
-    List<ConteoAsignaturaAcademica> contarAsignaturasAprobadasPorDecano(FiltroEstadisticasDecano filtro, String codigoEtapa);
+    List<ConteoAsignaturaAcademica> contarAsignaturasSolicitadas(FiltroEstadisticasDecano filtro);
 
     List<ConteoSituacionMatricula> contarSituacionesAprobadasPorDecano(FiltroEstadisticasDecano filtro, String codigoEtapa);
 
-    List<ConteoAsignaturaAcademica> contarAsignaturasRemitidasConsejo(FiltroEstadisticasDecano filtro);
+    List<ConteoSituacionConsejo> contarSituacionesRemitidasConsejo(FiltroEstadisticasDecano filtro);
 
     boolean existeEstudiante(String uuidEstudiante);
 

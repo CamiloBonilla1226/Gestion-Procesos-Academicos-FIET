@@ -16,5 +16,5 @@ public class EstadisticasDecano {
     private List<ResultadoPorPrograma> resultadoPorPrograma;
     private List<AsignaturaCanceladaDecano> topAsignaturasCanceladas;
     private List<ConteoSituacionMatricula> situacionMatriculaCanceladas;
-    private List<AsignaturaConsejoDecano> asignaturasConsejo;
+    private List<SituacionConsejoDecano> consejoPorSituacion;
 }

@@ -16,6 +16,7 @@ public class SolicitudEstudianteDecanoDTORespuesta {
     private String radicado;
     private String proceso;
     private String etiqueta;
+    private String etapaCodigo;
     private LocalDateTime fechaRadicacion;
     private LocalDateTime fechaCierre;
     private boolean visibleParaDecano;

@@ -30,7 +30,7 @@
     </a>
     <div class="detalle-encabezado">
       <div>
-        <h2 class="detalle-titulo" data-titulo-detalle>Solicitud de {{ solicitud.tipoSolicitud }}</h2>
+        <h2 class="detalle-titulo" data-titulo-detalle>Solicitud de {{ procesoEnFrase(solicitud.tipoSolicitud) }}</h2>
         <div class="detalle-meta">
           <span>Radicado <b>{{ solicitud.radicado }}</b></span>
         </div>
@@ -48,7 +48,12 @@
           color="#2A3A86" [contorno]="true" [disabled]="descargandoFormatoDecano" (clicked)="descargarFormatoDecano()">
         </app-simple-button-component>
         }
-        <span class="pill" [attr.data-categoria]="categoriaEstado" data-estado-solicitud>{{ solicitud.etiqueta }}</span>
+        @if (esDecano && solicitud.estudiante?.uuidUsuario) {
+        <app-simple-button-component data-boton-historial-estudiante label="Historial del estudiante" width="auto" height="36px"
+          color="#2A3A86" [contorno]="true" (clicked)="verHistorialEstudiante()">
+        </app-simple-button-component>
+        }
+        <span class="pill" [attr.data-categoria]="categoriaEstado" data-estado-solicitud>{{ textoEtiqueta(solicitud.etiqueta) }}</span>
       </div>
     </div>
   </div>

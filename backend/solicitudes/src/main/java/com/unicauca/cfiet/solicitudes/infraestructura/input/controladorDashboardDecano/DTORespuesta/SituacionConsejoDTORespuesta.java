@@ -9,10 +9,9 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class AsignaturaConsejoDTORespuesta {
-    private String codigoAsignatura;
-    private String nombreAsignatura;
-    private String sigla;
+public class SituacionConsejoDTORespuesta {
+    private String codigo;
+    private String nombre;
     private long aprobadas;
     private long noAprobadas;
     private long pendientes;

@@ -1,5 +1,4 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
 import { InputDateComponent } from '../../../inputs/input-date-component/input-date-component';
 import { InputSelectComponent } from '../../../inputs/input-select-component/input-select-component';
 import { SimpleButtonComponent } from '../../../buttons/simple-button-component/simple-button-component';
@@ -9,6 +8,7 @@ import { DashboardDecanoService } from '../../../../core/services/dashboard-deca
 import { ErrorHandlerService } from '../../../../core/services/error-handler-service';
 import { EstadisticasDecanoDTORespuesta } from '../../../../core/models/DashboardDecano/DTOResponse/EstadisticasDecanoDTORespuesta';
 import { TIPOS_SOLICITUD_ACADEMICA } from '../../../../core/constantes/procesos-academicos';
+import { textoProceso } from '../../../../core/utils/formato';
 import { OpcionSelect, opcionesDePrograma } from '../../../../core/utils/programas-academicos';
 import { COLORES_PROCESO, COLORES_RESULTADO, COLORES_SITUACION } from './colores-dashboard';
 import { DecBuscarEstudianteContentComponent } from '../dec-buscar-estudiante-content-component/dec-buscar-estudiante-content-component';
@@ -29,24 +29,62 @@ interface Grafica {
   opciones: Record<string, any>;
 }
 
+interface ElementoLeyenda {
+  nombre: string;
+  cantidad: number;
+  porcentaje: string;
+  color: string;
+}
+
+interface ResumenConsejo {
+  remitidas: number;
+  aprobadas: number;
+  noAprobadas: number;
+  pendientes: number;
+  tasa: string | null;
+}
+
 const SERIES_PROCESO: { codigo: CodigoProceso; nombre: string; campo: 'matricula' | 'asignatura' | 'supletorio' }[] = [
-  { codigo: 'MATRICULA', nombre: TIPOS_SOLICITUD_ACADEMICA.CANCELACION_MATRICULA, campo: 'matricula' },
-  { codigo: 'ASIGNATURA', nombre: TIPOS_SOLICITUD_ACADEMICA.CANCELACION_ASIGNATURA, campo: 'asignatura' },
-  { codigo: 'SUPLETORIO', nombre: TIPOS_SOLICITUD_ACADEMICA.EXAMEN_SUPLETORIO, campo: 'supletorio' }
+  { codigo: 'MATRICULA', nombre: textoProceso(TIPOS_SOLICITUD_ACADEMICA.CANCELACION_MATRICULA), campo: 'matricula' },
+  { codigo: 'ASIGNATURA', nombre: textoProceso(TIPOS_SOLICITUD_ACADEMICA.CANCELACION_ASIGNATURA), campo: 'asignatura' },
+  { codigo: 'SUPLETORIO', nombre: textoProceso(TIPOS_SOLICITUD_ACADEMICA.EXAMEN_SUPLETORIO), campo: 'supletorio' }
 ];
 
+const TEXTO_EJE = { color: '#6E7480', fontSize: 12 };
+
+const OPCIONES_COMUNES = {
+  fontName: 'Segoe UI',
+  fontSize: 12,
+  backgroundColor: 'transparent',
+  legend: { position: 'top', alignment: 'start', maxLines: 3, textStyle: { color: '#2C3038', fontSize: 12 } },
+  tooltip: { textStyle: { fontSize: 12 } },
+  bar: { groupWidth: '58%' },
+  animation: { duration: 400, easing: 'out', startup: true }
+};
+
+const EJE_VALORES = {
+  minValue: 0,
+  format: '0',
+  textStyle: TEXTO_EJE,
+  gridlines: { color: '#EDEFF3' },
+  minorGridlines: { count: 0 },
+  baselineColor: '#E3E6EC'
+};
+
+const EJE_CATEGORIAS = { textStyle: TEXTO_EJE, gridlines: { color: 'transparent' }, baselineColor: '#E3E6EC' };
+
 const OPCIONES_BASE = {
-  fontName: 'inherit',
-  legend: { position: 'top', maxLines: 3 },
-  chartArea: { left: 60, right: 20, top: 50, bottom: 40 },
-  vAxis: { minValue: 0, format: '0' }
+  ...OPCIONES_COMUNES,
+  chartArea: { left: 44, right: 12, top: 44, bottom: 36 },
+  vAxis: EJE_VALORES,
+  hAxis: EJE_CATEGORIAS
 };
 
 const OPCIONES_HORIZONTAL = {
-  fontName: 'inherit',
-  legend: { position: 'top', maxLines: 3 },
-  chartArea: { left: '40%', right: 20, top: 50, bottom: 40 },
-  hAxis: { minValue: 0, format: '0' }
+  ...OPCIONES_COMUNES,
+  chartArea: { left: '38%', right: 16, top: 44, bottom: 32 },
+  hAxis: EJE_VALORES,
+  vAxis: EJE_CATEGORIAS
 };
 
 export function fechaLocal(fecha: Date): string {
@@ -57,6 +95,10 @@ export function fechaLocal(fecha: Date): string {
 
 export function filtrosPorDefecto(hoy: Date = new Date()): FiltrosDashboard {
   return { fechaInicio: `${hoy.getFullYear()}-01-01`, fechaFin: fechaLocal(hoy), programa: TODOS, proceso: TODOS };
+}
+
+function porcentaje(parte: number, total: number): string {
+  return `${(parte * 100 / total).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
 }
 
 function hayValores(filas: any[][]): boolean {
@@ -95,21 +137,22 @@ export class DecDashboardContentComponent implements OnInit {
 
   porProgramaYProceso: Grafica = { datos: [], opciones: {} };
 
-  matriculaPorCien: Grafica = { datos: [], opciones: {} };
-
   resultadoPorPrograma: Grafica = { datos: [], opciones: {} };
 
   topCanceladas: Grafica = { datos: [], opciones: {} };
 
   situaciones: Grafica = { datos: [], opciones: {} };
 
-  asignaturasConsejo: Grafica = { datos: [], opciones: {} };
+  leyendaSituaciones: ElementoLeyenda[] = [];
+
+  consejoPorSituacion: Grafica = { datos: [], opciones: {} };
+
+  resumenConsejo: ResumenConsejo = { remitidas: 0, aprobadas: 0, noAprobadas: 0, pendientes: 0, tasa: null };
 
   constructor(
     private dashboardService: DashboardDecanoService,
     private catalogoService: CatalogoAcademicoService,
-    private errorHandler: ErrorHandlerService,
-    private router: Router
+    private errorHandler: ErrorHandlerService
   ) {}
 
   ngOnInit(): void {
@@ -121,14 +164,15 @@ export class DecDashboardContentComponent implements OnInit {
     return this.procesoAplicado === TODOS || this.procesoAplicado === 'ASIGNATURA';
   }
 
+  get noAprobadas(): number {
+    const indicadores = this.estadisticas?.indicadores;
+    return indicadores ? Math.max(0, indicadores.cerradas - indicadores.aprobadas) : 0;
+  }
+
   get tasaAprobacion(): string | null {
     const tasa = this.estadisticas?.indicadores.tasaAprobacion;
     if (tasa === null || tasa === undefined) return null;
     return `${Number(tasa).toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
-  }
-
-  ir(ruta: string): void {
-    this.router.navigate([ruta]);
   }
 
   cargarProgramas(): void {
@@ -185,23 +229,6 @@ export class DecDashboardContentComponent implements OnInit {
       ),
       opciones: { ...OPCIONES_BASE, isStacked: true, colors: series.map(serie => COLORES_PROCESO[serie.codigo]) }
     };
-    this.matriculaPorCien = {
-      datos: conEncabezado(
-        ['Programa', 'Cancelaciones por cada 100 estudiantes', { role: 'tooltip', type: 'string' }],
-        estadisticas.matriculaPorCienEstudiantes.map(fila => [
-          fila.sigla,
-          Number(fila.tasa),
-          `${fila.nombrePrograma}: ${fila.cancelaciones} cancelaciones aprobadas de ${fila.estudiantes} estudiantes (${Number(fila.tasa).toLocaleString('es-CO')})`
-        ])
-      ),
-      opciones: {
-        ...OPCIONES_HORIZONTAL,
-        legend: { position: 'none' },
-        chartArea: { left: 70, right: 20, top: 20, bottom: 40 },
-        hAxis: { minValue: 0 },
-        colors: [COLORES_PROCESO.MATRICULA]
-      }
-    };
     this.resultadoPorPrograma = {
       datos: conEncabezado(
         ['Programa', 'Aprobadas', 'No aprobadas'],
@@ -209,9 +236,9 @@ export class DecDashboardContentComponent implements OnInit {
       ),
       opciones: {
         ...OPCIONES_HORIZONTAL,
-        chartArea: { left: 70, right: 20, top: 50, bottom: 40 },
+        chartArea: { left: 64, right: 16, top: 44, bottom: 32 },
         isStacked: 'percent',
-        hAxis: { minValue: 0, ticks: [0, 0.25, 0.5, 0.75, 1], format: 'percent' },
+        hAxis: { ...EJE_VALORES, ticks: [0, 0.25, 0.5, 0.75, 1], format: 'percent' },
         colors: [COLORES_RESULTADO.APROBADAS, COLORES_RESULTADO.NO_APROBADAS]
       }
     };
@@ -222,26 +249,52 @@ export class DecDashboardContentComponent implements OnInit {
       ),
       opciones: { ...OPCIONES_HORIZONTAL, legend: { position: 'none' }, colors: [COLORES_PROCESO.ASIGNATURA] }
     };
+    const colorSituacion = (codigo: string) => COLORES_SITUACION[codigo] ?? COLORES_SITUACION['SIN_SITUACION'];
+    const situacionesConDatos = estadisticas.situacionMatriculaCanceladas.filter(fila => fila.cantidad > 0);
+    const totalSituaciones = situacionesConDatos.reduce((suma, fila) => suma + fila.cantidad, 0);
     this.situaciones = {
-      datos: conEncabezado(
-        ['Situación', 'Asignaturas'],
-        estadisticas.situacionMatriculaCanceladas.map(fila => [fila.nombre, fila.cantidad])
-      ),
+      datos: conEncabezado(['Situación', 'Asignaturas'], situacionesConDatos.map(fila => [fila.nombre, fila.cantidad])),
       opciones: {
-        fontName: 'inherit',
-        pieHole: 0.45,
-        legend: { position: 'right' },
-        chartArea: { left: 10, right: 10, top: 20, bottom: 20 },
-        colors: estadisticas.situacionMatriculaCanceladas.map(fila => COLORES_SITUACION[fila.codigo] ?? COLORES_SITUACION['SIN_SITUACION'])
+        ...OPCIONES_COMUNES,
+        pieHole: 0.62,
+        pieSliceText: 'none',
+        pieSliceBorderColor: '#FFFFFF',
+        legend: { position: 'none' },
+        chartArea: { left: 8, right: 8, top: 8, bottom: 8, width: '100%', height: '100%' },
+        colors: situacionesConDatos.map(fila => colorSituacion(fila.codigo))
       }
     };
-    this.asignaturasConsejo = {
+    this.leyendaSituaciones = situacionesConDatos.map(fila => ({
+      nombre: fila.nombre,
+      cantidad: fila.cantidad,
+      porcentaje: porcentaje(fila.cantidad, totalSituaciones),
+      color: colorSituacion(fila.codigo)
+    }));
+    this.armarConsejo(estadisticas);
+  }
+
+  private armarConsejo(estadisticas: EstadisticasDecanoDTORespuesta): void {
+    const filas = estadisticas.consejoPorSituacion;
+    const sumar = (campo: 'aprobadas' | 'noAprobadas' | 'pendientes') => filas.reduce((suma, fila) => suma + fila[campo], 0);
+    const aprobadas = sumar('aprobadas');
+    const noAprobadas = sumar('noAprobadas');
+    const pendientes = sumar('pendientes');
+    const decididas = aprobadas + noAprobadas;
+    this.resumenConsejo = {
+      remitidas: decididas + pendientes,
+      aprobadas,
+      noAprobadas,
+      pendientes,
+      tasa: decididas === 0 ? null : porcentaje(aprobadas, decididas)
+    };
+    this.consejoPorSituacion = {
       datos: conEncabezado(
-        ['Asignatura', 'Aprobadas', 'No aprobadas', 'Pendientes de decisión'],
-        estadisticas.asignaturasConsejo.map(fila => [`${fila.codigoAsignatura} ${fila.nombreAsignatura}`, fila.aprobadas, fila.noAprobadas, fila.pendientes])
+        ['Situación en la matrícula', 'Aprobadas', 'No aprobadas', 'Pendientes de decisión'],
+        filas.map(fila => [fila.nombre, fila.aprobadas, fila.noAprobadas, fila.pendientes])
       ),
       opciones: {
         ...OPCIONES_HORIZONTAL,
+        chartArea: { left: 190, right: 16, top: 44, bottom: 32 },
         isStacked: true,
         colors: [COLORES_RESULTADO.APROBADAS, COLORES_RESULTADO.NO_APROBADAS, COLORES_RESULTADO.PENDIENTES]
       }

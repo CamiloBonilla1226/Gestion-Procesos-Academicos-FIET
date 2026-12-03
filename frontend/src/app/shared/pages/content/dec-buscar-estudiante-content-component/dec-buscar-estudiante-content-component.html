@@ -1,5 +1,5 @@
 <section class="tarjeta" data-seccion="buscar-estudiante">
-  <div class="tarjeta-head"><h3>Buscar estudiante</h3></div>
+  <div class="tarjeta-head"><h3>Consulta de solicitudes por estudiante</h3></div>
   <div class="tarjeta-body d-flex flex-column gap-3">
     <div class="row g-2 align-items-center" data-filtros-estudiante>
       <div class="col-12 col-md-3">
@@ -25,23 +25,32 @@
         <app-simple-button-component label="Reintentar" width="100px" height="30px" (clicked)="cargarEstudiantes()"></app-simple-button-component>
       </div>
     } @else if (buscado && filas.length === 0) {
-      <p class="text-secondary mb-0" data-estado="sin-estudiantes">No hay estudiantes que coincidan con la búsqueda.</p>
+      <p class="text-secondary mb-0" data-estado="sin-estudiantes">No se encontraron estudiantes con los criterios de búsqueda.</p>
     } @else if (filas.length > 0) {
       <app-table-generic-component [headers]="encabezados" [data]="filas" [actionTemplate]="acciones"></app-table-generic-component>
       <div class="d-flex justify-content-between align-items-center">
-        <small class="text-secondary">{{ totalElementos }} estudiantes</small>
+        <small class="text-secondary">Total de estudiantes: {{ totalElementos }}</small>
         <app-paginator [totalPages]="totalPaginas" [currentPage]="paginaActual" (pageChange)="cambiarPagina($event)"></app-paginator>
       </div>
     }
 
     @if (estudiante; as e) {
       <div class="ficha" data-ficha-estudiante>
-        <div class="row g-2">
-          <div class="col-12 col-md-6 col-xl-3"><span class="ficha-titulo">Nombre</span><span>{{ e.nombres }} {{ e.apellidos }}</span></div>
-          <div class="col-12 col-md-6 col-xl-3"><span class="ficha-titulo">Código estudiantil</span><span>{{ e.codigoEstudiantil }}</span></div>
-          <div class="col-12 col-md-6 col-xl-3"><span class="ficha-titulo">Programa</span><span>{{ e.programaAcademico }}</span></div>
-          <div class="col-12 col-md-6 col-xl-3"><span class="ficha-titulo">Semestre</span><span>{{ e.semestre }}</span></div>
+        <span class="ficha-avatar" aria-hidden="true">{{ iniciales }}</span>
+        <div class="ficha-datos">
+          <span class="ficha-nombre">{{ e.nombres }} {{ e.apellidos }}</span>
+          <span class="ficha-meta">
+            <span>{{ e.codigoEstudiantil }}</span>
+            <span>{{ e.programaAcademico }}</span>
+            <span>Semestre {{ e.semestre }}</span>
+          </span>
         </div>
+        @if (!cargandoSolicitudes && !errorSolicitudes && solicitudes.length > 0) {
+          <div class="ficha-cifras">
+            <span>Solicitudes radicadas<b>{{ solicitudes.length }}</b></span>
+            <span>En trámite<b>{{ abiertas }}</b></span>
+          </div>
+        }
       </div>
 
       @if (cargandoSolicitudes) {
@@ -54,18 +63,36 @@
       } @else if (solicitudes.length === 0) {
         <p class="text-secondary mb-0" data-estado="sin-solicitudes">{{ sinSolicitudes }}</p>
       } @else {
-        <p class="ayuda mb-0">Al seleccionar una solicitud se abre su detalle, si ya pasó por el Decano.</p>
         @if (avisoSeleccion) {
           <p class="nota-aviso mb-0" data-aviso="seleccion">{{ avisoSeleccion }}</p>
         }
-        <div data-grafica="solicitudes-estudiante">
-          <app-grafica-google-component tipo="Table" [datos]="tabla.datos" [opciones]="tabla.opciones" [alto]="tabla.alto"
-            (seleccion)="abrirSolicitud($event)"></app-grafica-google-component>
-        </div>
-        <div data-grafica="tramites-estudiante">
-          <h4 class="subtitulo">Trámites en el tiempo</h4>
-          <app-grafica-google-component tipo="Timeline" [datos]="linea.datos" [opciones]="linea.opciones" [alto]="linea.alto"
-            (seleccion)="abrirSolicitud($event)"></app-grafica-google-component>
+        <div class="tabla-envoltura" data-tabla="solicitudes-estudiante">
+          <table class="tabla-solicitudes">
+            <thead>
+              <tr>
+                <th scope="col">Radicado</th>
+                <th scope="col">Proceso</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Radicación</th>
+                <th scope="col">Cierre</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of filasSolicitudes; track fila.indice) {
+                <tr [class.abrible]="fila.visible" [attr.tabindex]="fila.visible ? 0 : null"
+                  (click)="abrirSolicitud(fila.indice)" (keydown.enter)="abrirSolicitud(fila.indice)"
+                  [attr.data-radicado]="fila.radicado">
+                  <td class="radicado">{{ fila.radicado }}</td>
+                  <td>
+                    <span class="proceso"><span class="punto" [style.background]="fila.color"></span>{{ fila.proceso }}</span>
+                  </td>
+                  <td>{{ fila.estado }}</td>
+                  <td class="fecha">{{ fila.radicacion }}</td>
+                  <td class="fecha">{{ fila.cierre }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
       }
     }

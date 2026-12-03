@@ -3,6 +3,7 @@ export interface SolicitudEstudianteDecanoDTORespuesta {
   radicado: string;
   proceso: string;
   etiqueta: string;
+  etapaCodigo: string;
   fechaRadicacion: string;
   fechaCierre: string | null;
   visibleParaDecano: boolean;

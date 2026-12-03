@@ -3,8 +3,8 @@ package com.unicauca.cfiet.solicitudes.dominio.casosdeuso;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.EstadisticasDecanoGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.ProgramaAcademicoGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaCanceladaDecano;
-import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaConsejoDecano;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoAsignaturaAcademica;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSituacionConsejo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSituacionMatricula;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSolicitudesAcademicas;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.EstadisticasDecano;
@@ -13,6 +13,7 @@ import com.unicauca.cfiet.solicitudes.dominio.modelos.MatriculaPorCienEstudiante
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ProgramaAcademico;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.RegistroSolicitudEstudiante;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ResultadoPorPrograma;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.SituacionConsejoDecano;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.SolicitudEstudianteDecano;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.SolicitudesPorProgramaProceso;
 import com.unicauca.cfiet.solicitudes.infraestructura.output.formateador.ExcepcionesFormateadorImplAdaptador;
@@ -65,9 +66,9 @@ class EstadisticasDecanoCUImplAdaptadorTest {
         lenient().when(programaGateway.getPorUuid("p-pis")).thenReturn(PIS);
         lenient().when(gateway.contarRadicadas(any())).thenReturn(List.of());
         lenient().when(gateway.contarEstudiantesPorPrograma()).thenReturn(Map.of());
-        lenient().when(gateway.contarAsignaturasAprobadasPorDecano(any(), any())).thenReturn(List.of());
+        lenient().when(gateway.contarAsignaturasSolicitadas(any())).thenReturn(List.of());
         lenient().when(gateway.contarSituacionesAprobadasPorDecano(any(), any())).thenReturn(List.of());
-        lenient().when(gateway.contarAsignaturasRemitidasConsejo(any())).thenReturn(List.of());
+        lenient().when(gateway.contarSituacionesRemitidasConsejo(any())).thenReturn(List.of());
     }
 
     private static ProgramaAcademico programa(String uuid, String sigla, String nombre) {
@@ -88,6 +89,16 @@ class EstadisticasDecanoCUImplAdaptadorTest {
                 .codigoAsignatura(codigo)
                 .nombreAsignatura("Materia " + codigo)
                 .sigla("PIS")
+                .codigoEtapa(etapa)
+                .aprobadaPorDecano(aprobada)
+                .cantidad(cantidad)
+                .build();
+    }
+
+    private static ConteoSituacionConsejo consejo(String codigo, String etapa, Boolean aprobada, long cantidad) {
+        return ConteoSituacionConsejo.builder()
+                .codigo(codigo)
+                .nombre(codigo == null ? null : "Situacion " + codigo)
                 .codigoEtapa(etapa)
                 .aprobadaPorDecano(aprobada)
                 .cantidad(cantidad)
@@ -250,28 +261,28 @@ class EstadisticasDecanoCUImplAdaptadorTest {
     }
 
     @Test
-    void lasConsultasDeAsignaturasUsanCancelacionDeAsignaturaAprobada() {
+    void lasConsultasDeAsignaturasUsanCancelacionDeAsignatura() {
         consultar();
         ArgumentCaptor<FiltroEstadisticasDecano> captor = ArgumentCaptor.forClass(FiltroEstadisticasDecano.class);
-        verify(gateway).contarAsignaturasAprobadasPorDecano(captor.capture(), eq("APROBADA"));
+        verify(gateway).contarAsignaturasSolicitadas(captor.capture());
         verify(gateway).contarSituacionesAprobadasPorDecano(any(), eq("APROBADA"));
-        verify(gateway).contarAsignaturasRemitidasConsejo(any());
+        verify(gateway).contarSituacionesRemitidasConsejo(any());
         assertEquals(ASIGNATURA, captor.getValue().getNombreTipo());
         assertEquals(LocalDateTime.of(2026, 1, 1, 0, 0), captor.getValue().getInicio());
         assertEquals(LocalDateTime.of(2026, 12, 2, 0, 0), captor.getValue().getFin());
     }
 
     @Test
-    void topDeCanceladasOrdenaPorCantidadYEnEmpatePorCodigoHastaDiez() {
+    void topDeSolicitadasOrdenaPorCantidadYEnEmpatePorCodigoHastaCinco() {
         List<ConteoAsignaturaAcademica> conteos = new ArrayList<>();
         for (int i = 1; i <= 12; i++)
-            conteos.add(asignatura(String.format("PIS-%03d", i), "APROBADA", true, i % 3 + 1));
-        when(gateway.contarAsignaturasAprobadasPorDecano(any(), any())).thenReturn(conteos);
+            conteos.add(asignatura(String.format("PIS-%03d", i), null, null, i % 3 + 1));
+        when(gateway.contarAsignaturasSolicitadas(any())).thenReturn(conteos);
 
         List<AsignaturaCanceladaDecano> top = consultar().getTopAsignaturasCanceladas();
 
-        assertEquals(10, top.size());
-        assertEquals(List.of("PIS-002", "PIS-005", "PIS-008", "PIS-011", "PIS-001", "PIS-004", "PIS-007", "PIS-010", "PIS-003", "PIS-006"),
+        assertEquals(5, top.size());
+        assertEquals(List.of("PIS-002", "PIS-005", "PIS-008", "PIS-011", "PIS-001"),
                 top.stream().map(AsignaturaCanceladaDecano::getCodigoAsignatura).toList());
         assertEquals(3, top.get(0).getCantidad());
         assertEquals("Materia PIS-002", top.get(0).getNombreAsignatura());
@@ -294,35 +305,37 @@ class EstadisticasDecanoCUImplAdaptadorTest {
     }
 
     @Test
-    void asignaturasDelConsejoSeparanPendientesAprobadasYNoAprobadas() {
-        when(gateway.contarAsignaturasRemitidasConsejo(any())).thenReturn(List.of(
-                asignatura("PIS-001", "EN_REVISION_CONSEJO", null, 2),
-                asignatura("PIS-001", "APROBADA", true, 3),
-                asignatura("PIS-001", "RECHAZADA", false, 1),
-                asignatura("PIS-001", "APROBADA", false, 1),
-                asignatura("PIS-002", "EN_REVISION_CONSEJO", true, 1),
-                asignatura("PIS-003", "APROBADA_POR_CONSEJO", true, 2)));
+    void consejoPorSituacionSeparaPendientesAprobadasYNoAprobadas() {
+        when(gateway.contarSituacionesRemitidasConsejo(any())).thenReturn(List.of(
+                consejo("R2", "EN_REVISION_CONSEJO", null, 2),
+                consejo("R2", "APROBADA", true, 3),
+                consejo("R2", "RECHAZADA", false, 1),
+                consejo("R2", "APROBADA", false, 1),
+                consejo("R3", "EN_REVISION_CONSEJO", true, 1),
+                consejo("R1R", "APROBADA_POR_CONSEJO", true, 2)));
 
-        List<AsignaturaConsejoDecano> filas = consultar().getAsignaturasConsejo();
+        List<SituacionConsejoDecano> filas = consultar().getConsejoPorSituacion();
 
-        assertEquals(List.of("PIS-001", "PIS-003", "PIS-002"), filas.stream().map(AsignaturaConsejoDecano::getCodigoAsignatura).toList());
-        assertEquals(List.of(3L, 2L, 2L), List.of(filas.get(0).getAprobadas(), filas.get(0).getNoAprobadas(), filas.get(0).getPendientes()));
-        assertEquals(List.of(2L, 0L, 0L), List.of(filas.get(1).getAprobadas(), filas.get(1).getNoAprobadas(), filas.get(1).getPendientes()));
+        assertEquals(List.of("R1R", "R2", "R3"), filas.stream().map(SituacionConsejoDecano::getCodigo).toList());
+        assertEquals("Situacion R2", filas.get(1).getNombre());
+        assertEquals(List.of(2L, 0L, 0L), List.of(filas.get(0).getAprobadas(), filas.get(0).getNoAprobadas(), filas.get(0).getPendientes()));
+        assertEquals(List.of(3L, 2L, 2L), List.of(filas.get(1).getAprobadas(), filas.get(1).getNoAprobadas(), filas.get(1).getPendientes()));
         assertEquals(List.of(0L, 0L, 1L), List.of(filas.get(2).getAprobadas(), filas.get(2).getNoAprobadas(), filas.get(2).getPendientes()));
     }
 
     @Test
-    void asignaturasDelConsejoHastaDiezPorTotal() {
-        List<ConteoAsignaturaAcademica> conteos = new ArrayList<>();
-        for (int i = 1; i <= 11; i++)
-            conteos.add(asignatura(String.format("PIS-%03d", i), "APROBADA", true, i));
-        when(gateway.contarAsignaturasRemitidasConsejo(any())).thenReturn(conteos);
+    void consejoPorSituacionCuentaSoloLasRepitentesYOmiteLasVacias() {
+        when(gateway.contarSituacionesRemitidasConsejo(any())).thenReturn(List.of(
+                consejo(null, "APROBADA", true, 1),
+                consejo("R1", "APROBADA", true, 5),
+                consejo("R4", "APROBADA", true, 2),
+                consejo("R2", "APROBADA", false, 1),
+                consejo("R3", "APROBADA", null, 4)));
 
-        List<AsignaturaConsejoDecano> filas = consultar().getAsignaturasConsejo();
+        List<SituacionConsejoDecano> filas = consultar().getConsejoPorSituacion();
 
-        assertEquals(10, filas.size());
-        assertEquals("PIS-011", filas.get(0).getCodigoAsignatura());
-        assertEquals("PIS-002", filas.get(9).getCodigoAsignatura());
+        assertEquals(List.of("R2"), filas.stream().map(SituacionConsejoDecano::getCodigo).toList());
+        assertEquals(1, filas.get(0).getNoAprobadas());
     }
 
     @Test
@@ -331,23 +344,23 @@ class EstadisticasDecanoCUImplAdaptadorTest {
         assertEquals(MATRICULA, filtroRadicadas().getNombreTipo());
         assertTrue(estadisticas.getTopAsignaturasCanceladas().isEmpty());
         assertTrue(estadisticas.getSituacionMatriculaCanceladas().isEmpty());
-        assertTrue(estadisticas.getAsignaturasConsejo().isEmpty());
-        verify(gateway, never()).contarAsignaturasAprobadasPorDecano(any(), any());
+        assertTrue(estadisticas.getConsejoPorSituacion().isEmpty());
+        verify(gateway, never()).contarAsignaturasSolicitadas(any());
         verify(gateway, never()).contarSituacionesAprobadasPorDecano(any(), any());
-        verify(gateway, never()).contarAsignaturasRemitidasConsejo(any());
+        verify(gateway, never()).contarSituacionesRemitidasConsejo(any());
     }
 
     @Test
     void conProcesoSupletorioLaListaDelConsejoVaVacia() {
-        assertTrue(casoDeUso.getEstadisticas(INICIO, FIN, null, "SUPLETORIO").getAsignaturasConsejo().isEmpty());
-        verify(gateway, never()).contarAsignaturasRemitidasConsejo(any());
+        assertTrue(casoDeUso.getEstadisticas(INICIO, FIN, null, "SUPLETORIO").getConsejoPorSituacion().isEmpty());
+        verify(gateway, never()).contarSituacionesRemitidasConsejo(any());
     }
 
     @Test
     void conProcesoAsignaturaSeConsultanLasAsignaturas() {
         casoDeUso.getEstadisticas(INICIO, FIN, null, "ASIGNATURA");
         assertEquals(ASIGNATURA, filtroRadicadas().getNombreTipo());
-        verify(gateway).contarAsignaturasRemitidasConsejo(any());
+        verify(gateway).contarSituacionesRemitidasConsejo(any());
     }
 
     @Test
@@ -359,7 +372,7 @@ class EstadisticasDecanoCUImplAdaptadorTest {
         assertEquals("p-pis", filtroRadicadas().getUuidProgramaAcademico());
         verify(gateway).contarRadicadasEnEtapa("EN_REVISION_DECANO", "p-pis", null);
         ArgumentCaptor<FiltroEstadisticasDecano> captor = ArgumentCaptor.forClass(FiltroEstadisticasDecano.class);
-        verify(gateway).contarAsignaturasRemitidasConsejo(captor.capture());
+        verify(gateway).contarSituacionesRemitidasConsejo(captor.capture());
         assertEquals("p-pis", captor.getValue().getUuidProgramaAcademico());
         assertEquals(List.of("PIS"), estadisticas.getPorProgramaYProceso().stream().map(SolicitudesPorProgramaProceso::getSigla).toList());
         assertEquals(1, estadisticas.getMatriculaPorCienEstudiantes().size());
@@ -387,11 +400,13 @@ class EstadisticasDecanoCUImplAdaptadorTest {
         SolicitudEstudianteDecano abierta = solicitudes.get(0);
         assertEquals("ASIGNATURA", abierta.getProceso());
         assertEquals("Radicada", abierta.getEtiqueta());
+        assertEquals("RADICADA", abierta.getEtapaCodigo());
         assertEquals(radicacionNueva, abierta.getFechaRadicacion());
         assertNull(abierta.getFechaCierre());
         assertFalse(abierta.isVisibleParaDecano());
         SolicitudEstudianteDecano cerrada = solicitudes.get(1);
         assertEquals("MATRICULA", cerrada.getProceso());
+        assertEquals("APROBADA", cerrada.getEtapaCodigo());
         assertEquals(ultimoMovimiento, cerrada.getFechaCierre());
         assertTrue(cerrada.isVisibleParaDecano());
     }

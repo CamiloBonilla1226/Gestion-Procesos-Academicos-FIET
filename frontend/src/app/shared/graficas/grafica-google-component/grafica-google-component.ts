@@ -19,7 +19,7 @@ export class GraficaGoogleComponent implements AfterViewInit, OnChanges, OnDestr
 
   @Input() alto = 320;
 
-  @Input() textoSinDatos = 'Sin datos en el rango';
+  @Input() textoSinDatos = 'No hay datos para el periodo seleccionado.';
 
   @Output() seleccion = new EventEmitter<number>();
 

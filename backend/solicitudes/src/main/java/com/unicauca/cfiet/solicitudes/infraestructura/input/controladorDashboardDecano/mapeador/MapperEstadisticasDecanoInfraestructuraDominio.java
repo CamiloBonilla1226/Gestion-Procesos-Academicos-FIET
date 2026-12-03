@@ -2,20 +2,20 @@ package com.unicauca.cfiet.solicitudes.infraestructura.input.controladorDashboar
 
 import com.unicauca.cfiet.solicitudes.aplicacion.output.ExcepcionesFormateadorIntPuerto;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaCanceladaDecano;
-import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaConsejoDecano;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSituacionMatricula;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.EstadisticasDecano;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.IndicadoresDecano;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.MatriculaPorCienEstudiantes;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ResultadoPorPrograma;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.SituacionConsejoDecano;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.SolicitudEstudianteDecano;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.SolicitudesPorProgramaProceso;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorDashboardDecano.DTORespuesta.AsignaturaCanceladaDTORespuesta;
-import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorDashboardDecano.DTORespuesta.AsignaturaConsejoDTORespuesta;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorDashboardDecano.DTORespuesta.EstadisticasDecanoDTORespuesta;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorDashboardDecano.DTORespuesta.IndicadoresDecanoDTORespuesta;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorDashboardDecano.DTORespuesta.MatriculaPorCienEstudiantesDTORespuesta;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorDashboardDecano.DTORespuesta.ResultadoPorProgramaDTORespuesta;
+import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorDashboardDecano.DTORespuesta.SituacionConsejoDTORespuesta;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorDashboardDecano.DTORespuesta.SituacionMatriculaCanceladaDTORespuesta;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorDashboardDecano.DTORespuesta.SolicitudEstudianteDecanoDTORespuesta;
 import com.unicauca.cfiet.solicitudes.infraestructura.input.controladorDashboardDecano.DTORespuesta.SolicitudesPorProgramaProcesoDTORespuesta;
@@ -51,7 +51,7 @@ public class MapperEstadisticasDecanoInfraestructuraDominio {
                 .resultadoPorPrograma(lista(estadisticas.getResultadoPorPrograma(), this::resultado))
                 .topAsignaturasCanceladas(lista(estadisticas.getTopAsignaturasCanceladas(), this::cancelada))
                 .situacionMatriculaCanceladas(lista(estadisticas.getSituacionMatriculaCanceladas(), this::situacion))
-                .asignaturasConsejo(lista(estadisticas.getAsignaturasConsejo(), this::consejo))
+                .consejoPorSituacion(lista(estadisticas.getConsejoPorSituacion(), this::consejo))
                 .build();
     }
 
@@ -61,6 +61,7 @@ public class MapperEstadisticasDecanoInfraestructuraDominio {
                 .radicado(solicitud.getRadicado())
                 .proceso(solicitud.getProceso())
                 .etiqueta(solicitud.getEtiqueta())
+                .etapaCodigo(solicitud.getEtapaCodigo())
                 .fechaRadicacion(solicitud.getFechaRadicacion())
                 .fechaCierre(solicitud.getFechaCierre())
                 .visibleParaDecano(solicitud.isVisibleParaDecano())
@@ -124,11 +125,10 @@ public class MapperEstadisticasDecanoInfraestructuraDominio {
                 .build();
     }
 
-    private AsignaturaConsejoDTORespuesta consejo(AsignaturaConsejoDecano fila) {
-        return AsignaturaConsejoDTORespuesta.builder()
-                .codigoAsignatura(fila.getCodigoAsignatura())
-                .nombreAsignatura(fila.getNombreAsignatura())
-                .sigla(fila.getSigla())
+    private SituacionConsejoDTORespuesta consejo(SituacionConsejoDecano fila) {
+        return SituacionConsejoDTORespuesta.builder()
+                .codigo(fila.getCodigo())
+                .nombre(fila.getNombre())
                 .aprobadas(fila.getAprobadas())
                 .noAprobadas(fila.getNoAprobadas())
                 .pendientes(fila.getPendientes())

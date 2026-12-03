@@ -38,13 +38,12 @@ public interface EstadisticasDecanoRepositorio extends JpaRepository<SolicitudAc
     List<Object[]> contarEstudiantesPorPrograma();
 
     @Query("select asig.codigoAsignatura, asig.nombreAsignatura, asig.programaAcademico.sigla, count(a) " + ASIGNATURAS
-            + "where s.etapa.codigo = :etapa and a.aprobadaPorDecano = true and " + RADICADA_EN_RANGO + FILTROS
+            + "where " + RADICADA_EN_RANGO + FILTROS
             + "group by asig.codigoAsignatura, asig.nombreAsignatura, asig.programaAcademico.sigla")
-    List<Object[]> contarAsignaturasAprobadasPorDecano(@Param("etapa") String codigoEtapa,
-                                                       @Param("inicio") LocalDateTime inicio,
-                                                       @Param("fin") LocalDateTime fin,
-                                                       @Param("programa") String uuidPrograma,
-                                                       @Param("tipo") String nombreTipo);
+    List<Object[]> contarAsignaturasSolicitadas(@Param("inicio") LocalDateTime inicio,
+                                                @Param("fin") LocalDateTime fin,
+                                                @Param("programa") String uuidPrograma,
+                                                @Param("tipo") String nombreTipo);
 
     @Query("select sm.codigo, sm.nombre, count(a) from AsignaturaSolicitudAcademicaEntidad a join a.solicitudAcademica s "
             + "join s.estudiante e left join a.situacionMatricula sm "
@@ -56,11 +55,12 @@ public interface EstadisticasDecanoRepositorio extends JpaRepository<SolicitudAc
                                                        @Param("programa") String uuidPrograma,
                                                        @Param("tipo") String nombreTipo);
 
-    @Query("select asig.codigoAsignatura, asig.nombreAsignatura, asig.programaAcademico.sigla, s.etapa.codigo, a.aprobadaPorDecano, count(a) "
-            + ASIGNATURAS + "where exists (select r.uuidSolicitudAcademica from RemisionConsejoEntidad r where r.solicitudAcademica = s) and "
+    @Query("select sm.codigo, sm.nombre, s.etapa.codigo, a.aprobadaPorDecano, count(a) from AsignaturaSolicitudAcademicaEntidad a "
+            + "join a.solicitudAcademica s join s.estudiante e left join a.situacionMatricula sm "
+            + "where exists (select r.uuidSolicitudAcademica from RemisionConsejoEntidad r where r.solicitudAcademica = s) and "
             + RADICADA_EN_RANGO + FILTROS
-            + "group by asig.codigoAsignatura, asig.nombreAsignatura, asig.programaAcademico.sigla, s.etapa.codigo, a.aprobadaPorDecano")
-    List<Object[]> contarAsignaturasRemitidasConsejo(@Param("inicio") LocalDateTime inicio,
+            + "group by sm.codigo, sm.nombre, s.etapa.codigo, a.aprobadaPorDecano")
+    List<Object[]> contarSituacionesRemitidasConsejo(@Param("inicio") LocalDateTime inicio,
                                                      @Param("fin") LocalDateTime fin,
                                                      @Param("programa") String uuidPrograma,
                                                      @Param("tipo") String nombreTipo);

@@ -1,129 +1,147 @@
-<div class="pila">
-  <p class="nota-aviso" data-aviso="borrado">Las solicitudes borradas por el Funcionario Académico con el borrado por rango no se cuentan en estas estadísticas.</p>
-
-  <section class="tarjeta">
-    <div class="tarjeta-body">
-      <div class="row g-3 align-items-end">
-        <div class="col-12 col-sm-6 col-lg-3">
-          <app-input-date-component label="Fecha inicio" [required]="true" [(value)]="filtros.fechaInicio"></app-input-date-component>
-        </div>
-        <div class="col-12 col-sm-6 col-lg-3">
-          <app-input-date-component label="Fecha fin" [required]="true" [(value)]="filtros.fechaFin"></app-input-date-component>
-        </div>
-        <div class="col-12 col-sm-6 col-lg-3">
-          <app-input-select-component label="Programa" [options]="opcionesPrograma" [(value)]="filtros.programa"></app-input-select-component>
-        </div>
-        <div class="col-12 col-sm-6 col-lg-3">
-          <app-input-select-component label="Proceso" [options]="opcionesProceso" [(value)]="filtros.proceso"></app-input-select-component>
-        </div>
-      </div>
-      <div class="d-flex flex-wrap justify-content-end align-items-center gap-3 mt-2">
-        @if (errorFiltros) {
-          <span class="texto-error" data-error="filtros">{{ errorFiltros }}</span>
-        }
-        <app-simple-button-component label="Aplicar" width="120px" height="38px" [disabled]="cargando" (clicked)="aplicar()"></app-simple-button-component>
+<div class="tablero">
+  <section class="filtros" aria-label="Filtros">
+    <div class="filtros-campos">
+      <app-input-date-component label="Fecha inicio" [required]="true" [(value)]="filtros.fechaInicio"></app-input-date-component>
+      <app-input-date-component label="Fecha fin" [required]="true" [(value)]="filtros.fechaFin"></app-input-date-component>
+      <app-input-select-component label="Programa" [options]="opcionesPrograma" [(value)]="filtros.programa"></app-input-select-component>
+      <app-input-select-component label="Proceso" [options]="opcionesProceso" [(value)]="filtros.proceso"></app-input-select-component>
+      <div class="filtros-accion">
+        <app-simple-button-component label="Aplicar" width="110px" height="38px" [disabled]="cargando" (clicked)="aplicar()"></app-simple-button-component>
       </div>
     </div>
+    @if (errorFiltros) {
+      <p class="texto-error mb-0 mt-2" data-error="filtros">{{ errorFiltros }}</p>
+    }
   </section>
 
   @if (cargando && !estadisticas) {
-    <div class="cargando" data-estado="cargando">Cargando estadísticas...</div>
+    <div class="estado-vacio" data-estado="cargando">
+      <i class="pi pi-spin pi-spinner"></i>
+      <span>Cargando estadísticas...</span>
+    </div>
   } @else if (errorCarga && !estadisticas) {
-    <div class="alert alert-danger d-flex justify-content-between align-items-center mb-0" data-estado="error">
+    <div class="estado-vacio error" data-estado="error">
+      <i class="pi pi-exclamation-circle"></i>
       <span>No se pudieron cargar las estadísticas.</span>
-      <app-simple-button-component label="Reintentar" width="100px" height="30px" (clicked)="aplicar()"></app-simple-button-component>
+      <app-simple-button-component label="Reintentar" width="110px" height="32px" (clicked)="aplicar()"></app-simple-button-component>
     </div>
   }
 
   @if (estadisticas; as datos) {
     @if (errorCarga) {
-      <p class="nota-error" data-estado="error-actualizar">No se pudieron actualizar las estadísticas; se muestran las de la última consulta.</p>
+      <p class="nota-error mb-0" data-estado="error-actualizar">No fue posible actualizar las estadísticas. Se muestran los resultados de la última consulta.</p>
     }
-    <div class="row g-3" data-seccion="tarjetas">
-      <div class="col-12 col-md-6 col-xl-3">
-        <button type="button" class="indicador enlace" (click)="ir('/decano/solicitudes')" data-indicador="pendientes">
-          <span class="indicador-titulo">Pendientes de mi decisión</span>
-          <span class="indicador-valor">{{ datos.indicadores.pendientesDecision }}</span>
-          <span class="indicador-nota">Estado actual, sin el rango de fechas</span>
-        </button>
-      </div>
-      <div class="col-12 col-md-6 col-xl-3">
-        <button type="button" class="indicador enlace" (click)="ir('/decano/solicitudes-consejo')" data-indicador="consejo">
-          <span class="indicador-titulo">En el Consejo</span>
-          <span class="indicador-valor">{{ datos.indicadores.enConsejo }}</span>
-          <span class="indicador-nota">Estado actual, sin el rango de fechas</span>
-        </button>
-      </div>
-      <div class="col-12 col-md-6 col-xl-3">
-        <div class="indicador" data-indicador="radicadas">
-          <span class="indicador-titulo">Solicitudes radicadas</span>
-          <span class="indicador-valor">{{ datos.indicadores.radicadas }}</span>
-          <span class="indicador-nota">En el rango de fechas</span>
-        </div>
-      </div>
-      <div class="col-12 col-md-6 col-xl-3">
-        <div class="indicador" data-indicador="tasa">
-          <span class="indicador-titulo">Tasa de aprobación</span>
-          @if (tasaAprobacion; as tasa) {
-            <span class="indicador-valor">{{ tasa }}</span>
-            <span class="indicador-nota">{{ datos.indicadores.aprobadas }} aprobadas de {{ datos.indicadores.cerradas }} cerradas</span>
-          } @else {
-            <span class="indicador-valor sin-valor">Sin solicitudes cerradas</span>
-          }
-        </div>
-      </div>
-    </div>
 
-    <div class="row g-3">
-      <div class="col-12 col-xl-6">
-        <section class="tarjeta h-100">
-          <div class="tarjeta-head"><h3>Solicitudes por programa y proceso</h3></div>
-          <div class="tarjeta-body">
-            <app-grafica-google-component tipo="ColumnChart" [datos]="porProgramaYProceso.datos" [opciones]="porProgramaYProceso.opciones"></app-grafica-google-component>
-          </div>
-        </section>
-      </div>
-      <div class="col-12 col-xl-6">
-        <section class="tarjeta h-100">
-          <div class="tarjeta-head"><h3>Cancelaciones de matrícula por cada 100 estudiantes</h3></div>
-          <div class="tarjeta-body">
-            <app-grafica-google-component tipo="BarChart" [datos]="matriculaPorCien.datos" [opciones]="matriculaPorCien.opciones"></app-grafica-google-component>
-          </div>
-        </section>
-      </div>
-      <div class="col-12 col-xl-6">
-        <section class="tarjeta h-100">
-          <div class="tarjeta-head"><h3>Aprobadas y no aprobadas por programa</h3></div>
-          <div class="tarjeta-body">
-            <app-grafica-google-component tipo="BarChart" [datos]="resultadoPorPrograma.datos" [opciones]="resultadoPorPrograma.opciones"></app-grafica-google-component>
-          </div>
-        </section>
-      </div>
-      <div class="col-12 col-xl-6">
-        <section class="tarjeta h-100">
-          <div class="tarjeta-head"><h3>Top 10 asignaturas más canceladas</h3></div>
-          <div class="tarjeta-body">
-            <app-grafica-google-component tipo="BarChart" [datos]="topCanceladas.datos" [opciones]="topCanceladas.opciones"></app-grafica-google-component>
-          </div>
-        </section>
-      </div>
-      <div class="col-12 col-xl-6">
-        <section class="tarjeta h-100">
-          <div class="tarjeta-head"><h3>Situación en la matrícula de las asignaturas canceladas</h3></div>
-          <div class="tarjeta-body">
-            <app-grafica-google-component tipo="PieChart" [datos]="situaciones.datos" [opciones]="situaciones.opciones"></app-grafica-google-component>
-          </div>
-        </section>
-      </div>
-      @if (mostrarConsejo) {
-        <div class="col-12 col-xl-6" data-grafica="consejo">
-          <section class="tarjeta h-100">
-            <div class="tarjeta-head"><h3>Asignaturas remitidas al Consejo</h3></div>
-            <div class="tarjeta-body">
-              <app-grafica-google-component tipo="BarChart" [datos]="asignaturasConsejo.datos" [opciones]="asignaturasConsejo.opciones"></app-grafica-google-component>
-            </div>
-          </section>
+    <div class="rejilla" [class.atenuado]="cargando">
+      <section class="panel resumen" data-seccion="tarjetas">
+        <div class="dato" data-indicador="pendientes">
+          <span class="dato-titulo">Pendientes de decisión del Decano</span>
+          <span class="dato-valor">{{ datos.indicadores.pendientesDecision }}</span>
+          <span class="dato-nota">Estado actual</span>
         </div>
+        <div class="dato" data-indicador="consejo">
+          <span class="dato-titulo">En revisión del Consejo de Facultad</span>
+          <span class="dato-valor">{{ datos.indicadores.enConsejo }}</span>
+          <span class="dato-nota">Estado actual</span>
+        </div>
+        <div class="dato" data-indicador="radicadas">
+          <span class="dato-titulo">Solicitudes radicadas</span>
+          <span class="dato-valor">{{ datos.indicadores.radicadas }}</span>
+          <span class="dato-nota">Periodo seleccionado</span>
+        </div>
+      </section>
+
+      <section class="panel aprobacion" data-indicador="tasa">
+        <div class="aprobacion-cabecera">
+          <span class="dato-titulo">Tasa de aprobación</span>
+          <span class="dato-nota">Calculada sobre las solicitudes cerradas</span>
+        </div>
+        @if (tasaAprobacion; as tasa) {
+          <span class="aprobacion-valor">{{ tasa }}</span>
+          <div class="reparto" role="img" [attr.aria-label]="datos.indicadores.aprobadas + ' aprobadas y ' + noAprobadas + ' no aprobadas'">
+            <span class="reparto-si" [style.flex-grow]="datos.indicadores.aprobadas"></span>
+            <span class="reparto-no" [style.flex-grow]="noAprobadas"></span>
+          </div>
+          <div class="reparto-leyenda">
+            <span>Aprobadas: <b>{{ datos.indicadores.aprobadas }}</b></span>
+            <span>No aprobadas: <b>{{ noAprobadas }}</b></span>
+          </div>
+        } @else {
+          <span class="aprobacion-vacia">No hay solicitudes cerradas en el periodo seleccionado.</span>
+        }
+      </section>
+
+      <section class="panel ancho-8">
+        <header class="panel-encabezado">
+          <h4>Solicitudes por programa y proceso</h4>
+          <p>Solicitudes radicadas en el periodo seleccionado</p>
+        </header>
+        <app-grafica-google-component tipo="ColumnChart" [alto]="340" [datos]="porProgramaYProceso.datos" [opciones]="porProgramaYProceso.opciones"></app-grafica-google-component>
+      </section>
+
+      <section class="panel ancho-4">
+        <header class="panel-encabezado">
+          <h4>Situación en la matrícula</h4>
+          <p>Asignaturas canceladas según su situación académica</p>
+        </header>
+        <app-grafica-google-component tipo="PieChart" [alto]="220" [datos]="situaciones.datos" [opciones]="situaciones.opciones"></app-grafica-google-component>
+        @if (leyendaSituaciones.length) {
+          <ul class="leyenda" data-leyenda="situaciones">
+            @for (elemento of leyendaSituaciones; track elemento.nombre) {
+              <li>
+                <span class="leyenda-color" [style.background]="elemento.color"></span>
+                <span class="leyenda-nombre">{{ elemento.nombre }}</span>
+                <span class="leyenda-valor"><b>{{ elemento.cantidad }}</b> · {{ elemento.porcentaje }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="panel ancho-5">
+        <header class="panel-encabezado">
+          <h4>Resultado por programa</h4>
+          <p>Proporción de solicitudes aprobadas y no aprobadas sobre las cerradas</p>
+        </header>
+        <app-grafica-google-component tipo="BarChart" [alto]="360" [datos]="resultadoPorPrograma.datos" [opciones]="resultadoPorPrograma.opciones"></app-grafica-google-component>
+      </section>
+
+      <section class="panel ancho-7">
+        <header class="panel-encabezado">
+          <h4>Asignaturas con más solicitudes de cancelación</h4>
+          <p>Cinco asignaturas más solicitadas en el periodo, sin importar la decisión</p>
+        </header>
+        <app-grafica-google-component tipo="BarChart" [alto]="360" [datos]="topCanceladas.datos" [opciones]="topCanceladas.opciones"></app-grafica-google-component>
+      </section>
+
+      @if (mostrarConsejo) {
+        <section class="panel ancho-12" data-grafica="consejo">
+          <header class="panel-encabezado">
+            <h4>Decisiones del Consejo de Facultad</h4>
+            <p>Asignaturas repitentes remitidas al Consejo según su situación en la matrícula</p>
+          </header>
+          <div class="consejo">
+            <div class="consejo-resumen">
+              <div class="consejo-dato" data-consejo="remitidas">
+                <span class="dato-titulo">Asignaturas remitidas</span>
+                <span class="consejo-valor">{{ resumenConsejo.remitidas }}</span>
+              </div>
+              <div class="consejo-dato" data-consejo="tasa">
+                <span class="dato-titulo">Aprobación del Consejo</span>
+                <span class="consejo-valor">{{ resumenConsejo.tasa ?? '—' }}</span>
+                <span class="dato-nota">Sobre las asignaturas ya decididas</span>
+              </div>
+              <div class="consejo-conteos">
+                <span data-consejo="aprobadas"><i class="punto si"></i>Aprobadas <b>{{ resumenConsejo.aprobadas }}</b></span>
+                <span data-consejo="no-aprobadas"><i class="punto no"></i>No aprobadas <b>{{ resumenConsejo.noAprobadas }}</b></span>
+                <span data-consejo="pendientes"><i class="punto pendiente"></i>Pendientes <b>{{ resumenConsejo.pendientes }}</b></span>
+              </div>
+            </div>
+            <div class="consejo-grafica">
+              <app-grafica-google-component tipo="BarChart" [alto]="280" [datos]="consejoPorSituacion.datos" [opciones]="consejoPorSituacion.opciones"></app-grafica-google-component>
+            </div>
+          </div>
+        </section>
       }
     </div>
   }

@@ -78,8 +78,10 @@ const TITULOS_ANEXOS: Partial<Record<ProcesoAcademico, string>> = {
 };
 import { leerCodigoError } from '../../../../core/utils/errores-http';
 import { guardarArchivo } from '../../../../core/utils/descargas';
-import { formatearFechaHora } from '../../../../core/utils/formato';
+import { formatearFechaHora, procesoEnFrase, textoEtiqueta } from '../../../../core/utils/formato';
 import { COMPONENTES_PROCESO, EntradasComponenteProceso } from './componentes-proceso';
+
+export const RUTA_HISTORIAL_ESTUDIANTE_DECANO = '/decano/historial-estudiante';
 
 @Component({
   selector: 'app-detalle-solicitud-academica-component',
@@ -104,6 +106,8 @@ export class DetalleSolicitudAcademicaComponent implements OnInit {
   entradasProceso: Record<string, unknown> | null = null;
 
   readonly formatearFechaHora = formatearFechaHora;
+  readonly procesoEnFrase = procesoEnFrase;
+  readonly textoEtiqueta = textoEtiqueta;
   readonly textoAccion = textoAccion;
   readonly textoEtapa = textoEtapa;
   readonly claseInsigniaEtapa = claseInsigniaEtapa;
@@ -161,6 +165,16 @@ export class DetalleSolicitudAcademicaComponent implements OnInit {
 
   get esEstudiante(): boolean {
     return this.rol === ROLES_ETIQUETA.ESTUDIANTE;
+  }
+
+  get esDecano(): boolean {
+    return this.rol === ROLES_ETIQUETA.DECANO;
+  }
+
+  verHistorialEstudiante(): void {
+    const uuid = this.solicitud?.estudiante?.uuidUsuario;
+    if (!uuid) return;
+    this.router.navigate([RUTA_HISTORIAL_ESTUDIANTE_DECANO],{ queryParams: { estudiante: uuid } });
   }
 
   get categoriaEstado(): CategoriaEstado {

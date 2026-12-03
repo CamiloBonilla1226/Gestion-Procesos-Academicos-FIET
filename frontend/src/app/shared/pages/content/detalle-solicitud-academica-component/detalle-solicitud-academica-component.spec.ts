@@ -102,7 +102,7 @@ describe('DetalleSolicitudAcademicaComponent', () => {
     const estado = fixture.nativeElement.querySelector('[data-estado-solicitud]');
     expect(estado.textContent.trim()).toBe('Aprobada');
     expect(estado.getAttribute('data-categoria')).toBe('aprobada');
-    expect(fixture.nativeElement.querySelector('[data-titulo-detalle]').textContent.trim()).toBe('Solicitud de Cancelación de Matrícula');
+    expect(fixture.nativeElement.querySelector('[data-titulo-detalle]').textContent.trim()).toBe('Solicitud de cancelación de matrícula');
     expect(fixture.nativeElement.querySelector('[data-volver]').getAttribute('href')).toBe('/estudiante/solicitudes');
   });
 

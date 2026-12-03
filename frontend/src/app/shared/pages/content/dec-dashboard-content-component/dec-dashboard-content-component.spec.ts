@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { environment } from '../../../../../enviroments/environment';
 import { GoogleChartsService } from '../../../graficas/google-charts-service';
 import { EstadisticasDecanoDTORespuesta } from '../../../../core/models/DashboardDecano/DTOResponse/EstadisticasDecanoDTORespuesta';
@@ -21,8 +21,14 @@ describe('DecDashboardContentComponent', () => {
     matriculaPorCienEstudiantes: [{ sigla: 'PIS', nombrePrograma: 'Ingeniería de Sistemas', cancelaciones: 1, estudiantes: 50, tasa: 2 }],
     resultadoPorPrograma: [{ sigla: 'PIS', nombrePrograma: 'Ingeniería de Sistemas', aprobadas: 6, noAprobadas: 2 }],
     topAsignaturasCanceladas: [],
-    situacionMatriculaCanceladas: [],
-    asignaturasConsejo: []
+    situacionMatriculaCanceladas: [
+      { codigo: 'R1', nombre: 'Cursada por primera vez', cantidad: 48 },
+      { codigo: 'R2', nombre: '(R2) Cursada por segunda vez', cantidad: 2 }
+    ],
+    consejoPorSituacion: [
+      { codigo: 'R2', nombre: '(R2) Cursada por segunda vez', aprobadas: 3, noAprobadas: 1, pendientes: 1 },
+      { codigo: 'R3', nombre: '(R3) Cursada por tercera vez', aprobadas: 0, noAprobadas: 2, pendientes: 0 }
+    ]
   };
 
   beforeEach(async () => {
@@ -59,13 +65,24 @@ describe('DecDashboardContentComponent', () => {
     fixture.detectChanges();
 
     const html: HTMLElement = fixture.nativeElement;
-    expect(html.querySelector('[data-aviso="borrado"]')?.textContent).toContain('borrado por rango');
+    expect(html.querySelector('[data-aviso="borrado"]')).toBeNull();
     expect(html.querySelector('[data-indicador="radicadas"]')?.textContent).toContain('14');
     expect(html.querySelector('[data-indicador="tasa"]')?.textContent).toContain('75,0 %');
-    expect(html.querySelectorAll('app-grafica-google-component').length).toBe(6);
+    expect(html.querySelectorAll('app-grafica-google-component').length).toBe(5);
 
-    (html.querySelector('[data-indicador="pendientes"]') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    expect(TestBed.inject(Router).url).toBe('/decano/solicitudes');
+    const leyenda = html.querySelectorAll('[data-leyenda="situaciones"] li');
+    expect(leyenda.length).toBe(2);
+    expect(leyenda[0].textContent).toContain('Cursada por primera vez');
+    expect(leyenda[0].textContent).toContain('48');
+    expect(leyenda[0].textContent).toContain('96,0 %');
+    expect(leyenda[1].textContent).toContain('4,0 %');
+
+    const consejo = html.querySelector('[data-grafica="consejo"]');
+    expect(consejo?.querySelector('[data-consejo="remitidas"]')?.textContent).toContain('7');
+    expect(consejo?.querySelector('[data-consejo="tasa"]')?.textContent).toContain('50,0 %');
+    expect(consejo?.querySelector('[data-consejo="pendientes"]')?.textContent).toContain('1');
+
+    expect(html.querySelector('[data-indicador="pendientes"]')?.tagName).toBe('DIV');
+    expect(html.querySelectorAll('[data-seccion="tarjetas"] button, [data-seccion="tarjetas"] a').length).toBe(0);
   });
 });

@@ -1,17 +1,17 @@
-import { Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, ElementRef, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { TableGenericComponent, TableHeader } from '../../../table-generic-component/table-generic-component';
 import { Paginator } from '../../../paginator/paginator';
 import { SimpleButtonComponent } from '../../../buttons/simple-button-component/simple-button-component';
 import { InputTextComponent } from '../../../inputs/input-text-component/input-text-component';
-import { GraficaGoogleComponent } from '../../../graficas/grafica-google-component/grafica-google-component';
 import { EstudianteService } from '../../../../core/services/estudiante-service';
 import { DashboardDecanoService } from '../../../../core/services/dashboard-decano-service';
 import { ErrorHandlerService } from '../../../../core/services/error-handler-service';
 import { EstudianteDTORespuesta } from '../../../../core/models/Estudiante/DTOResponse/EstudianteDTORespuesta';
 import { SolicitudEstudianteDecanoDTORespuesta } from '../../../../core/models/DashboardDecano/DTOResponse/SolicitudEstudianteDecanoDTORespuesta';
 import { TAMANIO_PAGINA_ADMINISTRACION, TIPOS_SOLICITUD_ACADEMICA } from '../../../../core/constantes/procesos-academicos';
+import { textoProceso } from '../../../../core/utils/formato';
 import { totalDePaginas } from '../../../../core/utils/usuarios-academicos';
 import { COLORES_PROCESO } from '../dec-dashboard-content-component/colores-dashboard';
 
@@ -21,16 +21,29 @@ const NOMBRES_PROCESO: Record<string, string> = {
   SUPLETORIO: TIPOS_SOLICITUD_ACADEMICA.EXAMEN_SUPLETORIO
 };
 
-export const SIN_SOLICITUDES = 'El estudiante no tiene solicitudes que hayan llegado al Funcionario Académico';
+export const SIN_SOLICITUDES = 'El estudiante no registra solicitudes radicadas ante el Funcionario Académico.';
 
-interface Grafica {
-  datos: any[][];
-  opciones: Record<string, any>;
-  alto: number;
+export const PARAMETRO_ESTUDIANTE = 'estudiante';
+
+interface FilaSolicitud {
+  indice: number;
+  radicado: string;
+  proceso: string;
+  color: string;
+  estado: string;
+  radicacion: string;
+  cierre: string;
+  visible: boolean;
+}
+
+export function estadoSolicitud(etapaCodigo: string | null | undefined): string {
+  if (etapaCodigo === 'APROBADA') return 'Aprobada';
+  if (etapaCodigo === 'RECHAZADA') return 'No aprobada';
+  return 'Pendiente';
 }
 
 export function nombreProceso(codigo: string): string {
-  return NOMBRES_PROCESO[codigo] ?? codigo;
+  return textoProceso(NOMBRES_PROCESO[codigo] ?? codigo);
 }
 
 export function fechaCorta(fecha: Date): string {
@@ -47,11 +60,11 @@ function aFecha(valor: string | null): Date | null {
 
 @Component({
   selector: 'app-dec-buscar-estudiante-content-component',
-  imports: [TableGenericComponent, Paginator, SimpleButtonComponent, InputTextComponent, GraficaGoogleComponent],
+  imports: [TableGenericComponent, Paginator, SimpleButtonComponent, InputTextComponent],
   templateUrl: './dec-buscar-estudiante-content-component.html',
   styleUrls: ['../estilos-academicos.css', './dec-buscar-estudiante-content-component.css']
 })
-export class DecBuscarEstudianteContentComponent {
+export class DecBuscarEstudianteContentComponent implements OnInit {
   readonly encabezados: TableHeader[] = [
     { title: 'Código estudiantil' },
     { title: 'Nombres' },
@@ -90,16 +103,47 @@ export class DecBuscarEstudianteContentComponent {
 
   avisoSeleccion = '';
 
-  tabla: Grafica = { datos: [], opciones: {}, alto: 0 };
+  filasSolicitudes: FilaSolicitud[] = [];
 
-  linea: Grafica = { datos: [], opciones: {}, alto: 0 };
+  private desplazarAlCargar = false;
 
   constructor(
     private estudianteService: EstudianteService,
     private dashboardService: DashboardDecanoService,
     private errorHandler: ErrorHandlerService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute,
+    private elemento: ElementRef<HTMLElement>
   ) {}
+
+  ngOnInit(): void {
+    const uuid = this.route.snapshot.queryParamMap.get(PARAMETRO_ESTUDIANTE);
+    if (uuid) {
+      this.desplazarAlCargar = true;
+      this.abrirEstudiante(uuid);
+    }
+  }
+
+  abrirEstudiante(uuid: string): void {
+    this.cargandoSolicitudes = true;
+    this.estudianteService.getEstudiante(uuid).subscribe({
+      next: estudiante => {
+        this.filtro = { nombre: '', apellido: '', codigo: estudiante.codigoEstudiantil ?? '' };
+        this.buscar();
+        this.estudiante = estudiante;
+        this.cargarSolicitudes();
+      },
+      error: err => {
+        this.cargandoSolicitudes = false;
+        this.errorHandler.handleError(err, 'Consulta de solicitudes por estudiante', 'No se pudo cargar la información del estudiante');
+      }
+    });
+  }
+
+  private desplazar(): void {
+    if (typeof window === 'undefined') return;
+    setTimeout(() => this.elemento.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
 
   buscar(): void {
     this.paginaActual = 1;
@@ -141,7 +185,7 @@ export class DecBuscarEstudianteContentComponent {
           this.estudiantes = [];
           this.filas = [];
           this.errorBusqueda = true;
-          this.errorHandler.handleError(err, 'Buscar estudiante', 'No se pudieron cargar los estudiantes');
+          this.errorHandler.handleError(err, 'Consulta de solicitudes por estudiante', 'No se pudieron cargar los estudiantes');
         }
       });
   }
@@ -159,17 +203,22 @@ export class DecBuscarEstudianteContentComponent {
     this.errorSolicitudes = false;
     this.avisoSeleccion = '';
     this.solicitudes = [];
+    this.filasSolicitudes = [];
     this.dashboardService
       .getSolicitudesEstudiante(this.estudiante.uuidUsuario)
       .pipe(finalize(() => (this.cargandoSolicitudes = false)))
       .subscribe({
         next: solicitudes => {
           this.solicitudes = solicitudes ?? [];
-          this.armarGraficas();
+          this.armarFilas();
+          if (this.desplazarAlCargar) {
+            this.desplazarAlCargar = false;
+            this.desplazar();
+          }
         },
         error: err => {
           this.errorSolicitudes = true;
-          this.errorHandler.handleError(err, 'Buscar estudiante', 'No se pudieron cargar las solicitudes del estudiante');
+          this.errorHandler.handleError(err, 'Consulta de solicitudes por estudiante', 'No se pudieron cargar las solicitudes del estudiante');
         }
       });
   }
@@ -178,59 +227,36 @@ export class DecBuscarEstudianteContentComponent {
     const solicitud = this.solicitudes[indice];
     if (!solicitud) return;
     if (!solicitud.visibleParaDecano) {
-      this.avisoSeleccion = `La solicitud ${solicitud.radicado} no ha pasado por el Decano; su detalle no está disponible.`;
+      this.avisoSeleccion = `El detalle de la solicitud ${solicitud.radicado} no está disponible porque no ha sido remitida al Decano.`;
       return;
     }
     this.router.navigate(['/decano/solicitudes', solicitud.uuidSolicitudAcademica]);
   }
 
-  private armarGraficas(): void {
-    const ahora = new Date();
-    const filas = this.solicitudes.map(solicitud => {
-      const radicacion = aFecha(solicitud.fechaRadicacion) ?? ahora;
+  get iniciales(): string {
+    const e = this.estudiante;
+    if (!e) return '';
+    return `${e.nombres?.trim()[0] ?? ''}${e.apellidos?.trim()[0] ?? ''}`.toUpperCase();
+  }
+
+  get abiertas(): number {
+    return this.solicitudes.filter(solicitud => !solicitud.fechaCierre).length;
+  }
+
+  private armarFilas(): void {
+    this.filasSolicitudes = this.solicitudes.map((solicitud, indice) => {
+      const radicacion = aFecha(solicitud.fechaRadicacion);
       const cierre = aFecha(solicitud.fechaCierre);
-      return { solicitud, radicacion, cierre };
+      return {
+        indice,
+        radicado: solicitud.radicado,
+        proceso: nombreProceso(solicitud.proceso),
+        color: COLORES_PROCESO[solicitud.proceso as keyof typeof COLORES_PROCESO] ?? '#9AA0A6',
+        estado: estadoSolicitud(solicitud.etapaCodigo),
+        radicacion: radicacion ? fechaCorta(radicacion) : '—',
+        cierre: cierre ? fechaCorta(cierre) : '—',
+        visible: solicitud.visibleParaDecano
+      };
     });
-    this.tabla = {
-      datos: [
-        [
-          { label: 'Radicado', type: 'string' },
-          { label: 'Proceso', type: 'string' },
-          { label: 'Estado', type: 'string' },
-          { label: 'Radicación', type: 'datetime' },
-          { label: 'Cierre', type: 'datetime' }
-        ],
-        ...filas.map(({ solicitud, radicacion, cierre }) => [
-          solicitud.radicado,
-          nombreProceso(solicitud.proceso),
-          solicitud.etiqueta,
-          { v: radicacion, f: fechaCorta(radicacion) },
-          { v: cierre, f: cierre ? fechaCorta(cierre) : '—' }
-        ])
-      ],
-      opciones: { width: '100%', allowHtml: false, sortColumn: 3, sortAscending: false },
-      alto: Math.min(360, 42 + filas.length * 34)
-    };
-    const procesos = [...new Set(filas.map(({ solicitud }) => solicitud.proceso))];
-    this.linea = {
-      datos: [
-        [
-          { id: 'Radicado', type: 'string' },
-          { id: 'Proceso', type: 'string' },
-          { id: 'Inicio', type: 'datetime' },
-          { id: 'Fin', type: 'datetime' }
-        ],
-        ...filas.map(({ solicitud, radicacion, cierre }) => {
-          const fin = cierre ?? ahora;
-          return [solicitud.radicado, nombreProceso(solicitud.proceso), radicacion, fin < radicacion ? radicacion : fin];
-        })
-      ],
-      opciones: {
-        timeline: { colorByRowLabel: false, showBarLabels: true },
-        colors: procesos.map(proceso => COLORES_PROCESO[proceso as keyof typeof COLORES_PROCESO] ?? '#9AA0A6'),
-        avoidOverlappingGridLines: false
-      },
-      alto: 60 + filas.length * 42
-    };
   }
 }

@@ -190,25 +190,25 @@ try {
     Escribir-Resultado "en PIET la cancelacion no aprobada no cuenta (obtuvo $($mPiet.cancelaciones), tasa $($mPiet.tasa))" (($mPiet.cancelaciones -eq 0) -and ([double]$mPiet.tasa -eq 0))
 
     $top = @($e.topAsignaturasCanceladas)
-    $esperadas = @($estA.Codigos[0], $estA.Codigos[2], $estB.Codigos[0]) | Sort-Object
+    $conteoTop = @{ $estA.Codigos[0] = 1; $estA.Codigos[1] = 2; $estA.Codigos[2] = 1; $estB.Codigos[0] = 2; $estB.Codigos[1] = 1 }
+    $esperadoTop = @($conteoTop.GetEnumerator() | Sort-Object @{ Expression = { $_.Value }; Descending = $true }, @{ Expression = { $_.Key } } | ForEach-Object { "$($_.Key):$($_.Value)" }) -join ","
     $obtenidas = @($top | ForEach-Object { "$($_.codigoAsignatura):$($_.cantidad)" }) -join ","
-    Escribir-Resultado "top de canceladas: aprobacion parcial cuenta solo las aprobadas por el Decano, incluye la del Consejo, sin la pendiente de firma (obtuvo $obtenidas)" ($obtenidas -eq ((@($esperadas | ForEach-Object { "${_}:1" })) -join ","))
+    Escribir-Resultado "top 5 de solicitadas: cuenta todas las asignaturas pedidas sin importar la decision, sin la pendiente de firma (obtuvo $obtenidas)" ($obtenidas -eq $esperadoTop)
     Escribir-Resultado "cada asignatura del top trae nombre y sigla" ((@($top | Where-Object { -not $_.nombreAsignatura -or -not $_.sigla }).Count -eq 0) -and ($top.Count -gt 0))
 
     $situaciones = (@($e.situacionMatriculaCanceladas) | ForEach-Object { "$($_.codigo):$($_.cantidad)" }) -join ","
     Escribir-Resultado "situacion en la matricula de las canceladas ordenada por codigo (obtuvo $situaciones)" ($situaciones -eq "R1R:1,R2:1,SIN_SITUACION:1")
 
-    $consejo = (@($e.asignaturasConsejo) | ForEach-Object { "$($_.codigoAsignatura):$($_.aprobadas)/$($_.noAprobadas)/$($_.pendientes)" }) -join ","
-    $esperadoConsejo = "$($estB.Codigos[0]):1/0/1,$($estB.Codigos[1]):0/1/0"
-    Escribir-Resultado "asignaturas del Consejo con aprobadas, no aprobadas y pendientes; la devuelta por el Secretario no aparece (obtuvo $consejo)" ($consejo -eq $esperadoConsejo)
+    $consejo = (@($e.consejoPorSituacion) | ForEach-Object { "$($_.codigo):$($_.aprobadas)/$($_.noAprobadas)/$($_.pendientes)" }) -join ","
+    Escribir-Resultado "Consejo por situacion con aprobadas, no aprobadas y pendientes; la devuelta por el Secretario no aparece (obtuvo $consejo)" ($consejo -eq "R1R:1/0/0,R2:0/1/1")
 
     $p = Estadisticas -Token $decano.Token -Programa $piet.uuidProgramaAcademico
     Escribir-Resultado "filtro por programa PIET: 3 radicadas y solo su fila (obtuvo $($p.indicadores.radicadas), $(@($p.porProgramaYProceso).Count) filas)" (($p.indicadores.radicadas -eq 3) -and (@($p.porProgramaYProceso).Count -eq 1) -and (@($p.porProgramaYProceso)[0].sigla -eq "PIET"))
-    Escribir-Resultado "filtro por programa PIET en el top y el Consejo (top $(@($p.topAsignaturasCanceladas).Count), consejo $(@($p.asignaturasConsejo).Count))" ((@($p.topAsignaturasCanceladas).Count -eq 1) -and (@($p.asignaturasConsejo).Count -eq 2))
+    Escribir-Resultado "filtro por programa PIET en el top y el Consejo (top $(@($p.topAsignaturasCanceladas).Count), consejo $(@($p.consejoPorSituacion).Count))" ((@($p.topAsignaturasCanceladas).Count -eq 2) -and (@($p.consejoPorSituacion).Count -eq 2))
     $m = Estadisticas -Token $decano.Token -Proceso "MATRICULA"
-    Escribir-Resultado "filtro por proceso MATRICULA: 2 radicadas y sin listas de asignaturas (obtuvo $($m.indicadores.radicadas), top $(@($m.topAsignaturasCanceladas).Count), consejo $(@($m.asignaturasConsejo).Count), situaciones $(@($m.situacionMatriculaCanceladas).Count))" (($m.indicadores.radicadas -eq 2) -and (@($m.topAsignaturasCanceladas).Count -eq 0) -and (@($m.asignaturasConsejo).Count -eq 0) -and (@($m.situacionMatriculaCanceladas).Count -eq 0))
+    Escribir-Resultado "filtro por proceso MATRICULA: 2 radicadas y sin listas de asignaturas (obtuvo $($m.indicadores.radicadas), top $(@($m.topAsignaturasCanceladas).Count), consejo $(@($m.consejoPorSituacion).Count), situaciones $(@($m.situacionMatriculaCanceladas).Count))" (($m.indicadores.radicadas -eq 2) -and (@($m.topAsignaturasCanceladas).Count -eq 0) -and (@($m.consejoPorSituacion).Count -eq 0) -and (@($m.situacionMatriculaCanceladas).Count -eq 0))
     $a = Estadisticas -Token $decano.Token -Proceso "asignatura"
-    Escribir-Resultado "filtro por proceso ASIGNATURA: 4 radicadas y 2 asignaturas del Consejo (obtuvo $($a.indicadores.radicadas), $(@($a.asignaturasConsejo).Count))" (($a.indicadores.radicadas -eq 4) -and (@($a.asignaturasConsejo).Count -eq 2))
+    Escribir-Resultado "filtro por proceso ASIGNATURA: 4 radicadas y 2 situaciones del Consejo (obtuvo $($a.indicadores.radicadas), $(@($a.consejoPorSituacion).Count))" (($a.indicadores.radicadas -eq 4) -and (@($a.consejoPorSituacion).Count -eq 2))
     $sup = Estadisticas -Token $decano.Token -Proceso "SUPLETORIO"
     Escribir-Resultado "filtro por proceso SUPLETORIO: 1 radicada, sin cerradas y tasa nula (obtuvo $($sup.indicadores.radicadas), $($sup.indicadores.cerradas), $($sup.indicadores.tasaAprobacion))" (($sup.indicadores.radicadas -eq 1) -and ($sup.indicadores.cerradas -eq 0) -and ($null -eq $sup.indicadores.tasaAprobacion))
     $f = Estadisticas -Token $decano.Token -Hasta "2001-03-30"

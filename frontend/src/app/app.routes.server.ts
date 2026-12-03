@@ -2,6 +2,10 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
 
 export const serverRoutes: ServerRoute[] = [
   {
+    path: 'decano/historial-estudiante',
+    renderMode: RenderMode.Client
+  },
+  {
     path: 'estudiante/solicitudes/:uuid',
     renderMode: RenderMode.Client
   },

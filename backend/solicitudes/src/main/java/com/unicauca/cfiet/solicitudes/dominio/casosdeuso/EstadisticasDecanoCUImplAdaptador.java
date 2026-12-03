@@ -5,8 +5,8 @@ import com.unicauca.cfiet.solicitudes.aplicacion.output.EstadisticasDecanoGatewa
 import com.unicauca.cfiet.solicitudes.aplicacion.output.ExcepcionesFormateadorIntPuerto;
 import com.unicauca.cfiet.solicitudes.aplicacion.output.ProgramaAcademicoGatewayIntPuerto;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaCanceladaDecano;
-import com.unicauca.cfiet.solicitudes.dominio.modelos.AsignaturaConsejoDecano;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoAsignaturaAcademica;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSituacionConsejo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSituacionMatricula;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSolicitudesAcademicas;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.EstadisticasDecano;
@@ -16,6 +16,7 @@ import com.unicauca.cfiet.solicitudes.dominio.modelos.MatriculaPorCienEstudiante
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ProgramaAcademico;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.RegistroSolicitudEstudiante;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ResultadoPorPrograma;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.SituacionConsejoDecano;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.SolicitudEstudianteDecano;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.SolicitudesPorProgramaProceso;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.TipoProcesoAcademico;
@@ -33,6 +34,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EtapaSolicitudAcademicaConstantes.APROBADA;
+import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.RemisionConsejoConstantes.SITUACIONES_RUTA_CONSEJO;
 import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EtapaSolicitudAcademicaConstantes.EN_REVISION_CONSEJO;
 import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EtapaSolicitudAcademicaConstantes.EN_REVISION_DECANO;
 import static com.unicauca.cfiet.solicitudes.dominio.helper.constantes.EtapaSolicitudAcademicaConstantes.RECHAZADA;
@@ -49,7 +51,7 @@ public class EstadisticasDecanoCUImplAdaptador implements EstadisticasDecanoCUIn
             "SUPLETORIO", TipoProcesoAcademico.EXAMEN_SUPLETORIO);
     private static final Set<String> CERRADAS = Set.of(APROBADA, RECHAZADA);
     private static final BigDecimal CIEN = BigDecimal.valueOf(100);
-    private static final int MAXIMO_LISTA = 10;
+    private static final int MAXIMO_TOP = 5;
 
     private final EstadisticasDecanoGatewayIntPuerto gateway;
     private final ProgramaAcademicoGatewayIntPuerto programaGateway;
@@ -83,7 +85,7 @@ public class EstadisticasDecanoCUImplAdaptador implements EstadisticasDecanoCUIn
                 .resultadoPorPrograma(programas.stream().map(programa -> resultado(programa, radicadas)).toList())
                 .topAsignaturasCanceladas(List.of())
                 .situacionMatriculaCanceladas(List.of())
-                .asignaturasConsejo(List.of())
+                .consejoPorSituacion(List.of())
                 .build();
         if (tipo != null && tipo != TipoProcesoAcademico.CANCELACION_ASIGNATURA)
             return estadisticas;
@@ -93,9 +95,9 @@ public class EstadisticasDecanoCUImplAdaptador implements EstadisticasDecanoCUIn
                 .uuidProgramaAcademico(uuidPrograma)
                 .nombreTipo(TipoProcesoAcademico.CANCELACION_ASIGNATURA.getNombre())
                 .build();
-        estadisticas.setTopAsignaturasCanceladas(topCanceladas(gateway.contarAsignaturasAprobadasPorDecano(filtroAsignatura, APROBADA)));
+        estadisticas.setTopAsignaturasCanceladas(topCanceladas(gateway.contarAsignaturasSolicitadas(filtroAsignatura)));
         estadisticas.setSituacionMatriculaCanceladas(situaciones(gateway.contarSituacionesAprobadasPorDecano(filtroAsignatura, APROBADA)));
-        estadisticas.setAsignaturasConsejo(asignaturasConsejo(gateway.contarAsignaturasRemitidasConsejo(filtroAsignatura)));
+        estadisticas.setConsejoPorSituacion(consejoPorSituacion(gateway.contarSituacionesRemitidasConsejo(filtroAsignatura)));
         return estadisticas;
     }
 
@@ -116,6 +118,7 @@ public class EstadisticasDecanoCUImplAdaptador implements EstadisticasDecanoCUIn
                 .radicado(registro.getRadicado())
                 .proceso(codigoProceso(registro.getNombreTipo()))
                 .etiqueta(registro.getEtiquetaFuncionario())
+                .etapaCodigo(registro.getCodigoEtapa())
                 .fechaRadicacion(registro.getFechaRadicacion())
                 .fechaCierre(CERRADAS.contains(registro.getCodigoEtapa()) ? registro.getFechaUltimoMovimiento() : null)
                 .visibleParaDecano(registro.isEtiquetaDecano())
@@ -208,7 +211,7 @@ public class EstadisticasDecanoCUImplAdaptador implements EstadisticasDecanoCUIn
         return conteos.stream()
                 .sorted(Comparator.comparingLong(ConteoAsignaturaAcademica::getCantidad).reversed()
                         .thenComparing(ConteoAsignaturaAcademica::getCodigoAsignatura))
-                .limit(MAXIMO_LISTA)
+                .limit(MAXIMO_TOP)
                 .map(conteo -> AsignaturaCanceladaDecano.builder()
                         .codigoAsignatura(conteo.getCodigoAsignatura())
                         .nombreAsignatura(conteo.getNombreAsignatura())
@@ -229,13 +232,14 @@ public class EstadisticasDecanoCUImplAdaptador implements EstadisticasDecanoCUIn
         return porCodigo.values().stream().sorted(Comparator.comparing(ConteoSituacionMatricula::getCodigo)).toList();
     }
 
-    private List<AsignaturaConsejoDecano> asignaturasConsejo(List<ConteoAsignaturaAcademica> conteos) {
-        Map<String, AsignaturaConsejoDecano> porCodigo = new LinkedHashMap<>();
-        for (ConteoAsignaturaAcademica conteo : conteos) {
-            AsignaturaConsejoDecano fila = porCodigo.computeIfAbsent(conteo.getCodigoAsignatura(), codigo -> AsignaturaConsejoDecano.builder()
-                    .codigoAsignatura(codigo)
-                    .nombreAsignatura(conteo.getNombreAsignatura())
-                    .sigla(conteo.getSigla())
+    private List<SituacionConsejoDecano> consejoPorSituacion(List<ConteoSituacionConsejo> conteos) {
+        Map<String, SituacionConsejoDecano> porCodigo = new LinkedHashMap<>();
+        for (ConteoSituacionConsejo conteo : conteos) {
+            if (conteo.getCodigo() == null || !SITUACIONES_RUTA_CONSEJO.contains(conteo.getCodigo()))
+                continue;
+            SituacionConsejoDecano fila = porCodigo.computeIfAbsent(conteo.getCodigo(), clave -> SituacionConsejoDecano.builder()
+                    .codigo(clave)
+                    .nombre(conteo.getNombre())
                     .build());
             if (EN_REVISION_CONSEJO.equals(conteo.getCodigoEtapa()))
                 fila.setPendientes(fila.getPendientes() + conteo.getCantidad());
@@ -246,13 +250,11 @@ public class EstadisticasDecanoCUImplAdaptador implements EstadisticasDecanoCUIn
         }
         return porCodigo.values().stream()
                 .filter(fila -> total(fila) > 0)
-                .sorted(Comparator.comparingLong(EstadisticasDecanoCUImplAdaptador::total).reversed()
-                        .thenComparing(AsignaturaConsejoDecano::getCodigoAsignatura))
-                .limit(MAXIMO_LISTA)
+                .sorted(Comparator.comparing(SituacionConsejoDecano::getCodigo))
                 .toList();
     }
 
-    private static long total(AsignaturaConsejoDecano fila) {
+    private static long total(SituacionConsejoDecano fila) {
         return fila.getAprobadas() + fila.getNoAprobadas() + fila.getPendientes();
     }
 

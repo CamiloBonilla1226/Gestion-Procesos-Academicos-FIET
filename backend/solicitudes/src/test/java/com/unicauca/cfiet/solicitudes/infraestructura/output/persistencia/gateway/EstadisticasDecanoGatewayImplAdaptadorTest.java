@@ -1,6 +1,7 @@
 package com.unicauca.cfiet.solicitudes.infraestructura.output.persistencia.gateway;
 
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoAsignaturaAcademica;
+import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSituacionConsejo;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSituacionMatricula;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.ConteoSolicitudesAcademicas;
 import com.unicauca.cfiet.solicitudes.dominio.modelos.FiltroEstadisticasDecano;
@@ -69,17 +70,15 @@ class EstadisticasDecanoGatewayImplAdaptadorTest {
     }
 
     @Test
-    void contarAsignaturasAprobadasMarcaLaEtapaYLaDecision() {
-        when(repositorio.contarAsignaturasAprobadasPorDecano("APROBADA", INICIO, FIN, "p-pis", "Cancelación de Asignatura"))
+    void contarAsignaturasSolicitadasArmaElConteo() {
+        when(repositorio.contarAsignaturasSolicitadas(INICIO, FIN, "p-pis", "Cancelación de Asignatura"))
                 .thenReturn(List.<Object[]>of(new Object[]{"PIS-001", "Cálculo I", "PIS", 2L}));
 
-        ConteoAsignaturaAcademica conteo = gateway.contarAsignaturasAprobadasPorDecano(filtro, "APROBADA").get(0);
+        ConteoAsignaturaAcademica conteo = gateway.contarAsignaturasSolicitadas(filtro).get(0);
 
         assertEquals("PIS-001", conteo.getCodigoAsignatura());
         assertEquals("Cálculo I", conteo.getNombreAsignatura());
         assertEquals("PIS", conteo.getSigla());
-        assertEquals("APROBADA", conteo.getCodigoEtapa());
-        assertTrue(conteo.getAprobadaPorDecano());
         assertEquals(2, conteo.getCantidad());
     }
 
@@ -97,13 +96,14 @@ class EstadisticasDecanoGatewayImplAdaptadorTest {
     }
 
     @Test
-    void contarAsignaturasDelConsejoConservaEtapaYDecision() {
-        when(repositorio.contarAsignaturasRemitidasConsejo(INICIO, FIN, "p-pis", "Cancelación de Asignatura"))
-                .thenReturn(List.of(new Object[]{"PIS-001", "Cálculo I", "PIS", "EN_REVISION_CONSEJO", null, 1L},
-                        new Object[]{"PIS-001", "Cálculo I", "PIS", "RECHAZADA", false, 2L}));
+    void contarSituacionesDelConsejoConservaEtapaYDecision() {
+        when(repositorio.contarSituacionesRemitidasConsejo(INICIO, FIN, "p-pis", "Cancelación de Asignatura"))
+                .thenReturn(List.of(new Object[]{"R2", "(R2) Cursada por segunda vez", "EN_REVISION_CONSEJO", null, 1L},
+                        new Object[]{"R2", "(R2) Cursada por segunda vez", "RECHAZADA", false, 2L}));
 
-        List<ConteoAsignaturaAcademica> conteos = gateway.contarAsignaturasRemitidasConsejo(filtro);
+        List<ConteoSituacionConsejo> conteos = gateway.contarSituacionesRemitidasConsejo(filtro);
 
+        assertEquals("R2", conteos.get(0).getCodigo());
         assertEquals("EN_REVISION_CONSEJO", conteos.get(0).getCodigoEtapa());
         assertNull(conteos.get(0).getAprobadaPorDecano());
         assertEquals("RECHAZADA", conteos.get(1).getCodigoEtapa());

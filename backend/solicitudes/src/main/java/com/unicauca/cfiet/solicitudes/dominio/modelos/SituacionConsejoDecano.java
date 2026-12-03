@@ -7,10 +7,9 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class AsignaturaConsejoDecano {
-    private String codigoAsignatura;
-    private String nombreAsignatura;
-    private String sigla;
+public class SituacionConsejoDecano {
+    private String codigo;
+    private String nombre;
     private long aprobadas;
     private long noAprobadas;
     private long pendientes;

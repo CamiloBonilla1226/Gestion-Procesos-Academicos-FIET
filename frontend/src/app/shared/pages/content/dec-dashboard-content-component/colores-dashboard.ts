@@ -15,6 +15,5 @@ export const COLORES_SITUACION: Record<string, string> = {
   R1R: '#3A4FA8',
   R2: '#6A7FD0',
   R3: '#9CABE3',
-  R4: '#C9D2F2',
   SIN_SITUACION: '#BDBDBD'
 };
