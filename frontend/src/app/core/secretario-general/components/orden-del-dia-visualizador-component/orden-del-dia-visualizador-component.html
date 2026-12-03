@@ -87,7 +87,7 @@
     @if (puedeDevolverSeleccionada && remisionPendiente) {
     <div class="d-flex flex-wrap align-items-center gap-2 mt-2" data-remision-pendiente>
         <small class="text-muted">
-            Solicitud remitida desde Cancelación de Asignatura (radicado {{ remisionPendiente.radicado }}). Si no cumple,
+            Solicitud remitida desde el proceso de cancelación de asignatura (radicado {{ remisionPendiente.radicado }}). Si no cumple,
             se puede devolver al Funcionario Académico en lugar de agregarla.
         </small>
         <app-simple-button-group-component label="Devolver al Funcionario Académico" width="290px" height="35px"
@@ -149,7 +149,7 @@
     </div>
 
     <ng-template pTemplate="footer">
-        <app-simple-button-component label="OK" width="50px" height="30px" (clicked)="close()">
+        <app-simple-button-component label="OK" width="70px" height="36px" (clicked)="close()">
         </app-simple-button-component>
     </ng-template>
 

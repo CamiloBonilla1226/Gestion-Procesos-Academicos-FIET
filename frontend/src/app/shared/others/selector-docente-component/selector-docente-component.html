@@ -31,7 +31,7 @@
           <th scope="col">Nombre</th>
           <th scope="col">Cédula</th>
           <th scope="col">Usuario</th>
-          <th scope="col"><span class="visually-hidden">Elegir</span></th>
+          <th scope="col"><span class="visually-hidden">Seleccionar</span></th>
         </tr>
       </thead>
       <tbody>
@@ -41,7 +41,7 @@
           <td>{{ docente.numeroDocumento }}</td>
           <td>{{ docente.username }}</td>
           <td>
-            <app-simple-button-component [label]="esElegido(docente) ? 'Elegido' : 'Elegir'" width="90px" height="30px"
+            <app-simple-button-component [label]="esElegido(docente) ? 'Seleccionado' : 'Seleccionar'" width="118px" height="36px"
               [contorno]="!esElegido(docente)" [disabled]="deshabilitado" (clicked)="elegir(docente)">
             </app-simple-button-component>
           </td>
@@ -57,6 +57,6 @@
   }
 
   @if (seleccionado) {
-  <p class="mb-0" data-docente-elegido>Profesor elegido: <strong>{{ nombreDe(seleccionado) }}</strong> ({{ seleccionado.username }})</p>
+  <p class="mb-0" data-docente-elegido>Profesor seleccionado: <strong>{{ nombreDe(seleccionado) }}</strong> ({{ seleccionado.username }})</p>
   }
 </div>
